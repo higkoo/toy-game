@@ -24,11 +24,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none !important}
-/* 修复：原 html,body{height:100%} 中 100% 在移动端 Safari/Chrome 基于“大视口”
-   （地址栏收起时的高度）。地址栏展开时可视区比布局低约 80-100px，
-   而 body 被固定高度锁死、内容不溢出 → 页面无法滚动，底部操作区/比分被地址栏遮住
-   （即用户反馈的“小手机看不到底部”）。改为 body 贴合动态视口 100dvh：
-   地址栏展开时布局收缩到真实可视高度，底部始终可见；内容确实超高时溢出可滚动兜底。 */
+/* body 贴合动态视口：地址栏展开时布局跟着收缩，底部操作区始终可见 */
 html{height:100%}
 body{
   margin:0;
@@ -37,7 +33,7 @@ body{
   display:flex;
   flex-direction:column;
   color:var(--ink);
-  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto SC","Noto Sans CJK SC",system-ui,-apple-system,"Segoe UI",sans-serif;
   background:
     radial-gradient(circle at 12% 2%, #ffffff 0%, rgba(255,255,255,0) 38%),
     radial-gradient(circle at 86% 8%, #d6f1ff 0%, rgba(214,241,255,0) 42%),
@@ -47,7 +43,7 @@ body{
   overflow-x:hidden;
 }
 
-/* ---------- 背景装饰 ---------- */
+/* ---------- 背景装饰：只在主页出现，对局页把画面留给棋盘 ---------- */
 .deco{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .cloud{position:absolute;background:#fff;border-radius:50%;opacity:.75;filter:blur(.5px)}
 .c1{width:150px;height:76px;left:-42px;top:6%;box-shadow:60px 14px 0 -6px #fff,110px -2px 0 -14px #fff}
@@ -59,6 +55,7 @@ body{
 .d3{left:14%;bottom:20%;color:#ffd98c;animation-delay:-4s;font-size:16px}
 .d4{right:13%;bottom:26%;color:#b6e8ff;animation-delay:-1s;font-size:11px}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+body.in-game .deco{display:none}
 
 .app{
   position:relative;z-index:1;
@@ -66,12 +63,13 @@ body{
   min-height:0;
   width:100%;max-width:520px;
   margin:0 auto;
-  padding:12px 12px calc(12px + var(--toy-bottom-inset, env(safe-area-inset-bottom, 0px)));
-  display:flex;flex-direction:column;gap:9px;
+  padding:10px 10px calc(10px + var(--toy-bottom-inset, env(safe-area-inset-bottom, 0px)));
+  display:flex;flex-direction:column;gap:8px;
 }
 
-/* ---------- 头部 ---------- */
-.topbar{display:flex;align-items:center;gap:10px;padding:0 2px}
+/* ---------- 头部：只在主页显示 ---------- */
+.topbar{display:none;align-items:center;gap:10px;padding:0 2px}
+.app.home-mode .topbar{display:flex}
 .mascot{
   width:52px;height:52px;flex:0 0 52px;border-radius:50%;
   display:grid;place-items:center;
@@ -84,14 +82,9 @@ body{
 .mascot.happy .m-happy{display:block}
 .mascot.think .m-think{display:block}
 .mascot.oops .m-oops{display:block}
-
-.brand h1{
-  margin:0;font-size:19px;font-weight:800;letter-spacing:.5px;color:#3d4a68;
-}
+.brand h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.5px;color:#3d4a68}
 .brand h1 .heart{color:#ff9db1;font-size:14px}
 .brand p{margin:3px 0 0;font-size:11px;color:var(--ink-soft);letter-spacing:.6px}
-
-/* ---------- 右上角：用B站打开 / 我的头像 ---------- */
 .user{margin-left:auto;flex:0 0 auto;display:flex;align-items:center;min-width:0}
 .open-app{
   appearance:none;border:0;cursor:pointer;font-family:inherit;font-weight:800;
@@ -106,57 +99,90 @@ body{
   width:30px;height:30px;border-radius:50%;object-fit:cover;background:#eaf4ff;
   border:2px solid #fff;box-shadow:0 2px 6px rgba(120,160,200,.28);
 }
-.user-name{
-  font-size:11px;font-weight:800;color:#7d8ead;max-width:64px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
+.user-name{font-size:11px;font-weight:800;color:#7d8ead;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* ---------- 面板 ---------- */
-.panel{
-  flex:1 1 auto;
-  min-height:0;
-  display:flex;flex-direction:column;gap:8px;
-  padding:12px;
-  border-radius:26px;
-  background:var(--card);
+/* ---------- 主页：三个大入口 + 一行小链接 ---------- */
+.home{
+  flex:1 1 auto;min-height:0;display:none;flex-direction:column;
+  justify-content:flex-start;gap:12px;padding:2px;overflow-y:auto;
+}
+.home > *{flex-shrink:0}
+.app.home-mode .home{display:flex}
+.app.home-mode .panel{display:none}
+.home-head{text-align:center;padding:6px 0 0}
+.home-head b{display:block;font-size:17.5px;font-weight:800;color:#3d4a68;letter-spacing:.5px}
+.home-head span{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:.5px}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.home-card{
+  appearance:none;cursor:pointer;font-family:inherit;text-align:left;
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  min-height:120px;padding:13px;border-radius:20px;
   border:2px solid #fff;
-  box-shadow:0 6px 0 #ffe4bb, 0 18px 28px rgba(120,160,200,.16);
+  background:linear-gradient(165deg,#fffdf6,#fff7f1);
+  box-shadow:0 5px 0 #ffe4bb,0 12px 20px rgba(120,160,200,.14);
+  transition:transform .12s, box-shadow .12s;
 }
+.home-card:active{transform:translateY(3px);box-shadow:0 2px 0 #ffe4bb,0 8px 14px rgba(120,160,200,.12)}
+.home-card b{font-size:15.5px;font-weight:800;color:#3d4a68;letter-spacing:.3px}
+.home-card small{font-size:11px;font-weight:700;color:#8fa2bf;line-height:1.4}
+.hc-icon{width:40px;height:40px;flex:0 0 40px;border-radius:13px;margin-bottom:5px;display:grid;place-items:center}
+.hc-icon svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hc-icon.ai{background:linear-gradient(160deg,#ffb3c2,#ff8fa3);box-shadow:0 3px 0 #e86a86}
+.hc-icon.pvp{background:linear-gradient(160deg,#93daff,#5fc0f5);box-shadow:0 3px 0 #3f9dd0}
+.hc-icon.net{background:linear-gradient(160deg,#ffe08a,#ffc94d);box-shadow:0 3px 0 #e0a92e}
+.home-card.net{
+  grid-column:1 / -1;flex-direction:row;align-items:center;gap:12px;min-height:0;padding:14px 14px;
+}
+.home-card.net .hc-icon{margin-bottom:0}
+.home-card.net .hc-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.home-card.net .hc-arrow{font-size:22px;font-weight:800;color:#9db8e8;line-height:1}
+.home-links{display:flex;gap:6px}
+.link-btn{
+  flex:1;min-width:0;appearance:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:12px;color:#6c85a6;
+  height:38px;border:2px solid #fff;border-radius:14px;background:rgba(255,255,255,.78);
+  box-shadow:0 3px 0 rgba(255,228,187,.9);white-space:nowrap;transition:transform .12s, box-shadow .12s;
+}
+.link-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(255,228,187,.9)}
+.home-tip{text-align:center;font-size:10.5px;font-weight:700;color:#aab9d0;letter-spacing:.3px}
 
+/* ---------- 对局面板：不再套厚卡片，空间全部给棋盘 ---------- */
+.panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0}
 .row{display:flex;align-items:center;gap:8px}
-
-.settingbar{display:flex;align-items:center;gap:8px}
+.settingbar{display:flex;align-items:center;gap:6px;padding:0 2px}
 .setting-toggle{
   appearance:none;border:2px solid #e7f3ff;background:#f6fbff;cursor:pointer;
   font-family:inherit;font-weight:800;font-size:12px;color:#4d7bb0;
   display:flex;align-items:center;gap:4px;
-  height:30px;padding:0 12px;border-radius:999px;
+  height:32px;padding:0 12px;border-radius:999px;
   box-shadow:0 3px 0 #e7f1fb;
   transition:transform .12s, box-shadow .12s;
 }
 .setting-toggle:active{transform:translateY(2px);box-shadow:0 1px 0 #e7f1fb}
 .setting-toggle svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;transition:transform .22s}
 .setting-toggle.open svg{transform:rotate(180deg)}
+#settingToggle{flex:1;min-width:0}
 .setting-summary{
-  flex:1;font-size:11.5px;font-weight:700;color:#9aabc7;
+  flex:1;min-width:0;text-align:left;font-size:12px;font-weight:800;color:#4d7bb0;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.config{display:none;flex-direction:column;gap:8px}
+.config{display:none;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:#f7fbff;border:2px solid #e7f3ff}
 .config.open{display:flex}
 
-/* ---------- 联机 ---------- */
+/* ---------- 联机：创建 / 输房间号，就这两步 ---------- */
 .online{display:none;flex-direction:column;gap:6px}
 .online.on{display:flex}
-.online-empty{display:flex;flex-direction:column;gap:8px}
+.online-empty{display:flex;flex-direction:column;gap:6px}
 .online-actions{display:flex;gap:6px;align-items:center}
-.online-actions .mini-btn{flex:1;min-width:0;padding:0 4px;font-size:12px}
+.online-actions .mini-btn{flex:1;min-width:0;padding:0 4px;font-size:13px;height:38px}
 .join-row{display:flex;gap:6px;align-items:center}
 .room-input{
-  flex:1;min-width:0;height:34px;border:2px solid #e7f3ff;border-radius:12px;
-  padding:0 10px;font-family:inherit;font-size:12.5px;font-weight:700;color:#3d4a68;
+  flex:1;min-width:0;height:38px;border:2px solid #e7f3ff;border-radius:12px;
+  padding:0 10px;font-family:inherit;font-size:16px;font-weight:800;color:#3d4a68;letter-spacing:2px;
   background:#f9fcff;outline:none;
 }
-.room-input::placeholder{color:#aab9d0;font-weight:600}
+.room-input::placeholder{color:#aab9d0;font-weight:600;letter-spacing:0;font-size:12.5px}
+.join-row .mini-btn{height:38px;padding:0 14px}
+.online-hint{text-align:center;font-size:11px;font-weight:700;color:#9aabc7}
 .mini-btn{
   appearance:none;border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:12px;
   color:#fff;background:linear-gradient(160deg,#93daff,#5fc0f5);
@@ -168,168 +194,15 @@ body{
 .mini-btn.coral:active{box-shadow:0 1px 0 var(--coral-deep)}
 .mini-btn.ghost{background:#f7fbff;color:#6c85a6;border:2px solid #e7f3ff;box-shadow:0 3px 0 #eaf3fb}
 .mini-btn.ghost:active{box-shadow:0 1px 0 #eaf3fb}
-.room-card{display:flex;flex-direction:column;gap:6px}
+.room-card{display:flex;flex-direction:column;gap:5px}
 .room-line{display:flex;gap:6px;align-items:center}
-.room-code{flex:1;font-size:12px;font-weight:700;color:#7d8ead;white-space:nowrap}
-.room-code b{font-size:14px;color:#e86a86;letter-spacing:1.6px}
-.room-meta{font-size:11px;font-weight:700;color:#93a3c0;line-height:1.4}
-.room-tools{display:none;align-items:center;gap:6px}
-.room-tools.on{display:flex}
-.room-hint{flex:1;min-width:0;font-size:10.5px;font-weight:700;color:#9aabc7}
-.pending{display:flex;flex-direction:column;gap:5px}
-.pending-item{
-  display:flex;align-items:center;gap:6px;
-  background:#fff8ef;border:2px solid #ffe6c4;border-radius:12px;padding:4px 8px;
-}
-.pending-item span{
-  flex:1;min-width:0;font-size:11.5px;font-weight:800;color:#b07a3c;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.pending-item .mini-btn{height:28px;font-size:11px;padding:0 9px;border-radius:9px}
-.undo-ask{
-  display:flex;align-items:center;gap:6px;
-  background:#fff3f6;border:2px solid #ffcfda;border-radius:12px;padding:4px 8px;
-}
-.undo-ask[hidden]{display:none}
-.undo-ask span{
-  flex:1;min-width:0;font-size:11.5px;font-weight:800;color:#c95f7c;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.undo-ask .mini-btn{height:28px;font-size:11px;padding:0 9px;border-radius:9px}
-.spectator-badge{
-  position:absolute;top:8px;right:8px;z-index:2;display:none;
-  background:rgba(255,255,255,.92);border:2px solid #ffe0a3;border-radius:999px;
-  padding:2px 10px;font-size:11px;font-weight:800;color:#c56a1f;
-  box-shadow:0 2px 6px rgba(200,150,90,.2);
-}
-.spectator-badge.on{display:block}
+.room-code{flex:1;min-width:0;font-size:12px;font-weight:700;color:#7d8ead;white-space:nowrap}
+.room-code b{font-size:17px;color:#e86a86;letter-spacing:2px}
+.room-line .mini-btn{height:32px;padding:0 10px;font-size:12px}
+.room-meta{font-size:11.5px;font-weight:700;color:#7d8ead;line-height:1.4;padding:0 2px}
 
-/* ---------- 房间大厅 ---------- */
-.lobby{position:fixed;inset:0;z-index:60;display:none}
-.lobby.on{display:block}
-.lobby-mask{
-  position:absolute;inset:0;background:rgba(45,58,84,.38);
-  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
-}
-.lobby-card{
-  position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;
-  display:flex;flex-direction:column;gap:10px;max-height:76vh;max-height:76dvh;
-  padding:14px 14px calc(16px + var(--toy-bottom-inset, env(safe-area-inset-bottom, 0px)));
-  background:#fff;border-radius:24px 24px 0 0;
-  box-shadow:0 -10px 30px rgba(90,120,160,.22);
-}
-.lobby-head{display:flex;align-items:center;gap:8px}
-.lobby-title-wrap{flex:1;min-width:0}
-.lobby-title{font-size:15px;font-weight:800;color:#3d4a68}
-.lobby-sub{font-size:10.5px;font-weight:700;color:#9aabc7;margin-top:2px}
-.lobby-list{
-  flex:1 1 auto;min-height:90px;overflow-y:auto;
-  display:flex;flex-direction:column;gap:7px;-webkit-overflow-scrolling:touch;
-}
-.lobby-item{
-  display:flex;align-items:center;gap:9px;
-  background:#f7fbff;border:2px solid #e7f3ff;border-radius:14px;padding:7px 9px;
-}
-.lobby-ava{
-  width:31px;height:31px;flex:0 0 31px;border-radius:50%;display:grid;place-items:center;
-  background:linear-gradient(160deg,#ffe9a8,#ffd166);color:#8a6a2e;font-size:13px;font-weight:800;
-}
-.lobby-info{flex:1;min-width:0}
-.lobby-name{font-size:12.5px;font-weight:800;color:#3d4a68;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lobby-info small{display:block;font-size:10.5px;font-weight:700;color:#9aabc7;margin-top:2px}
-.lobby-item .mini-btn{height:30px;font-size:11.5px;padding:0 11px;border-radius:10px;flex:0 0 auto}
-.lobby-item .mini-btn:disabled{opacity:.55;cursor:default;box-shadow:none}
-.lobby-empty{text-align:center;font-size:12px;font-weight:700;color:#9aabc7;line-height:1.9;padding:22px 8px;white-space:pre-line}
-.lobby-foot{text-align:center;font-size:10.5px;font-weight:700;color:#b3c1d6}
-
-/* ---------- 扫码直连 P2P ---------- */
-.qr-mask{
-  position:fixed;inset:0;z-index:80;
-  display:none;align-items:center;justify-content:center;
-  background:rgba(45,58,84,.45);
-  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
-}
-.qr-mask.on{display:flex}
-.qr-card{
-  position:relative;width:calc(100% - 40px);max-width:380px;
-  background:#fff;border-radius:24px;padding:20px 16px;
-  box-shadow:0 12px 40px rgba(90,120,160,.3);
-  display:flex;flex-direction:column;align-items:center;gap:12px;
-}
-.qr-title{font-size:15px;font-weight:800;color:#3d4a68;text-align:center}
-.qr-sub{font-size:11px;font-weight:700;color:#9aabc7;text-align:center;line-height:1.5}
-.qr-code{
-  width:220px;height:220px;flex:0 0 220px;
-  background:#fff;border:2px solid #e7f3ff;border-radius:16px;
-  display:grid;place-items:center;overflow:hidden;
-}
-.qr-code canvas,.qr-code img{max-width:100%;max-height:100%}
-.qr-text{
-  width:100%;min-height:56px;max-height:120px;
-  border:2px solid #e7f3ff;border-radius:12px;
-  padding:8px 10px;font-family:inherit;font-size:11px;font-weight:700;color:#3d4a68;
-  background:#f9fcff;outline:none;resize:none;
-}
-.qr-text::placeholder{color:#aab9d0}
-.qr-switch{
-  appearance:none;border:0;cursor:pointer;font-family:inherit;display:block;
-  background:none;color:var(--gold-2);font-size:12px;font-weight:700;
-  text-decoration:underline;padding:2px 0;margin:0 auto 8px;text-align:center;
-}
-.qr-switch[hidden]{display:none}
-.qr-actions{display:flex;gap:8px;width:100%}
-.qr-actions .mini-btn{flex:1;height:38px}
-.qr-close{
-  position:absolute;top:12px;right:12px;
-  width:28px;height:28px;border-radius:50%;
-  display:grid;place-items:center;
-  background:#f0f5fc;color:#7d8ead;font-size:14px;font-weight:800;
-  cursor:pointer;border:0;
-}
-.qr-step{
-  display:flex;align-items:center;gap:6px;
-  font-size:11px;font-weight:800;color:#5fc0f5;
-}
-.qr-step .dot{
-  width:8px;height:8px;border-radius:50%;background:#5fc0f5;
-}
-.qr-wait{
-  display:flex;flex-direction:column;align-items:center;gap:8px;
-  padding:20px 0;
-}
-.qr-wait .spin{
-  width:32px;height:32px;border-radius:50%;
-  border:3px solid #e7f3ff;border-top-color:#5fc0f5;
-  animation:qrspin .8s linear infinite;
-}
-@keyframes qrspin{to{transform:rotate(360deg)}}
-.qr-wait-txt{font-size:12px;font-weight:700;color:#7d8ead;text-align:center}
-.qr-scanner{
-  width:100%;aspect-ratio:1/1;flex:0 0 auto;
-  background:#000;border-radius:16px;overflow:hidden;
-  display:none;position:relative;
-}
-.qr-scanner.on{display:block}
-.qr-scanner video{width:100%;height:100%;object-fit:cover}
-.qr-scanner .scan-frame{
-  position:absolute;inset:15%;
-  border:2px solid #5fc0f5;border-radius:12px;
-  box-shadow:0 0 0 9999px rgba(0,0,0,.45);
-}
-.qr-scanner .scan-tip{
-  position:absolute;bottom:8px;left:0;right:0;
-  text-align:center;font-size:11px;font-weight:800;color:#fff;
-  text-shadow:0 1px 3px rgba(0,0,0,.6);
-}
-.row-label{
-  flex:0 0 38px;
-  font-size:11.5px;font-weight:800;letter-spacing:.5px;color:#8fa2bf;
-}
-.seg{
-  flex:1;display:flex;gap:4px;
-  background:var(--sky-soft);
-  border-radius:999px;padding:4px;
-}
+.row-label{flex:0 0 38px;font-size:11.5px;font-weight:800;letter-spacing:.5px;color:#8fa2bf}
+.seg{flex:1;display:flex;gap:4px;background:var(--sky-soft);border-radius:999px;padding:4px}
 .seg button{
   flex:1;appearance:none;border:0;background:transparent;cursor:pointer;
   font-family:inherit;font-weight:800;font-size:13px;color:#6c85a6;
@@ -337,54 +210,35 @@ body{
   transition:transform .12s, background .2s, color .2s, box-shadow .2s;
 }
 .seg button:active{transform:scale(.95)}
-.seg button.on{
-  color:#fff;
-  background:linear-gradient(160deg,#ffb3c2,#ff8fa3);
-  box-shadow:0 3px 0 var(--coral-deep);
-}
+.seg button.on{color:#fff;background:linear-gradient(160deg,#ffb3c2,#ff8fa3);box-shadow:0 3px 0 var(--coral-deep)}
 .seg.mini button{font-size:12px;padding:7px 3px}
-.seg.mini button.on{
-  background:linear-gradient(160deg,#93daff,#5fc0f5);
-  box-shadow:0 3px 0 var(--sky-deep);
-}
+.seg.mini button.on{background:linear-gradient(160deg,#93daff,#5fc0f5);box-shadow:0 3px 0 var(--sky-deep)}
 
 /* ---------- 回合 ---------- */
-.turnbar{display:flex;align-items:center;gap:7px}
+.turnbar{display:flex;align-items:center;gap:6px;padding:0 2px}
 .turn{
-  flex:1;display:flex;align-items:center;gap:7px;
-  background:#f7fbff;border:2px solid var(--sky-soft);border-radius:16px;
-  padding:6px 9px;transition:border-color .2s, box-shadow .2s, background .2s;
+  flex:1;display:flex;align-items:center;gap:6px;
+  background:#f7fbff;border:2px solid var(--sky-soft);border-radius:12px;
+  padding:3px 8px;transition:border-color .2s, box-shadow .2s, background .2s;
 }
-.turn.active{
-  background:#fffdf5;border-color:#ffd166;
-  box-shadow:0 3px 0 #ffe3a5;
-}
-.chip{width:17px;height:17px;border-radius:50%;flex:0 0 17px}
+.turn.active{background:#fffdf5;border-color:#ffd166;box-shadow:0 3px 0 #ffe3a5}
+.chip{width:15px;height:15px;border-radius:50%;flex:0 0 15px}
 .chip.b{background:radial-gradient(circle at 32% 28%,#8090ad,#3d4967 62%,#252d42);box-shadow:0 2px 4px rgba(70,90,130,.3)}
 .chip.w{background:radial-gradient(circle at 32% 28%,#fff,#f3f8fd 60%,#dceaf6);box-shadow:inset 0 0 0 1px rgba(120,190,235,.8)}
-.turn span{font-size:12.5px;font-weight:800;color:#7d8ead;white-space:nowrap}
+.turn span{font-size:12px;font-weight:800;color:#7d8ead;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .turn.active span{color:#c56a1f}
-.status{
-  text-align:center;font-size:11.5px;font-weight:600;
-  color:#93a3c0;min-height:16px;letter-spacing:.2px;
-}
+.status{text-align:center;font-size:12px;font-weight:600;color:#7d8ead;min-height:16px;letter-spacing:.2px}
 .teach-tip{
   display:flex;align-items:flex-start;gap:7px;text-align:left;
   background:linear-gradient(165deg,#fffdf3,#fff6e2);
   border:2px solid #ffe6a8;border-radius:14px;padding:7px 10px;
   box-shadow:0 3px 0 #fff0cf;
 }
-.teach-tip b{
-  flex:0 0 auto;font-size:10.5px;font-weight:800;color:#c56a1f;
-  background:#ffe6a8;border-radius:999px;padding:2px 7px;letter-spacing:.4px;
-}
+.teach-tip b{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#c56a1f;background:#ffe6a8;border-radius:999px;padding:2px 7px;letter-spacing:.4px}
 .teach-tip span{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:#a4793c;line-height:1.45}
 
 /* ---------- 棋盘 ---------- */
-.board-wrap{
-  position:relative;flex:1 1 auto;min-height:190px;
-  display:flex;align-items:center;justify-content:center;
-}
+.board-wrap{position:relative;flex:1 1 auto;min-height:190px;display:flex;align-items:center;justify-content:center}
 .board-wrap.fs{
   position:fixed;inset:0;z-index:40;border-radius:0;
   background:linear-gradient(170deg,#eaf8ff 0%,#fff1f7 52%,#fff8ea 100%);
@@ -392,62 +246,27 @@ body{
 }
 body.fs-lock{overflow:hidden}
 .fs-btn{
-  /* 修复：原 absolute(top:8,left:8) 落在棋盘左上角内，面板高度紧张时棋盘顶到
-     board-wrap 角落，(0,0) 交叉点被按钮盖住——点角落变成切全屏、落子静默失败。
-     移到 scorebar 工具行；全屏时再 fixed 回右上角浮层。 */
-  position:static;align-self:center;flex:0 0 auto;
-  width:30px;height:30px;padding:0;border-radius:10px;
-  border:2px solid #e7f3ff;background:rgba(255,255,255,.9);
-  color:#5f7ea5;font-family:inherit;font-size:14px;font-weight:800;line-height:1;
-  cursor:pointer;box-shadow:0 2px 6px rgba(120,160,200,.22);
+  position:static;flex:0 0 auto;
+  width:32px;height:32px;padding:0;border-radius:12px;
+  border:2px solid #e7f3ff;background:#f6fbff;
+  color:#5f7ea5;font-family:inherit;font-size:15px;font-weight:800;line-height:1;
+  cursor:pointer;box-shadow:0 3px 0 #e7f1fb;
   transition:transform .12s;
 }
 body.fs-lock .fs-btn{position:fixed;top:8px;right:8px;left:auto;z-index:60}
 .fs-btn:active{transform:scale(.94)}
 canvas{
   display:block;flex:0 0 auto;
-  border-radius:22px;
+  border-radius:18px;
   border:3px solid #ffe0a3;
-  box-shadow:0 6px 0 #fff1d6, 0 14px 22px rgba(140,170,205,.18);
+  box-shadow:0 5px 0 #fff1d6, 0 12px 18px rgba(140,170,205,.18);
   touch-action:manipulation;cursor:pointer;
 }
-
 .win-banner{
   position:absolute;inset:0;z-index:3;display:none;place-items:center;
-  background:rgba(255,251,240,.82);backdrop-filter:blur(6px);border-radius:22px;
+  background:rgba(255,251,240,.82);backdrop-filter:blur(6px);border-radius:18px;
 }
 .win-banner.show{display:grid;animation:fadeIn .3s ease both}
-
-.history{
-  position:absolute;inset:0;z-index:5;display:none;flex-direction:column;gap:6px;
-  padding:10px;border-radius:22px;background:rgba(255,253,245,.97);
-  border:3px solid #ffe0a3;box-shadow:0 6px 0 #fff1d6, 0 14px 22px rgba(140,170,205,.18);
-}
-.history.on{display:flex}
-.history-head{display:flex;align-items:center;gap:6px}
-.history-head b{flex:1;font-size:13px;font-weight:800;color:#3d4a68}
-.history-list{
-  flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;
-  padding-right:2px;-webkit-overflow-scrolling:touch;
-}
-.history-item{
-  appearance:none;cursor:pointer;font-family:inherit;text-align:left;
-  display:flex;align-items:center;gap:8px;flex:0 0 auto;
-  background:#fff;border:2px solid #eef6ff;border-radius:14px;padding:8px 10px;
-  box-shadow:0 3px 0 #eef4fb;transition:transform .12s, box-shadow .12s;
-}
-.history-item:active{transform:translateY(2px);box-shadow:0 1px 0 #eef4fb}
-.hi-log{width:22px;height:22px;border-radius:50%;flex:0 0 22px}
-.hi-log.b{background:radial-gradient(circle at 32% 28%,#8090ad,#3d4967 62%,#252d42)}
-.hi-log.w{background:radial-gradient(circle at 32% 28%,#fff,#f3f8fd 60%,#dceaf6);box-shadow:inset 0 0 0 1px rgba(120,190,235,.8)}
-.hi-log.d{background:linear-gradient(160deg,#ffe6a8,#ffc94d)}
-.hi-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.hi-text b{font-size:12.5px;font-weight:800;color:#3d4a68}
-.hi-text span{font-size:10.5px;font-weight:700;color:#9aabc7}
-.hi-go{font-size:11px;font-weight:800;color:#e86a86;white-space:nowrap}
-.hi-go.add{color:#4d9fd8}
-.history-empty{text-align:center;font-size:11.5px;color:#9aabc7;padding:22px 0}
-@keyframes fadeIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
 .win-card{
   text-align:center;padding:20px 24px;border-radius:22px;
   background:linear-gradient(170deg,#fffdf6,#fff4f7);
@@ -468,142 +287,77 @@ canvas{
 .win-card button:active{transform:translateY(2px);box-shadow:0 2px 0 var(--coral-deep)}
 .win-card .win-actions{display:flex;gap:8px;justify-content:center;align-items:stretch;margin-top:14px}
 .win-card .win-actions button{margin-top:0;font-size:13px;padding:9px 18px}
-.win-card button.ghost{
-  background:#fff;color:#6c85a6;border:2px solid #e7f3ff;box-shadow:0 4px 0 #eaf3fb;
-}
+.win-card button.ghost{background:#fff;color:#6c85a6;border:2px solid #e7f3ff;box-shadow:0 4px 0 #eaf3fb}
 .win-card button.ghost:active{box-shadow:0 2px 0 #eaf3fb}
 
-/* ---------- 底部操作 ---------- */
-.actions{display:flex;gap:8px}
+/* ---------- 历史对弈 ---------- */
+.history{
+  position:absolute;inset:0;z-index:5;display:none;flex-direction:column;gap:6px;
+  padding:10px;border-radius:18px;background:rgba(255,253,245,.97);
+  border:3px solid #ffe0a3;box-shadow:0 6px 0 #fff1d6, 0 14px 22px rgba(140,170,205,.18);
+}
+.history.on{display:flex}
+.history-head{display:flex;align-items:center;gap:6px}
+.history-head b{flex:1;font-size:13px;font-weight:800;color:#3d4a68}
+.history-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;-webkit-overflow-scrolling:touch}
+.history-item{
+  appearance:none;cursor:pointer;font-family:inherit;text-align:left;
+  display:flex;align-items:center;gap:8px;flex:0 0 auto;
+  background:#fff;border:2px solid #eef6ff;border-radius:14px;padding:8px 10px;
+  box-shadow:0 3px 0 #eef4fb;transition:transform .12s, box-shadow .12s;
+}
+.history-item:active{transform:translateY(2px);box-shadow:0 1px 0 #eef4fb}
+.hi-log{width:22px;height:22px;border-radius:50%;flex:0 0 22px}
+.hi-log.b{background:radial-gradient(circle at 32% 28%,#8090ad,#3d4967 62%,#252d42)}
+.hi-log.w{background:radial-gradient(circle at 32% 28%,#fff,#f3f8fd 60%,#dceaf6);box-shadow:inset 0 0 0 1px rgba(120,190,235,.8)}
+.hi-log.d{background:linear-gradient(160deg,#ffe6a8,#ffc94d)}
+.hi-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hi-text b{font-size:12.5px;font-weight:800;color:#3d4a68}
+.hi-text span{font-size:10.5px;font-weight:700;color:#9aabc7}
+.hi-go{font-size:11px;font-weight:800;color:#e86a86;white-space:nowrap}
+.history-empty{text-align:center;font-size:11.5px;color:#9aabc7;padding:22px 0}
+@keyframes fadeIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
+
+/* ---------- 底部操作：一行搞定 ---------- */
+.actions{display:flex;gap:6px;align-items:center;padding:0 2px}
 .btn{
   flex:1;appearance:none;cursor:pointer;font-family:inherit;
-  display:flex;align-items:center;justify-content:center;gap:6px;
-  height:44px;border-radius:16px;
-  font-size:14px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  height:42px;border-radius:14px;
+  font-size:13.5px;font-weight:800;
   border:2px solid #e7f3ff;background:#fff;color:#4d7bb0;
-  box-shadow:0 4px 0 #e7f1fb;
+  box-shadow:0 3px 0 #e7f1fb;
   transition:transform .12s, box-shadow .12s;
 }
 .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
-.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #e7f1fb}
-.btn.primary{
-  border:0;color:#fff;
-  background:linear-gradient(160deg,#ffb3c2,#ff8fa3);
-  box-shadow:0 4px 0 var(--coral-deep);
-}
-.btn.primary:active{box-shadow:0 2px 0 var(--coral-deep)}
-
-.actions.replaying > .btn{display:none}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #e7f1fb}
+.btn.primary{border:0;color:#fff;background:linear-gradient(160deg,#ffb3c2,#ff8fa3);box-shadow:0 3px 0 var(--coral-deep)}
+.btn.primary:active{box-shadow:0 1px 0 var(--coral-deep)}
+.actions.replaying > .btn,.actions.replaying > .score-mini{display:none}
 .replay-actions{display:none;gap:6px;flex:1}
 .replay-actions.on{display:flex}
 .replay-actions .btn{font-size:12px;padding:0 4px;gap:3px}
+.score-mini{display:flex;align-items:center;gap:5px;flex:0 0 auto;padding:0 4px;font-size:12px;font-weight:800;color:#7d8ead}
+.score-mini .num{font-size:17px;font-weight:800;color:#e86a86;font-variant-numeric:tabular-nums}
+.score-mini .num.w{color:#4d9fd8}
+.score-mini .dot{opacity:.45}
 
-.scorebar{
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  font-size:12px;font-weight:700;color:#93a3c0;
+/* 榜单入口挂在顶栏 */
+.settingbar .tyrank-entry{
+  appearance:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:12px;color:#4d7bb0;
+  height:32px;padding:0 12px;border-radius:999px;border:2px solid #e7f3ff;background:#f6fbff;
+  box-shadow:0 3px 0 #e7f1fb;flex:0 0 auto;
 }
-.scorebar .scores{display:flex;align-items:center;justify-content:center;gap:8px;flex:1}
-.replay-entry{height:26px;font-size:11px;padding:0 10px;border-radius:10px}
-.scorebar .num{
-  font-size:18px;font-weight:800;color:#e86a86;
-  font-variant-numeric:tabular-nums;
-}
-.scorebar .num.w{color:#4d9fd8}
-.scorebar .dot{opacity:.45}
-
-/* ---------- 主界面 ---------- */
-.home{
-  flex:1 1 auto;min-height:0;display:none;flex-direction:column;
-  justify-content:flex-start;gap:10px;padding:2px;overflow-y:auto;
-}
-.home > *{flex-shrink:0}
-.app.home-mode .home{display:flex}
-.app.home-mode .panel{display:none}
-.home-head{text-align:center;padding:2px 0 0}
-.home-head b{display:block;font-size:17.5px;font-weight:800;color:#3d4a68;letter-spacing:.5px}
-.home-head span{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:.5px}
-.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.home-card{
-  appearance:none;cursor:pointer;font-family:inherit;text-align:left;
-  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
-  min-height:106px;padding:12px;border-radius:20px;
-  border:2px solid #fff;
-  background:linear-gradient(165deg,#fffdf6,#fff7f1);
-  box-shadow:0 5px 0 #ffe4bb,0 12px 20px rgba(120,160,200,.14);
-  transition:transform .12s, box-shadow .12s;
-}
-.home-card:active{transform:translateY(3px);box-shadow:0 2px 0 #ffe4bb,0 8px 14px rgba(120,160,200,.12)}
-.home-card b{font-size:15px;font-weight:800;color:#3d4a68;letter-spacing:.3px}
-.home-card small{font-size:10.5px;font-weight:700;color:#9aabc7;line-height:1.35}
-.hc-icon{
-  width:38px;height:38px;flex:0 0 38px;border-radius:13px;margin-bottom:3px;
-  display:grid;place-items:center;
-}
-.hc-icon svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.hc-icon.replay svg path{fill:#fff;stroke:none}
-.hc-icon.ai{background:linear-gradient(160deg,#ffb3c2,#ff8fa3);box-shadow:0 3px 0 #e86a86}
-.hc-icon.pvp{background:linear-gradient(160deg,#93daff,#5fc0f5);box-shadow:0 3px 0 #3f9dd0}
-.hc-icon.online{background:linear-gradient(160deg,#ffe08a,#ffc94d);box-shadow:0 3px 0 #e0a92e}
-.hc-icon.replay{background:linear-gradient(160deg,#b8ecc8,#7fd8a2);box-shadow:0 3px 0 #5cb885}
-.hc-icon.teach{background:linear-gradient(160deg,#d7c4ff,#b79cff);box-shadow:0 3px 0 #9678e0}
-.hc-icon.go{background:linear-gradient(160deg,#ffe0b0,#f7c27a);box-shadow:0 3px 0 #d9a153}
-.hc-icon.tetris{background:linear-gradient(160deg,#8fe3ff,#7aa7ff);box-shadow:0 3px 0 #5a7fd6}
-.hc-icon.tetris svg rect{fill:#fff;stroke:none}
-.home-card.tetris{background:linear-gradient(165deg,#f3f9ff,#e8f1ff);border-color:#dbe8ff;box-shadow:0 5px 0 #cfe0ff,0 12px 20px rgba(90,127,214,.16)}
-.home-card.tetris b em{font-style:normal;font-size:9px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff8fa3,#ff6f8f);border-radius:999px;padding:2px 6px;margin-left:4px;vertical-align:2px;letter-spacing:.5px}
-.home-card.tetris .hc-arrow{margin-left:auto;font-size:20px;font-weight:800;color:#9db8e8}
-.home-card.wide{grid-column:1 / -1;flex-direction:row;align-items:center;gap:10px;min-height:0;padding:11px 12px}
-.home-card.wide .hc-icon{margin-bottom:0}
-.home-card.wide .hc-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.home-tip{text-align:center;font-size:10.5px;font-weight:700;color:#aab9d0;letter-spacing:.3px}
-
-/* ---------- 好友 ---------- */
-.home-friends{display:flex;flex-direction:column;gap:6px;min-height:0}
-.hf-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px;gap:8px}
-.hf-head b{font-size:12px;font-weight:800;color:#3d4a68;letter-spacing:.3px}
-.hf-head span{font-size:9.5px;font-weight:700;color:#aab9d0}
-.hf-list{display:flex;flex-direction:column;gap:6px;max-height:124px;overflow-y:auto;padding:1px}
-.hf-empty{font-size:10px;font-weight:700;color:#b6c4d8;text-align:center;padding:8px 0}
-.friend-row{
-  display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:14px;
-  background:linear-gradient(165deg,#fffdf6,#fff8f3);border:2px solid #fff;
-  box-shadow:0 3px 0 #ffe9c9,0 6px 12px rgba(120,160,200,.10);
-}
-.friend-avatar{
-  width:30px;height:30px;flex:0 0 30px;border-radius:50%;overflow:hidden;
-  display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;
-  background:linear-gradient(160deg,#ffb3c2,#ff8fa3);
-}
-.friend-avatar img{width:100%;height:100%;object-fit:cover}
-.friend-main{flex:1;min-width:0}
-.friend-name{display:block;font-size:11.5px;font-weight:800;color:#3d4a68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.friend-sub{display:block;margin-top:1px;font-size:9.5px;font-weight:700;color:#9aabc7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.friend-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c9d4e4;margin-right:4px;vertical-align:middle}
-.friend-dot.on{background:#54d18a;box-shadow:0 0 0 3px rgba(84,209,138,.16)}
-.friend-join{
-  appearance:none;cursor:pointer;font-family:inherit;flex:0 0 auto;
-  padding:5px 9px;border-radius:10px;border:2px solid #fff;
-  background:linear-gradient(165deg,#ffb3c2,#ff8fa3);color:#fff;
-  font-size:10px;font-weight:800;letter-spacing:.3px;
-  box-shadow:0 2px 0 #e86a86;
-}
-.friend-join:active{transform:translateY(2px);box-shadow:0 0 0 #e86a86}
-
-.foot{text-align:center;font-size:10.5px;color:#b6c4d8;letter-spacing:.6px}
-.foot-cur{color:#9db0cb}
-.foot-sep{margin:0 4px;color:#d2deec}
-.foot a{color:inherit;text-decoration:none}
-.foot a:active{color:#e86a86}
 
 .ver{
   position:fixed;z-index:1;pointer-events:none;user-select:none;opacity:.7;
-  right:calc(12px + env(safe-area-inset-right));
-  bottom:calc(6px + var(--toy-bottom-inset, env(safe-area-inset-bottom, 0px)));
+  left:50%;transform:translateX(-50%);
+  bottom:calc(0px + var(--toy-bottom-inset, env(safe-area-inset-bottom, 0px)));
   font-size:10px;font-weight:700;letter-spacing:.6px;color:#c5d3e6;
 }
 
 @media (max-width:370px){
-  .app{padding:10px 10px calc(10px + var(--toy-bottom-inset, env(safe-area-inset-bottom, 0px)))}
+  .app{padding:8px 8px calc(8px + var(--toy-bottom-inset, env(safe-area-inset-bottom, 0px)))}
   .mascot{width:46px;height:46px;flex-basis:46px}
   .mascot svg{width:32px;height:32px}
   .brand h1{font-size:17.5px}
@@ -611,7 +365,8 @@ canvas{
   .row-label{flex-basis:34px;font-size:11px}
   .seg button{font-size:12px;padding:7px 4px}
   .turn span{font-size:11.5px}
-  .btn{height:42px;font-size:13.5px}
+  .btn{height:40px;font-size:13px}
+  .link-btn{font-size:11px}
 }
 
 @media (max-height:690px){
@@ -620,28 +375,23 @@ canvas{
   .mascot svg{width:28px;height:28px}
   .brand h1{font-size:17px}
   .brand p{display:none}
-  .panel{padding:9px;gap:6px;border-radius:20px}
   .row-label{flex-basis:34px;font-size:10.5px}
   .seg{padding:3px}
   .seg button{padding:5px 5px;font-size:12px}
-  .turn{padding:5px 8px;border-radius:14px}
+  .turn{padding:3px 8px}
   .turn span{font-size:11.5px}
-  .chip{width:15px;height:15px;flex-basis:15px}
-  .status{font-size:10.5px;min-height:13px}
-  .btn{height:40px;font-size:13px}
-  .scorebar{font-size:11px}
-  .scorebar .num{font-size:15px}
-  .foot{display:none}
+  .status{font-size:11px;min-height:13px}
+  .btn{height:38px;font-size:13px}
+  .setting-toggle{height:30px}
   .board-wrap{min-height:170px}
   .home-head b{font-size:16px}
-  .home-card{min-height:88px;padding:10px 11px}
-  .hc-icon{width:32px;height:32px;flex-basis:32px}
-  .hc-icon svg{width:18px;height:18px}
+  .home-card{min-height:100px;padding:10px 11px}
+  .hc-icon{width:34px;height:34px;flex-basis:34px}
+  .hc-icon svg{width:19px;height:19px}
+  .home-links .link-btn{height:34px}
 }
-</style>
+</style></style>
 </head>
-<body>
-
 <div class="deco" aria-hidden="true">
   <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
   <span class="dot d1">★</span><span class="dot d2">★</span><span class="dot d3">♡</span><span class="dot d4">★</span>
@@ -649,7 +399,7 @@ canvas{
 
 <main class="app home-mode" id="app" aria-label="小偶像五子棋">
   <header class="topbar">
-    <div class="mascot calm" id="mascot">
+        <div class="mascot calm" id="mascot">
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <ellipse cx="32" cy="34" rx="25" ry="23" fill="#fffdf6"/>
         <ellipse cx="13.5" cy="40" rx="5" ry="3.4" fill="#ffb3c1" opacity=".85"/>
@@ -696,72 +446,39 @@ canvas{
   <section class="home" id="homePanel">
     <div class="home-head">
       <b>今天想怎么下？</b>
-      <span>七种玩法，挑一个马上开局</span>
+      <span>点一个，马上开局</span>
     </div>
     <div class="home-grid">
       <button type="button" class="home-card" data-enter="ai">
         <span class="hc-icon ai">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.4"/><circle cx="15" cy="14" r="1.4"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1.3"/></svg>
         </span>
-        <b>AI 对战</b>
-        <small>简单到大师，四档难度可选</small>
+        <b>和电脑下</b>
+        <small>简单到大师，随便挑一档</small>
       </button>
       <button type="button" class="home-card" data-enter="pvp">
         <span class="hc-icon pvp">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c0-3 2.4-5 5.5-5s5.5 2 5.5 5"/><path d="M13 14.3c1-.5 2-.8 3-.8 3.1 0 5.5 2 5.5 5"/></svg>
         </span>
-        <b>双人对战</b>
-        <small>同一台手机，轮流落子</small>
+        <b>两人同屏</b>
+        <small>一台手机，轮流落子</small>
       </button>
-      <button type="button" class="home-card" data-enter="online">
-        <span class="hc-icon online">
+      <button type="button" class="home-card net" data-enter="online">
+        <span class="hc-icon net">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a14 14 0 0 1 18 0"/><path d="M6.5 12.5a9 9 0 0 1 11 0"/><path d="M10 16a4 4 0 0 1 4 0"/><circle cx="12" cy="19" r="1"/></svg>
         </span>
-        <b>联机对战</b>
-        <small>6 位房间号，和朋友下</small>
-      </button>
-      <button type="button" class="home-card" data-enter="replay">
-        <span class="hc-icon replay">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>
-        </span>
-        <b>回放</b>
-        <small>翻看历史对弈，一步一步复盘</small>
-      </button>
-      <button type="button" class="home-card wide tetris" data-enter="tetris">
-        <span class="hc-icon tetris">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="10" y="3" width="7" height="7" rx="1.4"/><rect x="10" y="10" width="7" height="7" rx="1.4"/><rect x="17" y="10" width="7" height="7" rx="1.4"/></svg>
-        </span>
         <span class="hc-txt">
-          <b>俄罗斯方块<em>小游戏</em></b>
-          <small>单手也能玩，点进去立刻开局</small>
+          <b>和朋友联机</b>
+          <small>建个房间，把 6 位房间号发给朋友就行</small>
         </span>
         <span class="hc-arrow" aria-hidden="true">›</span>
       </button>
-      <button type="button" class="home-card wide" data-enter="teach">
-        <span class="hc-icon teach">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.3 2.7 1.1-5.8-4.3-4.1 5.9-.8z"/></svg>
-        </span>
-        <span class="hc-txt">
-          <b>教学模式</b>
-          <small>老师一步步教，先赢一局课堂，再打简单实战</small>
-        </span>
-      </button>
-      <button type="button" class="home-card wide" data-enter="go">
-        <span class="hc-icon go">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/><circle cx="9.2" cy="9.2" r="2.1" fill="#33405c" stroke="none"/><circle cx="14.8" cy="14.8" r="2.1" fill="#fff" stroke="none"/></svg>
-        </span>
-        <span class="hc-txt">
-          <b>围棋</b>
-          <small>AI、双人、联机都有，点进去开一局</small>
-        </span>
-      </button>
     </div>
-    <div class="home-friends" id="homeFriends">
-      <div class="hf-head">
-        <b>我的好友</b>
-        <span id="hfHint">联机下过棋的朋友可以加为好友</span>
-      </div>
-      <div class="hf-list" id="friendList"></div>
+    <div class="home-links">
+      <button type="button" class="link-btn" data-enter="teach">新手教学</button>
+      <button type="button" class="link-btn" data-enter="replay">回放</button>
+      <button type="button" class="link-btn" data-enter="go">围棋</button>
+      <button type="button" class="link-btn" data-enter="tetris">俄罗斯方块</button>
     </div>
     <div class="home-tip">不登录也能玩，联机时才需要登录</div>
   </section>
@@ -772,11 +489,11 @@ canvas{
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg>
         <span>主页</span>
       </button>
-      <button type="button" class="setting-toggle" id="settingToggle">
+      <button type="button" class="setting-toggle" id="settingToggle" title="模式 / 难度 / 棋盘">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        <span>设置</span>
+        <span class="setting-summary" id="settingSummary">人机 · 简单 · 13 路</span>
       </button>
-      <span class="setting-summary" id="settingSummary">人机 · 简单</span>
+      <button type="button" class="fs-btn" id="fsBtn" title="全屏棋盘" aria-label="全屏棋盘">⛶</button>
     </div>
 
     <div class="config" id="configPanel">
@@ -788,7 +505,6 @@ canvas{
           <button type="button" data-mode="online">联机</button>
         </div>
       </div>
-
       <div class="row" id="diffRow">
         <span class="row-label">难度</span>
         <div class="seg mini" id="diffSeg">
@@ -798,7 +514,6 @@ canvas{
           <button type="button" data-diff="master">大师</button>
         </div>
       </div>
-
       <div class="row">
         <span class="row-label">棋盘</span>
         <div class="seg mini" id="sizeSeg">
@@ -813,34 +528,22 @@ canvas{
       <div class="online-empty" id="onlineEmpty">
         <div class="online-actions">
           <button type="button" class="mini-btn coral" id="createRoomBtn">创建房间</button>
-          <button type="button" class="mini-btn ghost" id="joinRoomBtn">加入</button>
-          <button type="button" class="mini-btn" id="qrHostBtn">扫码联机</button>
-          <button type="button" class="mini-btn" id="roomListBtn">房间</button>
+          <button type="button" class="mini-btn ghost" id="joinRoomBtn">输入房间号</button>
         </div>
         <div class="join-row" id="joinRow" hidden>
-          <input class="room-input" id="roomInput" maxlength="6" inputmode="numeric" placeholder="输入 6 位房间号" />
+          <input class="room-input" id="roomInput" maxlength="6" inputmode="numeric" placeholder="6 位房间号" />
           <button type="button" class="mini-btn coral" id="joinConfirmBtn">进入</button>
         </div>
+        <div class="online-hint" id="onlineHint">创建后把房间号发给朋友，朋友输入就能进来</div>
       </div>
       <div class="room-card" id="onlineRoom" hidden>
         <div class="room-line">
-          <span class="room-code">房间 <b id="roomCode">----</b></span>
+          <span class="room-code">房间 <b id="roomCode">------</b></span>
           <button type="button" class="mini-btn" id="copyLinkBtn">复制邀请</button>
-          <button type="button" class="mini-btn ghost" id="reconnectBtn">重连</button>
+          <button type="button" class="mini-btn ghost" id="reconnectBtn" hidden>重连</button>
           <button type="button" class="mini-btn ghost" id="leaveRoomBtn">离开</button>
         </div>
         <div class="room-meta" id="roomMeta">正在连接…</div>
-        <div class="room-tools" id="roomTools">
-          <button type="button" class="mini-btn ghost" id="swapColorBtn">换颜色</button>
-          <button type="button" class="mini-btn coral" id="kickGuestBtn" hidden>移出对手</button>
-          <span class="room-hint" id="colorHint">现在执黑先手</span>
-        </div>
-        <div class="undo-ask" id="undoAsk" hidden>
-          <span id="undoAskText">朋友 请求悔棋</span>
-          <button type="button" class="mini-btn coral" id="undoOkBtn">同意</button>
-          <button type="button" class="mini-btn ghost" id="undoNoBtn">拒绝</button>
-        </div>
-        <div class="pending" id="pendingList"></div>
       </div>
     </div>
 
@@ -859,7 +562,6 @@ canvas{
 
     <div class="board-wrap" id="boardWrap">
       <canvas id="board"></canvas>
-      <div class="spectator-badge" id="spectatorBadge">观战中</div>
       <div class="win-banner" id="winBanner">
         <div class="win-card">
           <div class="big" id="winText">连成五颗啦</div>
@@ -867,7 +569,6 @@ canvas{
           <div class="win-actions">
             <button type="button" id="againBtn">再来一局 ♡</button>
             <button type="button" class="ghost" id="winReplayBtn">看回放</button>
-            <button type="button" class="ghost" id="winFriendBtn" hidden>加好友 ♡</button>
             <button type="button" class="ghost" id="winHomeBtn" hidden>返回主页</button>
           </div>
         </div>
@@ -888,79 +589,25 @@ canvas{
       </button>
       <button type="button" class="btn primary" id="restartBtn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3.2-6.4"/><path d="M20 4v5h-5"/></svg>
-        重新开始
+        重开
       </button>
+      <button type="button" class="btn" id="replayBtn">回放</button>
       <div class="replay-actions" id="replayActions">
         <button type="button" class="btn" id="rpPrev">上一手</button>
         <button type="button" class="btn primary" id="rpPlay">播放</button>
         <button type="button" class="btn" id="rpNext">下一手</button>
         <button type="button" class="btn" id="rpExit">退出</button>
       </div>
-    </div>
-
-    <div class="scorebar">
-      <span class="scores">
-        <span>黑棋 <b class="num" id="scoreB">0</b></span>
+      <div class="score-mini" id="scoreMini">
+        <span>黑 <b class="num" id="scoreB">0</b></span>
         <span class="dot">:</span>
-        <span><b class="num w" id="scoreW">0</b> 白棋</span>
-      </span>
-      <button type="button" class="mini-btn ghost replay-entry" id="replayBtn">回放</button>
-      <button type="button" class="fs-btn" id="fsBtn" title="全屏棋盘" aria-label="全屏棋盘">⛶</button>
+        <span><b class="num w" id="scoreW">0</b> 白</span>
+      </div>
     </div>
   </section>
-
-  <div class="foot">
-    <span class="foot-cur">五子棋</span>
-    <span class="foot-sep">·</span>
-    <a class="foot-link" href="https://www.bilibili.com/toy/idol-go/index.html">围棋</a>
-    <span class="foot-sep">·</span>
-    <a class="foot-link" href="https://www.bilibili.com/toy/idol-tetris/index.html">俄罗斯方块</a>
-  </div>
-</div>
-
-<div class="lobby" id="roomLobby" aria-hidden="true">
-  <div class="lobby-mask" id="lobbyMask"></div>
-  <div class="lobby-card">
-    <div class="lobby-head">
-      <div class="lobby-title-wrap">
-        <div class="lobby-title">房间列表</div>
-        <div class="lobby-sub" id="lobbySub">看看谁在开房</div>
-      </div>
-      <button type="button" class="mini-btn ghost" id="lobbyClose">关闭</button>
-    </div>
-    <div class="lobby-list" id="lobbyList"></div>
-    <div class="lobby-foot">点「加入」会向房主发出申请，对方同意后就能上桌</div>
-  </div>
-</div>
-
-<!-- 扫码直连模态框 -->
-<div class="qr-mask" id="qrMask">
-  <div class="qr-card">
-    <button type="button" class="qr-close" id="qrCloseBtn">✕</button>
-    <div class="qr-title" id="qrTitle">扫码直连</div>
-    <div class="qr-sub" id="qrSub">一方生成邀请码、另一方输入；点上方按钮切换角色。App 内请用复制粘贴，无需摄像头</div>
-    <button type="button" class="qr-switch" id="qrSwitchBtn" hidden>我是加入方：输入朋友的码</button>
-    <div class="qr-step" id="qrStep" hidden><span class="dot"></span><span id="qrStepTxt">第 1 步</span></div>
-    <div class="qr-code" id="qrCode"></div>
-    <div class="qr-wait" id="qrWait" hidden>
-      <div class="spin"></div>
-      <div class="qr-wait-txt" id="qrWaitTxt">等待对方…</div>
-    </div>
-    <textarea class="qr-text" id="qrTextInput" placeholder="粘贴对方给你的连接串" rows="3"></textarea>
-    <div class="qr-scanner" id="qrScanner">
-      <video id="qrVideo" playsinline autoplay muted></video>
-      <div class="scan-frame"></div>
-      <div class="scan-tip" id="qrScanTip">将二维码放入框内</div>
-    </div>
-    <div class="qr-actions">
-      <button type="button" class="mini-btn" id="qrScanBtn" hidden>扫对方的码</button>
-      <button type="button" class="mini-btn coral" id="qrSendBtn" hidden>我已粘贴邀请码，继续</button>
-      <button type="button" class="mini-btn ghost" id="qrCancelBtn">关闭</button>
-    </div>
-  </div>
 </main>
 
-<div class="ver" id="verTag" aria-hidden="true">v34</div>
+<div class="ver" id="verTag" aria-hidden="true">v35</div>
 
 <script>
 (function () {
@@ -984,6 +631,7 @@ canvas{
   var statusEl = document.getElementById('statusText');
   var scoreBEl = document.getElementById('scoreB');
   var scoreWEl = document.getElementById('scoreW');
+  var scoreMiniEl = document.getElementById('scoreMini');
   var diffRow = document.getElementById('diffRow');
   var modeSeg = document.getElementById('modeSeg');
   var diffSeg = document.getElementById('diffSeg');
@@ -997,17 +645,9 @@ canvas{
   var onlineRoom = document.getElementById('onlineRoom');
   var roomCodeEl = document.getElementById('roomCode');
   var roomMetaEl = document.getElementById('roomMeta');
-  var pendingListEl = document.getElementById('pendingList');
   var roomInputEl = document.getElementById('roomInput');
-  var spectatorBadge = document.getElementById('spectatorBadge');
   var createRoomBtn = document.getElementById('createRoomBtn');
-  var roomListBtn = document.getElementById('roomListBtn');
   var joinRoomBtn = document.getElementById('joinRoomBtn');
-  var roomLobby = document.getElementById('roomLobby');
-  var lobbyMask = document.getElementById('lobbyMask');
-  var lobbyCloseBtn = document.getElementById('lobbyClose');
-  var lobbyListEl = document.getElementById('lobbyList');
-  var lobbySubEl = document.getElementById('lobbySub');
   var copyLinkBtn = document.getElementById('copyLinkBtn');
   var reconnectBtn = document.getElementById('reconnectBtn');
   var leaveRoomBtn = document.getElementById('leaveRoomBtn');
@@ -1015,10 +655,6 @@ canvas{
   var userMe = document.getElementById('userMe');
   var userFace = document.getElementById('userFace');
   var userName = document.getElementById('userName');
-  var undoAskEl = document.getElementById('undoAsk');
-  var undoAskText = document.getElementById('undoAskText');
-  var undoOkBtn = document.getElementById('undoOkBtn');
-  var undoNoBtn = document.getElementById('undoNoBtn');
   var actionRow = document.getElementById('actionRow');
   var replayActions = document.getElementById('replayActions');
   var replayBtn = document.getElementById('replayBtn');
@@ -1033,38 +669,13 @@ canvas{
   var historyPanel = document.getElementById('historyPanel');
   var historyList = document.getElementById('historyList');
   var historyCloseBtn = document.getElementById('historyClose');
-  var roomTools = document.getElementById('roomTools');
-  var swapColorBtn = document.getElementById('swapColorBtn');
-  var kickGuestBtn = document.getElementById('kickGuestBtn');
-  var colorHint = document.getElementById('colorHint');
-  var winFriendBtn = document.getElementById('winFriendBtn');
   var againBtnEl = document.getElementById('againBtn');
   var winHomeBtn = document.getElementById('winHomeBtn');
   var teachTipEl = document.getElementById('teachTip');
   var teachTipTextEl = document.getElementById('teachTipText');
-  var friendListEl = document.getElementById('friendList');
-  var hfHintEl = document.getElementById('hfHint');
   /* 扫码直连 */
-  var qrHostBtn = document.getElementById('qrHostBtn');
-  var qrSwitchBtn = document.getElementById('qrSwitchBtn');
   var joinRow = document.getElementById('joinRow');
   var joinConfirmBtn = document.getElementById('joinConfirmBtn');
-  var qrMask = document.getElementById('qrMask');
-  var qrTitle = document.getElementById('qrTitle');
-  var qrSub = document.getElementById('qrSub');
-  var qrStep = document.getElementById('qrStep');
-  var qrStepTxt = document.getElementById('qrStepTxt');
-  var qrCode = document.getElementById('qrCode');
-  var qrWait = document.getElementById('qrWait');
-  var qrWaitTxt = document.getElementById('qrWaitTxt');
-  var qrTextInput = document.getElementById('qrTextInput');
-  var qrScanBtn = document.getElementById('qrScanBtn');
-  var qrSendBtn = document.getElementById('qrSendBtn');
-  var qrCancelBtn = document.getElementById('qrCancelBtn');
-  var qrCloseBtn = document.getElementById('qrCloseBtn');
-  var qrScanner = document.getElementById('qrScanner');
-  var qrVideo = document.getElementById('qrVideo');
-  var qrScanTip = document.getElementById('qrScanTip');
 
   var STORE_KEY = 'gomoku_idol_v1';
   var RECORD_KEY = 'gomoku_records_v1';
@@ -1151,9 +762,9 @@ canvas{
       return;
     }
     var modeLabel = mode === 'ai' ? '人机' : (mode === 'online' ? '联机' : '双人');
-    settingSummary.textContent = mode === 'ai'
+    settingSummary.textContent = (mode === 'ai'
       ? (modeLabel + ' · ' + diffText(diff))
-      : modeLabel;
+      : modeLabel) + ' · ' + N + ' 路';
   }
 
   function turnText(c) {
@@ -1177,6 +788,7 @@ canvas{
     turnBlackEl.classList.toggle('active', !over && turn === BLACK);
     turnWhiteEl.classList.toggle('active', !over && turn === WHITE);
     diffRow.style.display = mode === 'ai' ? 'flex' : 'none';
+    if (scoreMiniEl) scoreMiniEl.hidden = (mode === 'online' || mode === 'teach');
     refreshSummary();
     updateTeachUI();
   }
@@ -1192,11 +804,13 @@ canvas{
 
   function showGame() {
     if (appEl) appEl.classList.remove('home-mode');
+    document.body.classList.add('in-game');
     window.setTimeout(relayout, 30);
   }
 
   function showHome() {
     if (appEl) appEl.classList.add('home-mode');
+    document.body.classList.remove('in-game');
     if (mode === 'teach') {
       leaveTeach();
       mode = 'ai';
@@ -1234,7 +848,7 @@ canvas{
       forceMode(v);
       if (v === 'ai') setStatus('人机对战 · 轮到你啦！');
       else if (v === 'pvp') setStatus('双人对战 · 黑棋先手，开始吧！');
-      else setStatus('创建房间，或点「房间」看谁在开房');
+      else setStatus('');
       return;
     }
     if (v === 'online') {
@@ -1273,7 +887,7 @@ canvas{
         ? '实战开始！老师不让你啦，试着自己赢一把～'
         : '小课堂开始啦，点蓝圈提示的位置试试！');
     } else {
-      setStatus(mode === 'ai' ? '轮到你啦，点交叉点落子！' : (mode === 'online' ? '等待房间状态…' : '黑棋先手，开始吧！'));
+      setStatus(mode === 'ai' ? '轮到你啦，点交叉点落子！' : (mode === 'online' ? '' : '黑棋先手，开始吧！'));
     }
     if (announce) draw();
   }
@@ -1534,7 +1148,6 @@ canvas{
     winText.textContent = title;
     winSub.textContent = sub;
     banner.classList.add('show');
-    refreshFriendBtn();
   }
 
   function place(x, y, skipRecord) {
@@ -1562,10 +1175,7 @@ canvas{
         var winnerUid = winnerUidOf(winner);
         var iWin = !!winnerUid && winnerUid === myUid();
         var winName = nameOf(winnerUid);
-        if (online.role === 'spec') {
-          showBanner(winName + ' 赢啦！', '本局结束，等房主开新一局');
-          setStatus('观战结束 · ' + winName + ' 获胜');
-        } else if (iWin) {
+        if (iWin) {
           setMood('happy');
           showBanner('你赢啦！', '五颗连成一线，太棒啦！');
           setStatus('你赢啦，好厉害！');
@@ -1660,7 +1270,6 @@ canvas{
       publish({ t: 'sync', u: myUid() });
       setStatus('网络不太稳，正在和房主重新同步…');
     });
-    if (!over) setStatus('已落子，正在同步给房主…');
   }
 
   function scheduleAI() {
@@ -1979,45 +1588,32 @@ canvas{
     return { x: bestMove.x, y: bestMove.y };
   }
 
-  /* ---------------- 联机房间：优先 P2P 直连 + ntfy 兜底 ---------------- */
+  /* ---------------- 联机房间：ntfy.sh 中转，一个房间一个频道 ---------------- */
 
   var RELAY = 'https://ntfy.sh/';
   var TOPIC_PREFIX = 'bg-gomoku-';
-  var LOBBY_TOPIC = TOPIC_PREFIX + 'lobby';
-  /* 访客每 12 秒发一次心跳，连续 3 次（约 40 秒）没来就认为对方已崩溃/断线 */
-  var GUEST_STALE_MS = 40000;
-  /* 好友列表 / 设备身份 / 在线频道 与围棋共用，两边的朋友都能看到对方在线 */
-  var FRIEND_KEY = 'idol_friends_v1';
-  var LEGACY_FRIEND_KEYS = ['gomoku_friends_v1', 'go_friends_v1'];
-  var PRESENCE_PREFIX = 'bg-idol-presence-';
-  /* 修复：原 180000ms（3 分钟）→ 90000ms。心跳已加快到 12s，
-     好友最长 12+12=24s 就能看到在线，不会再出现“明明在下棋却显示离线”的误判 */
-  var FRIEND_ONLINE_MS = 90000;
+  /* v35：公共中转 ntfy.sh 每个网络每天只给 250 条消息、每 5 秒补 1 次请求额度。
+     旧版每 3 秒往大厅发心跳、每 12 秒发好友在线心跳，一打开页面就在烧额度，
+     真正下棋时落子消息反而被限流——这就是“联机不稳定”的根源。
+     现在联机只走一个房间频道，心跳 60 秒一次，只在有对手时才发。 */
+  var HEARTBEAT_MS = 60000;
+  /* 访客超过这个时间没心跳，就认为对方已断线，释放座位 */
+  var GUEST_STALE_MS = 150000;
   var PID_KEY = 'idol_pid_v1';
   var me = { uid: '', name: '', face: '', aliases: [], pid: '' };
-  var friends = [];
-  var presence = { seen: {}, since: {}, hb: 0, poll: 0, ui: 0, started: false };
   var online = {
     room: '', topic: '', role: 'none', hostUid: '', hostName: '房主', hostPid: '',
     guestUid: '', guestName: '', guestPid: '', seq: 0, lastSeq: -1,
     es: null, fail: 0, pollTimer: 0, lastTs: 0,
     pollOn: false, polling: false, pollCtrl: null, pollDelay: 1200, pollFails: 0, pollFastUntil: 0,
     lastHeard: 0, linkTimer: 0, midSeq: 0, seenMids: [],
-    hbTimer: 0, watchdog: 0, lastStateAt: 0, seen: {}, denied: {}, lastState: 0,
+    hbTimer: 0, watchdog: 0, lastStateAt: 0, seen: {}, lastState: 0,
     undoReq: '', uid: '', hostColor: BLACK, recordPending: false, baseMeta: '',
     /* 修复：记录访客入座时间与建房探测状态，用于掉线释放与房间号查重 */
     guestSince: 0, roomProbe: null, roomTries: 0,
     /* 加入房间后的回执看门狗：12 秒没等到房主任何回执就给用户明确提示 */
     joinTimer: 0, joinHeard: false,
-    /* P2P 直连状态：建连成功后所有消息改走 DataChannel，ntfy 仅在建连阶段传信令 */
-    pc: null, dc: null, p2pOn: false, p2pJoin: false, sdpHandled: false,
-    p2pRole: '', p2pTimer: 0, p2pFails: 0, p2pUser: '', p2pName: ''
   };
-  /* P2P 信令走 ntfy 房间 topic，消息体带上发送者 pid，避免两人同时操作互相踩 */
-  var P2P_ROLE = { NONE: 'none', HOST: 'host', GUEST: 'guest' };
-  var DTLS_MAX = 1400; /* DataChannel 单条 1.4KB，棋局同步切成多条发送 */
-  /* 房间大厅：房主定时广播房间信息，其他人打开「房间」时轮询汇总 */
-  var lobby = { open: false, listTimer: 0, pubTimer: 0, loading: false, items: [] };
 
   function showOpenApp() {
     if (openAppBtn) openAppBtn.hidden = false;
@@ -2077,30 +1673,6 @@ canvas{
       }
     } catch (e) { /* 跨域时退回自身 */ }
     try { window.location.href = url; } catch (e2) { /* ignore */ }
-  }
-
-  function bindToyLinks() {
-    var links = document.querySelectorAll('.foot-link');
-    for (var i = 0; i < links.length; i++) {
-      (function (a) {
-        a.addEventListener('click', function (ev) {
-          var url = a.href;
-          if (!url) return;
-          ev.preventDefault();
-          try {
-            if (window.self !== window.top) {
-              window.top.location.href = url;
-            } else {
-              window.location.href = url;
-              return;
-            }
-          } catch (e) { /* 跨域时退回自身 */ }
-          window.setTimeout(function () {
-            try { window.location.href = url; } catch (e2) { /* ignore */ }
-          }, 600);
-        });
-      })(links[i]);
-    }
   }
 
   function lsFirst(keys) {
@@ -2163,10 +1735,7 @@ canvas{
             me.uid = 'u' + String(uid);
             if (oldUid && oldUid !== me.uid) {
               me.aliases.push(oldUid);
-              announceUidChange(oldUid, me.uid);
             }
-            stopPresence();
-            startPresence();
           }
           if (nm) {
             me.name = String(nm);
@@ -2246,13 +1815,6 @@ canvas{
 
   function publish(msg) {
     if (!msg.mid) msg.mid = newMid();
-    /* P2P 已连通：走 DataChannel，不再发 ntfy。
-       必须放在 topic 检查之前——扫码直连的独立对局没有 ntfy room topic，
-       否则建连成功后落子/状态消息会被静默丢弃，看起来连上了却动不了。 */
-    if (p2pState.on && p2pState.dc && p2pSend(msg)) {
-      online.lastHeard = Date.now();
-      return Promise.resolve(true);
-    }
     if (!online.topic) return Promise.resolve(false);
     var body = JSON.stringify(msg);
     var attempt = 0;
@@ -2286,242 +1848,6 @@ canvas{
     return send();
   }
 
-  /* ---------------- 好友 & 在线状态 ---------------- */
-
-  function loadFriends() {
-    var keys = [FRIEND_KEY, FRIEND_KEY + '_bak'];
-    for (var lk = 0; lk < LEGACY_FRIEND_KEYS.length; lk++) {
-      keys.push(LEGACY_FRIEND_KEYS[lk], LEGACY_FRIEND_KEYS[lk] + '_bak');
-    }
-    /* 合并共用列表和旧版各自的列表，避免升级后好友丢失 */
-    var merged = [];
-    for (var ki = 0; ki < keys.length; ki++) {
-      try {
-        var raw = window.localStorage.getItem(keys[ki]);
-        if (!raw) continue;
-        var arr = JSON.parse(raw);
-        if (!Array.isArray(arr)) continue;
-        for (var i = 0; i < arr.length && merged.length < 50; i++) {
-          var f = arr[i];
-          if (!f || !((typeof f.u === 'string' && f.u) || (typeof f.p === 'string' && f.p))) continue;
-          if (!f.p) f.p = f.u;
-          var hit = null;
-          for (var j = 0; j < merged.length; j++) {
-            if ((f.p && merged[j].p === f.p) || (f.u && merged[j].u === f.u)) { hit = merged[j]; break; }
-          }
-          if (hit) {
-            if (!hit.p && f.p) hit.p = f.p;
-            if (!hit.u && f.u) hit.u = f.u;
-            if (!hit.n && f.n) hit.n = f.n;
-            if (!hit.f && f.f) hit.f = f.f;
-          } else {
-            merged.push({ p: f.p || '', u: f.u || '', n: f.n || '', f: f.f || '' });
-          }
-        }
-      } catch (e) { /* try next */ }
-    }
-    friends = merged;
-    saveFriends();
-  }
-
-  function saveFriends() {
-    try {
-      var raw = JSON.stringify(friends);
-      window.localStorage.setItem(FRIEND_KEY, raw);
-      /* 备份一份：某些宿主清掉主 key 时还能救回来 */
-      window.localStorage.setItem(FRIEND_KEY + '_bak', raw);
-    } catch (e) { /* ignore */ }
-  }
-
-  function friendTopic(uid) {
-    return PRESENCE_PREFIX + String(uid || '').toLowerCase();
-  }
-
-  function publishTopic(topic, msg) {
-    if (!topic) return Promise.resolve(false);
-    /* 修复：原裸 fetch 无超时，弱网下好友心跳会一直挂着不重发，表现为“好友在线状态不更新” */
-    return timedFetch(RELAY + topic, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify(msg)
-    }, 5000).then(function (r) { return r.ok; }).catch(function () { return false; });
-  }
-
-  function findFriend(uid) {
-    if (!uid) return null;
-    for (var i = 0; i < friends.length; i++) {
-      if (friends[i].u === uid || friends[i].p === uid) return friends[i];
-    }
-    return null;
-  }
-
-  function isFriend(uid) {
-    return !!findFriend(uid);
-  }
-
-  function friendKeyOf(f) {
-    return f.p || f.u || '';
-  }
-
-  function addFriend(key, name, face, uid) {
-    if (!key) return null;
-    if (key === myPid() || (uid && uid === myUid() && key === myUid())) return null;
-    var f = findFriend(key);
-    if (!f) {
-      f = { p: key, u: uid || '', n: '', f: '' };
-      friends.push(f);
-    } else {
-      f.p = key;
-      if (uid) f.u = uid;
-    }
-    if (name) f.n = String(name);
-    if (face) f.f = String(face);
-    saveFriends();
-    renderFriends();
-    return f;
-  }
-
-  function friendAction(uid, name, face, pid) {
-    var key = pid || uid;
-    if (!key) return;
-    if (key === myPid()) return;
-    var fresh = !isFriend(key);
-    addFriend(key, name || '朋友', face || '', uid || (pid ? '' : key));
-    publishTopic(friendTopic(key), { t: 'fa', u: myUid(), p: myPid(), n: me.name, f: me.face || '' });
-    setStatus(fresh ? ('已和 ' + (name || '朋友') + ' 加为好友') : '你们已经是好友啦');
-    refreshFriendBtn();
-  }
-
-  function refreshFriendBtn() {
-    if (!winFriendBtn) return;
-    var opp = onlineOpponent();
-    var opid = onlineOpponentPid();
-    winFriendBtn.hidden = !(mode === 'online' && over && (opp || opid) && !isFriend(opid || opp));
-  }
-
-  function onlineOpponent() {
-    if (online.role === 'host') return online.guestUid || '';
-    if (online.role === 'guest') return online.hostUid || '';
-    return '';
-  }
-
-  function onlineOpponentPid() {
-    if (online.role === 'host') return online.guestPid || '';
-    if (online.role === 'guest') return online.hostPid || '';
-    return '';
-  }
-
-  function pushPresence() {
-    if (!me.uid) return;
-    var fs = [];
-    for (var i = 0; i < friends.length && i < 50; i++) {
-      if (friends[i]) { var fk = friendKeyOf(friends[i]); if (fk) fs.push(fk); }
-    }
-    var msg = {
-      t: 'p', u: me.uid, p: myPid(), n: me.name, f: me.face || '',
-      r: (online.role === 'host' && online.room) ? online.room : '', g: 'gomoku',
-      fs: fs
-    };
-    publishTopic(friendTopic(myPid()), msg);
-    /* 旧版好友还在按账号 uid 订阅：隔一会儿在 uid 主题补一条带 pid 的心跳，对方收到后自动迁移到 pid */
-    var nowMs = Date.now();
-    if (!presence.lastLegacy || nowMs - presence.lastLegacy > 45000) {
-      presence.lastLegacy = nowMs;
-      var legacy = [me.uid].concat(me.aliases || []);
-      for (var k = 0; k < legacy.length && k < 4; k++) {
-        var lu = legacy[k];
-        if (!lu || lu === myPid()) continue;
-        publishTopic(friendTopic(lu), msg);
-      }
-    }
-  }
-
-  /* 登录后 uid 变了：在旧主题上广播一条改名消息，好友那边跟着换主题，不再显示离线 */
-  function announceUidChange(oldUid, newUid) {
-    if (!oldUid || !newUid || oldUid === newUid) return;
-    publishTopic(friendTopic(oldUid), {
-      t: 'iu', o: oldUid, u: newUid, n: me.name, f: me.face || ''
-    });
-  }
-
-  function startPresence() {
-    if (presence.started || !me.uid) return;
-    presence.started = true;
-    pushPresence();
-    /* 修复：原心跳 30s、轮询 30s → 心跳 12s、轮询 12s。
-       现在好友最快 12s、最长 ~24s 就能感知到在线，
-       不会出现“朋友在游戏里但主页显示离线”的问题 */
-    presence.hb = window.setInterval(pushPresence, 12000);
-    presence.poll = window.setInterval(pollPresence, 12000);
-    presence.ui = window.setInterval(renderFriends, 5000);
-    pollPresence();
-  }
-
-  function stopPresence() {
-    if (presence.hb) window.clearInterval(presence.hb);
-    if (presence.poll) window.clearInterval(presence.poll);
-    if (presence.ui) window.clearInterval(presence.ui);
-    presence.hb = 0;
-    presence.poll = 0;
-    presence.ui = 0;
-    presence.started = false;
-    presencePaused = false;
-    presence.since = {};
-    presence.seen = {};
-  }
-
-  /* ---- presence 网络节流 ----
-     好友在线心跳原本 12s 一轮、每个好友一个 topic 请求，10 个好友约 55 请求/分钟，
-     会把 ntfy 公共中转的限流额度耗光，导致棋局消息被 429 挤掉。
-     对战期间降到 60s；P2P 直连后完全停发。 */
-  var presencePaused = false, presenceThrottled = false;
-  var PRESENCE_FAST_MS = 12000, PRESENCE_SLOW_MS = 60000;
-  function presenceTimers(ms) {
-    if (!presence.started || presencePaused) return;
-    if (presence.hb) window.clearInterval(presence.hb);
-    if (presence.poll) window.clearInterval(presence.poll);
-    presence.hb = window.setInterval(pushPresence, ms);
-    presence.poll = window.setInterval(pollPresence, ms);
-  }
-  function pausePresenceNet() {
-    if (!presence.started || presencePaused) return;
-    presencePaused = true;
-    if (presence.hb) { window.clearInterval(presence.hb); presence.hb = 0; }
-    if (presence.poll) { window.clearInterval(presence.poll); presence.poll = 0; }
-  }
-  function resumePresenceNet() {
-    if (!presence.started || !presencePaused) return;
-    presencePaused = false;
-    pushPresence();
-    presenceTimers(presenceThrottled ? PRESENCE_SLOW_MS : PRESENCE_FAST_MS);
-    pollPresence();
-  }
-  function throttlePresence(on) {
-    if (presenceThrottled === on) return;
-    presenceThrottled = on;
-    presenceTimers(on ? PRESENCE_SLOW_MS : PRESENCE_FAST_MS);
-  }
-
-  function pollPresence() {
-    if (!me.uid) return;
-    pollPresenceTopic(friendTopic(myPid()), true);
-    /* 自己的旧账号主题：旧版好友按 uid 发来的加好友/心跳还能收到（降频，避免公共频道限流） */
-    var nowMs = Date.now();
-    if (!presence.lastLegacyPoll || nowMs - presence.lastLegacyPoll > 45000) {
-      presence.lastLegacyPoll = nowMs;
-      var legacy = [me.uid].concat(me.aliases || []);
-      for (var k = 0; k < legacy.length && k < 4; k++) {
-        var lu = legacy[k];
-        if (!lu || lu === myPid()) continue;
-        pollPresenceTopic(friendTopic(lu), true);
-      }
-    }
-    for (var i = 0; i < friends.length; i++) {
-      pollPresenceTopic(friendTopic(friendKeyOf(friends[i])), false);
-    }
-  }
-
-  /* ntfy 的 /json 是 NDJSON：一行一条消息（多条时整段 JSON.parse 会直接抛错），必须逐行解析 */
   function readNdjson(r) {
     if (r && !r.ok) return Promise.reject(new Error('http ' + r.status));
     return r.text().then(function (txt) {
@@ -2535,191 +1861,16 @@ canvas{
     });
   }
 
-  function pollPresenceTopic(topic, own) {
-    var prev = presence.since[topic];
-    var since = prev || (own ? '6h' : '10m');
-    /* 修复：原裸 fetch 无超时，弱网下单个好友的拉取会一直挂着，12s 轮询继续叠加
-       并发请求却都收不到响应，表现为「好友在线状态一直不更新」 */
-    timedFetch(RELAY + topic + '/json?poll=1&since=' + since, {}, 5000)
-      .then(readNdjson)
-      .then(function (list) {
-        var maxTime = 0;
-        for (var i = 0; i < list.length; i++) {
-          if (list[i] && list[i].time) maxTime = Math.max(maxTime, list[i].time);
-          var raw = list[i] && list[i].message;
-          if (!raw) continue;
-          var m;
-          try { m = JSON.parse(raw); } catch (e) { continue; }
-          if (own) handleOwnPresenceMsg(m);
-          else handlePresenceMsg(m);
-        }
-        if (maxTime) presence.since[topic] = Math.max(1, maxTime - 1);
-        else if (typeof prev === 'number') presence.since[topic] = prev;
-        else presence.since[topic] = Math.floor(Date.now() / 1000) - 30;
-      }).catch(function () { /* 失败不推进游标，下轮重试 */ });
+  function onlineOpponent() {
+    if (online.role === 'host') return online.guestUid || '';
+    if (online.role === 'guest') return online.hostUid || '';
+    return '';
   }
 
-  function isMyKey(key) {
-    if (!key) return false;
-    if (key === myPid()) return true;
-    if (key === myUid()) return true;
-    return !!(me.aliases && me.aliases.indexOf(key) >= 0);
-  }
-
-  /* 自己的主题：别人加我的 fa、我自己心跳里的 fs —— localStorage 被清也能把好友找回来 */
-  function handleOwnPresenceMsg(m) {
-    if (!m || !m.t) return;
-    if (m.t === 'fa') { handlePresenceMsg(m); return; }
-    var key = m.p || m.u;
-    if (!key || !isMyKey(key)) return;
-    if (m.t === 'p' && Array.isArray(m.fs)) {
-      var changed = false;
-      for (var i = 0; i < m.fs.length && i < 50; i++) {
-        var kid = m.fs[i];
-        if (typeof kid !== 'string' || !kid || isMyKey(kid)) continue;
-        if (!findFriend(kid)) { friends.push({ p: kid, u: '', n: '', f: '' }); changed = true; }
-      }
-      if (changed) { saveFriends(); renderFriends(); }
-    }
-  }
-
-  function handlePresenceMsg(m) {
-    if (!m || !m.t) return;
-    var key = m.p || m.u;
-    if (!key) return;
-    if (m.t === 'iu') {
-      if (isMyKey(m.p || m.u)) return;
-      var old = findFriend(m.o) || findFriend(m.u);
-      if (old) {
-        old.p = m.p || m.u;
-        if (m.u) old.u = m.u;
-        if (m.n) old.n = m.n;
-        if (m.f) old.f = m.f;
-        saveFriends();
-        renderFriends();
-      }
-      return;
-    }
-    if (isMyKey(key) || (m.u && m.u === myUid() && !m.p)) return;
-    if (m.t === 'p') {
-      var prev = presence.seen[key] || {};
-      presence.seen[key] = {
-        ts: Date.now(),
-        n: typeof m.n === 'string' && m.n ? m.n : (prev.n || '朋友'),
-        f: typeof m.f === 'string' ? m.f : (prev.f || ''),
-        r: typeof m.r === 'string' ? m.r : ''
-      };
-      if (m.u && m.u !== key) presence.seen[m.u] = presence.seen[key];
-      var fr = findFriend(key) || (m.u ? findFriend(m.u) : null);
-      if (fr) {
-        var needSave = false;
-        if (key && fr.p !== key) { fr.p = key; needSave = true; }
-        if (m.n && fr.n !== m.n) { fr.n = String(m.n); needSave = true; }
-        if (m.f && fr.f !== m.f) { fr.f = String(m.f); needSave = true; }
-        if (m.u && fr.u !== m.u) { fr.u = String(m.u); needSave = true; }
-        if (needSave) saveFriends();
-      }
-      renderFriends();
-      return;
-    }
-    if (m.t === 'fa') {
-      var fresh = !isFriend(key);
-      addFriend(key, m.n || '朋友', m.f || '', m.u || '');
-      if (fresh) {
-        setStatus((m.n || '朋友') + ' 也加你为好友啦');
-        renderFriends();
-      }
-    }
-  }
-
-  function friendAvatar(f) {
-    var box = document.createElement('span');
-    box.className = 'friend-avatar';
-    if (f.f) {
-      var img = document.createElement('img');
-      img.src = f.f;
-      img.alt = '';
-      img.addEventListener('error', function () {
-        box.removeChild(img);
-        box.textContent = initialOf(f.n);
-      });
-      box.appendChild(img);
-    } else {
-      box.textContent = initialOf(f.n);
-    }
-    return box;
-  }
-
-  function initialOf(name) {
-    var s = String(name || '友').trim();
-    return s ? s.slice(-1) : '友';
-  }
-
-  function renderFriends() {
-    if (!friendListEl) return;
-    friendListEl.innerHTML = '';
-    if (!friends.length) {
-      var empty = document.createElement('div');
-      empty.className = 'hf-empty';
-      empty.textContent = '还没有好友，联机下完一局可以加对方';
-      friendListEl.appendChild(empty);
-      if (hfHintEl) hfHintEl.textContent = '联机下过棋的朋友可以加为好友';
-      return;
-    }
-    if (hfHintEl) hfHintEl.textContent = '共 ' + friends.length + ' 位好友';
-    var now = Date.now();
-    for (var i = 0; i < friends.length; i++) {
-      (function (f) {
-        var seen = presence.seen[friendKeyOf(f)] || null;
-        var inRoom = !!online.room && (f.p === onlineOpponentPid() || (!!f.u && f.u === onlineOpponent()));
-        var seenHere = !!(online.seen[f.u] && (now - online.seen[f.u].ts < 120000)) ||
-                       !!(online.seen[f.p] && (now - online.seen[f.p].ts < 120000));
-        var on = (!!seen && (now - seen.ts < FRIEND_ONLINE_MS)) || inRoom || seenHere;
-        var room = (seen && seen.r) ? seen.r : (inRoom ? online.room : '');
-        var row = document.createElement('div');
-        row.className = 'friend-row';
-        row.appendChild(friendAvatar(f));
-
-        var main = document.createElement('div');
-        main.className = 'friend-main';
-        var name = document.createElement('span');
-        name.className = 'friend-name';
-        name.textContent = f.n || '朋友';
-        var sub = document.createElement('span');
-        sub.className = 'friend-sub';
-        var dot = document.createElement('i');
-        dot.className = 'friend-dot' + (on ? ' on' : '');
-        sub.appendChild(dot);
-        var txt = document.createElement('span');
-        txt.textContent = on ? (room ? ('在线 · 房间 ' + room) : '在线') : '离线';
-        sub.appendChild(txt);
-        main.appendChild(name);
-        main.appendChild(sub);
-        row.appendChild(main);
-
-        if (on && room) {
-          var join = document.createElement('button');
-          join.type = 'button';
-          join.className = 'friend-join';
-          join.textContent = '进入房间';
-          join.addEventListener('click', function () { joinFriendRoom(room); });
-          row.appendChild(join);
-        }
-        friendListEl.appendChild(row);
-      })(friends[i]);
-    }
-  }
-
-  function joinFriendRoom(code) {
-    code = String(code || '').replace(/[^0-9]/g, '').slice(0, 6);
-    if (code.length !== 6) {
-      setStatus('好友房间号不完整，稍后再试');
-      return;
-    }
-    if (mode === 'online' && online.room) leaveRoom(true);
-    enterHomeMode('online');
-    joinRoom(code);
-    setStatus('正在进入好友房间 ' + code + ' …');
+  function onlineOpponentPid() {
+    if (online.role === 'host') return online.guestPid || '';
+    if (online.role === 'guest') return online.hostPid || '';
+    return '';
   }
 
   function closeStream() {
@@ -2735,1413 +1886,7 @@ canvas{
     }
   }
 
-  /* ================ P2P 直连层（WebRTC） ================ */
-  /* 信令复用 ntfy 房间 topic：房主发 offer，访客回 answer，双方互发 ICE candidates。
-     建连成功后 publish/handleMsg 自动改走 DataChannel，ntfy 全域停发。 */
-
-  var p2pState = {
-    pc: null, dc: null, on: false, offerSent: false, answerSent: false,
-    gathered: [], trickleDone: false
-  };
-
-  /* 扫码直连状态机 */
-  var qrState = {
-    mode: '',       // 'host' | 'guest' | ''
-    step: 0,        // 0=未开始, 1=等对方扫自己的码, 2=自己已扫, 等对方确认
-    pc: null, dc: null, on: false,
-    offerSent: false, answerSent: false,
-    gathered: [],
-    waitTimer: 0,
-    scanResult: '',    // 临时存储扫描/粘贴的结果
-    /* 摄像头扫码相关 */
-    scanActive: false,
-    scanStream: null,
-    scanTimer: 0,
-    scanTarget: ''     // 'guest' = 扫房主的 offer, 'host' = 扫访客的 answer
-  };
-
-  function p2pStop() {
-    if (typeof p2pStopRetry === 'function') p2pStopRetry();
-    if (p2pState.dc) {
-      try { p2pState.dc.close(); } catch (e) { /* ignore */ }
-    }
-    p2pState.dc = null;
-    if (p2pState.pc) {
-      try { p2pState.pc.close(); } catch (e) { /* ignore */ }
-    }
-    p2pState.pc = null;
-    p2pState.on = false;
-    p2pState.offerSent = false;
-    p2pState.answerSent = false;
-    p2pState.gathered = [];
-    p2pState.trickleDone = false;
-  }
-
-  /* 等 ICE 收集完毕再打包 SDP（扫码直连用） */
-  function waitIceGather(pc, ms) {
-    return new Promise(function (resolve) {
-      if (!pc || pc.iceGatheringState === 'complete') { resolve(); return; }
-      var done = false, tm = 0;
-      function fin() {
-        if (done) return;
-        done = true;
-        try { pc.removeEventListener('icegatheringstatechange', onChange); } catch (e) { /* ignore */ }
-        window.clearTimeout(tm);
-        resolve();
-      }
-      function onChange() {
-        if (pc.iceGatheringState === 'complete') fin();
-      }
-      try { pc.addEventListener('icegatheringstatechange', onChange); } catch (e) { /* ignore */ }
-      tm = window.setTimeout(fin, ms || 2500);
-    });
-  }
-
-  function p2pCanUse() {
-    return !!(window.RTCPeerConnection || window.webkitRTCPeerConnection);
-  }
-
-  function p2pCreate(isHost) {
-    p2pStop();
-    var RTC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
-    var pc = new RTC({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-      ]
-    });
-    var dc = null;
-    if (isHost) {
-      dc = pc.createDataChannel('game', { ordered: true });
-      bindDataChannel(dc);
-    } else {
-      pc.ondatachannel = function (ev) {
-        dc = ev.channel;
-        p2pState.dc = dc; /* 访客端必须写回，否则只能收不能发 */
-        bindDataChannel(dc);
-      };
-    }
-    pc.onicecandidate = function (ev) {
-      if (ev.candidate) {
-        p2pSignal({ t: 'ice', u: myUid(), p: myPid(), c: ev.candidate.toJSON() });
-      }
-    };
-    pc.oniceconnectionstatechange = function () {
-      var st = pc.iceConnectionState;
-      if (st === 'disconnected' || st === 'failed') {
-        if (p2pState.on) {
-          p2pState.on = false;
-          setConn('P2P 连接异常，正在退回普通通道');
-          p2pReopenStream();
-        }
-      }
-      if (st === 'connected' && !p2pState.on && p2pState.dc && p2pState.dc.readyState === 'open') {
-        p2pState.on = true;
-        p2pOnConnected();
-      }
-    };
-    p2pState.pc = pc;
-    p2pState.dc = dc;
-    return pc;
-  }
-
-  function bindDataChannel(dc) {
-    dc.onopen = function () {
-      p2pState.on = true;
-      p2pOnConnected();
-    };
-    dc.onclose = function () {
-      if (p2pState.on) {
-        p2pState.on = false;
-        setConn('P2P 连接断了，已自动切回普通通道');
-        p2pReopenStream();
-      }
-    };
-    dc.onmessage = function (ev) {
-      var txt = ev.data;
-      if (typeof txt !== 'string') return;
-      online.lastHeard = Date.now();
-      p2pOnData(txt);
-    };
-  }
-
-  /* 发信令：建连阶段走 ntfy，复用 publish() 的重试与 429 处理。
-     原先走 publishRaw（单次、无重试、无限流处理），一条 SDP 丢包就永远建不上。
-     SDP offer/answer 额外限次重发；ICE candidate 量大，不重发。 */
-  var p2pRetry = { timer: 0, tries: 0, msg: null };
-  var p2pRebuildTries = 0;
-  function p2pStopRetry() {
-    if (!p2pRetry) return;
-    if (p2pRetry.timer) { window.clearInterval(p2pRetry.timer); p2pRetry.timer = 0; }
-    p2pRetry.msg = null;
-    p2pRetry.tries = 0;
-  }
-  function p2pSignal(signal, important) {
-    if (!online.topic || p2pState.on) return;
-    if (important) {
-      p2pRetry.msg = signal;
-      p2pRetry.tries = 0;
-      if (p2pRetry.timer) window.clearInterval(p2pRetry.timer);
-      p2pRetry.timer = window.setInterval(function () {
-        if (p2pState.on || !p2pRetry.msg || p2pRetry.tries >= 5) {
-          p2pStopRetry();
-          return;
-        }
-        p2pRetry.tries++;
-        publish(p2pRetry.msg);
-      }, 2500);
-    }
-    publish(signal);
-  }
-
-  /* 收到消息中的 P2P 信令 */
-  function p2pOnSignal(m) {
-    if (!p2pCanUse()) return;
-    /* 对方 process peer 的 pid */
-    var opp = m.p || '';
-    if (!opp) opp = m.u || '';
-    if (!opp || opp === myPid()) return;
-    online.p2pUser = m.u || '';
-    if (m.n) online.p2pName = m.n;
-
-    if (m.t === 'sdp-offer') {
-      /* 只有访客该响应 offer：房主自己是发 offer 的一方，观战者不参与建连，
-         否则多人房间下会互相踩状态机 */
-      if (online.role === 'guest') {
-        p2pStartGuest(m.sdp);
-      }
-    } else if (m.t === 'sdp-answer') {
-      /* 只有房主处理 answer */
-      if (online.role === 'host' && p2pState.pc && m.sdp) {
-        var desc = new RTCSessionDescription(m.sdp);
-        p2pState.pc.setRemoteDescription(desc).catch(function () { /* ignore */ });
-      }
-    } else if (m.t === 'ice') {
-      /* 收到对方 ICE 候选 */
-      if (p2pState.pc && m.c) {
-        var cand = new RTCIceCandidate(m.c);
-        p2pState.pc.addIceCandidate(cand).catch(function () { /* ignore */ });
-      }
-    }
-  }
-
-  /* 房主发起 P2P：创建 offer 并通过 ntfy 发出 */
-  function p2pStartHost() {
-    if (!p2pCanUse() || !online.topic) return;
-    if (p2pState.pc) return; // 已有连接尝试中
-    var pc = p2pCreate(true);
-    pc.createOffer().then(function (off) {
-      pc.setLocalDescription(off).then(function () {
-        p2pSignal({ t: 'sdp-offer', u: myUid(), p: myPid(), n: me.name, sdp: off }, true);
-      });
-    }).catch(function () { /* ignore */ });
-  }
-
-  /* 访客收到 offer：建 answer 并回传 */
-  function p2pStartGuest(offerSdp) {
-    if (!p2pCanUse() || !online.topic) return;
-    if (p2pState.pc) return;
-    var pc = p2pCreate(false);
-    var desc = new RTCSessionDescription(offerSdp);
-    pc.setRemoteDescription(desc).then(function () {
-      return pc.createAnswer();
-    }).then(function (ans) {
-      return pc.setLocalDescription(ans);
-    }).then(function () {
-      p2pSignal({ t: 'sdp-answer', u: myUid(), p: myPid(), n: me.name, sdp: pc.localDescription }, true);
-    }).catch(function () { /* ignore */ });
-  }
-
-  /* P2P 连通：停掉 ntfy 轮询/SSE，提示用户 */
-  function p2pOnConnected() {
-    if (!p2pState.on) return;
-    setConn('P2P 直连已建立，消息不再经过服务器');
-    p2pStopRetry();
-    p2pRebuildTries = 0;
-    stopPolling();
-    if (online.es) {
-      try { online.es.close(); } catch (e) { /* ignore */ }
-      online.es = null;
-    }
-    /* 直连期间停掉 ntfy 侧的好友在线轮询/心跳：既不再需要公共中转，
-       也避免它持续打 ntfy 耗光限流额度（好友多时每 30s 十几个请求）。 */
-    pausePresenceNet();
-    /* 心跳 hi 以及状态广播都在 publish 里自动改走 P2P，无需改动 */
-  }
-
-  /* P2P 断开后恢复 ntfy 通道：重启轮询并尝试重建 SSE */
-  function p2pReopenStream() {
-    if (!online.topic) return;
-    resumePresenceNet();
-    startPolling();
-    /* 断开后房主限次重建 P2P；失败就稳定留在 ntfy 通道，避免无限重连刷中转 */
-    if (online.role === 'host' && p2pCanUse() && p2pRebuildTries < 2) {
-      p2pRebuildTries++;
-      window.setTimeout(function () {
-        if (!p2pState.on && online.room && online.role === 'host') {
-          p2pStop();
-          p2pStartHost();
-        }
-      }, 3000);
-    }
-    if (window.EventSource) {
-      /* 短延迟重建 SSE，避免即刻重连被 same-origin/网络抖动影响 */
-      window.setTimeout(function () {
-        if (p2pState.on || !online.topic) return;
-        try {
-          if (!online.es) {
-            var es = new window.EventSource(RELAY + online.topic + '/sse');
-            online.es = es;
-            es.onopen = function () {
-              stopPolling();
-              setConn('已连接房间');
-            };
-            es.onmessage = function (ev) {
-              var outer;
-              try { outer = JSON.parse(ev.data); } catch (e) { return; }
-              if (outer && outer.event === 'message' && outer.message) {
-                handleMsg(outer.message);
-              }
-            };
-            es.onerror = function () {
-              online.sseFails = (online.sseFails || 0) + 1;
-              try { es.close(); } catch (e) { /* ignore */ }
-              if (online.es === es) online.es = null;
-              startPolling();
-              scheduleSseReconnect();
-            };
-          }
-        } catch (e) { /* ntfy 通道继续轮询兜底 */ }
-      }, 800);
-    }
-  }
-
-  /* 底层发送：publish() 的双通道版本。P2P 开时优先走 DataChannel */
-  function publishRaw(topic, body) {
-    if (!topic) return Promise.resolve(false);
-    return timedFetch(RELAY + topic, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: body
-    }, 3000).then(function (r) { return r.ok; }, function () { return false; });
-  }
-
-  /* 通过 P2P 发一条消息（自动切片大号消息） */
-  function p2pSend(msgObj) {
-    if (!p2pState.on || !p2pState.dc) return false;
-    var body = JSON.stringify(msgObj);
-    var mid = msgObj.mid;
-    var total = Math.ceil(body.length / DTLS_MAX) || 1;
-    for (var i = 0; i < total; i++) {
-      var chunk = body.slice(i * DTLS_MAX, (i + 1) * DTLS_MAX);
-      var part = {
-        _p2p: 1, mid: mid, i: i, n: total, b: chunk
-      };
-      p2pState.dc.send(JSON.stringify(part));
-    }
-    return true;
-  }
-
-  /* 组装并返回 P2P 消息 */
-  var p2pBuf = {};
-  /* 丢片后 15s 清理缓冲，避免永久驻留占内存 */
-  function p2pBufSweep() {
-    var now = Date.now();
-    for (var k in p2pBuf) {
-      if (p2pBuf[k] && p2pBuf[k].ts && now - p2pBuf[k].ts > 15000) delete p2pBuf[k];
-    }
-  }
-  function p2pOnData(raw) {
-    var part;
-    try { part = JSON.parse(raw); } catch (e) { return; }
-    if (!part || !part._p2p) return;
-    /* 非切片消息（极小消息直接透传） */
-    if (!part.n && part.n !== 0) {
-      var body = part.b || '';
-      if (body) {
-        try { handleMsg(body); } catch (e) { /* ignore */ }
-      }
-      return;
-    }
-    /* 切片消息 */
-    var key = part.mid || '';
-    if (!p2pBuf[key]) { p2pBuf[key] = []; p2pBuf[key].ts = Date.now(); }
-    p2pBuf[key][part.i] = part.b;
-    p2pBufSweep();
-    /* 收到全部片段才拼装 */
-    var arr = p2pBuf[key];
-    var full = '';
-    for (var i = 0; i < part.n; i++) {
-      if (arr[i] == null) return; // 还缺片
-      full += arr[i];
-    }
-    delete p2pBuf[key];
-    try { handleMsg(full); } catch (e) { /* ignore */ }
-  }
-
-  /* 统一发消息：P2P 优先，ntfy 兜底 */
-  function sendGameMsg(msg) {
-    if (!msg.mid) msg.mid = newMid();
-    if (p2pState.on && p2pState.dc) {
-      var ok = p2pSend(msg);
-      if (ok) {
-        online.lastHeard = Date.now();
-        return Promise.resolve(true);
-      }
-    }
-    return publish(msg);
-  }
-
-  /* ================ 扫码直连（QR 码交换信令，零服务器） ================ */
-
-  /* --- 轻量 QR 码生成器（QR Code 2005, byte mode, ECC L, 纯 JS） ---
-     基于 Kazuhiko Arase 的 qrcode-generator MIT 实现精简 */
-  var QR_LIB = (function () {
-    var BIT_MATS = [
-      [16, 13, 10, 7, 4],
-      [15, 12, 9, 6, 3],
-      [14, 11, 8, 5, 2],
-      [13, 10, 7, 4, 1],
-      [12, 9, 6, 3, 0]
-    ];
-    /* 容量表：每个版本、每个 ECC 级别的数据码字数（byte mode）
-       以及对应的 ECC 码字数和总码字数 */
-    var QR_TABLE = {
-      1:  { data: 19,  ecc: 7,  total: 26 },
-      2:  { data: 34,  ecc: 10, total: 44 },
-      3:  { data: 55,  ecc: 15, total: 70 },
-      4:  { data: 80,  ecc: 20, total: 100 },
-      5:  { data: 108, ecc: 26, total: 134 },
-      6:  { data: 136, ecc: 36, total: 172 },
-      7:  { data: 156, ecc: 40, total: 196 },
-      8:  { data: 194, ecc: 48, total: 242 },
-      9:  { data: 232, ecc: 60, total: 292 },
-      10: { data: 274, ecc: 72, total: 346 },
-      11: { data: 297, ecc: 76, total: 372 },
-      12: { data: 345, ecc: 96, total: 441 },
-      13: { data: 395, ecc: 108, total: 503 },
-      14: { data: 441, ecc: 120, total: 561 },
-      15: { data: 492, ecc: 132, total: 624 },
-      16: { data: 534, ecc: 144, total: 678 },
-      17: { data: 588, ecc: 120, total: 708 },
-      18: { data: 640, ecc: 144, total: 784 },
-      19: { data: 698, ecc: 156, total: 854 },
-      20: { data: 756, ecc: 156, total: 912 }
-    };
-    var RS_BLOCK_TABLE = {
-      1: { L: 19, M: 16, Q: 13, H: 9 },
-      2: { L: 34, M: 28, Q: 22, H: 16 },
-      3: { L: 55, M: 44, Q: 34, H: 26 },
-      4: { L: 80, M: 64, Q: 48, H: 36 },
-      5: { L: 108, M: 86, Q: 62, H: 46 },
-      6: { L: 136, M: 108, Q: 76, H: 60 },
-      7: { L: 156, M: 124, Q: 88, H: 66 },
-      8: { L: 194, M: 154, Q: 110, H: 86 },
-      9: { L: 232, M: 182, Q: 132, H: 100 },
-      10: { L: 274, M: 216, Q: 154, H: 122 },
-      11: { L: 297, M: 238, Q: 164, H: 136 },
-      12: { L: 345, M: 272, Q: 194, H: 152 },
-      13: { L: 395, M: 310, Q: 222, H: 172 },
-      14: { L: 441, M: 348, Q: 252, H: 198 },
-      15: { L: 492, M: 388, Q: 283, H: 220 },
-      16: { L: 534, M: 418, Q: 307, H: 242 },
-      17: { L: 588, M: 456, Q: 331, H: 264 },
-      18: { L: 640, M: 496, Q: 361, H: 296 },
-      19: { L: 698, M: 528, Q: 385, H: 318 },
-      20: { L: 756, M: 568, Q: 411, H: 340 }
-    };
-
-    function getRSBlockInfo(type, ecc) {
-      var info = RS_BLOCK_TABLE[type] || RS_BLOCK_TABLE[10];
-      return info[ecc] || info.L;
-    }
-
-    /* GF(2^8) 运算表 */
-    var EXP_TABLE = [];
-    var LOG_TABLE = [];
-    (function () {
-      var x = 1;
-      for (var i = 0; i < 255; i++) {
-        EXP_TABLE[i] = x;
-        LOG_TABLE[x] = i;
-        x <<= 1;
-        if (x & 0x100) x ^= 0x11d;
-      }
-      EXP_TABLE[255] = EXP_TABLE[0];
-      LOG_TABLE[0] = 0;
-    })();
-
-    function gfMul(a, b) {
-      if (a === 0 || b === 0) return 0;
-      return EXP_TABLE[LOG_TABLE[a] + LOG_TABLE[b]];
-    }
-
-    /* 生成多项式 */
-    function genPoly(ecLen) {
-      var poly = [1];
-      for (var i = 0; i < ecLen; i++) {
-        var newPoly = new Array(poly.length + 1).fill(0);
-        for (var j = 0; j < poly.length; j++) {
-          newPoly[j] ^= poly[j];
-          newPoly[j + 1] ^= gfMul(poly[j], EXP_TABLE[i]);
-        }
-        poly = newPoly;
-      }
-      return poly;
-    }
-
-    /* 计算 Reed-Solomon ECC */
-    function reedSolomon(data, ecLen) {
-      var gp = genPoly(ecLen);
-      var res = new Array(ecLen).fill(0);
-      for (var i = 0; i < data.length; i++) {
-        var factor = data[i] ^ res[0];
-        res.shift();
-        res.push(0);
-        if (factor !== 0) {
-          for (var j = 0; j < gp.length; j++) {
-            res[j] ^= gfMul(gp[j], factor);
-          }
-        }
-      }
-      return res;
-    }
-
-    /* BCH (15,5) 编码 */
-    function bch(d) {
-      var dBit = d << 10;
-      var g = 0x537;
-      for (var i = 4; i >= 0; i--) {
-        if ((dBit >> (i + 10)) & 1) dBit ^= g << i;
-      }
-      return ((d << 10) | dBit) ^ 0x5412;
-    }
-
-    /* 选择版本 */
-    function pickVersion(len, ecc) {
-      for (var v = 1; v <= 20; v++) {
-        if (len <= QR_TABLE[v].data) return v;
-      }
-      return 20;
-    }
-
-    /* 掩码评分 */
-    function maskScore(matrix) {
-      var score = 0;
-      var size = matrix.length;
-      /* 规则1：同行同列连续相同颜色 >=5 */
-      for (var r = 0; r < size; r++) {
-        var run = 0;
-        var last = -1;
-        for (var c = 0; c < size; c++) {
-          var v = matrix[r][c];
-          if (v === last) { run++; if (run === 5) score += 3; else if (run > 5) score += 1; }
-          else { last = v; run = 1; }
-        }
-      }
-      for (var c = 0; c < size; c++) {
-        var run = 0;
-        var last = -1;
-        for (var r = 0; r < size; r++) {
-          var v = matrix[r][c];
-          if (v === last) { run++; if (run === 5) score += 3; else if (run > 5) score += 1; }
-          else { last = v; run = 1; }
-        }
-      }
-      /* 规则2：2x2 同色块 */
-      for (var r = 0; r < size - 1; r++) {
-        for (var c = 0; c < size - 1; c++) {
-          var v = matrix[r][c];
-          if (v === matrix[r][c + 1] && v === matrix[r + 1][c] && v === matrix[r + 1][c + 1]) score += 3;
-        }
-      }
-      return score;
-    }
-
-    /* 掩码函数 */
-    var MASK_FUNCS = [
-      function (r, c) { return (r + c) % 2 === 0; },
-      function (r, c) { return r % 2 === 0; },
-      function (r, c) { return c % 3 === 0; },
-      function (r, c) { return (r + c) % 3 === 0; },
-      function (r, c) { return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0; },
-      function (r, c) { return (r * c) % 2 + (r * c) % 3 === 0; },
-      function (r, c) { return ((r * c) % 2 + (r * c) % 3) % 2 === 0; },
-      function (r, c) { return ((r * c) % 3 + (r + c) % 2) % 2 === 0; }
-    ];
-
-    /* 主要生成函数 */
-    function makeQR(text) {
-      var bytes = [];
-      for (var i = 0; i < text.length; i++) {
-        var code = text.charCodeAt(i);
-        if (code < 0x80) bytes.push(code);
-        else if (code < 0x800) {
-          bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
-        } else if (code < 0xd800 || code >= 0xe000) {
-          bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
-        } else {
-          code = ((code - 0xd800) * 0x400) + (text.charCodeAt(++i) - 0xdc00) + 0x10000;
-          bytes.push(
-            0xf0 | (code >> 18), 0x80 | ((code >> 12) & 0x3f),
-            0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f)
-          );
-        }
-      }
-
-      var dataBits = [];
-      /* 模式指示：字节模式 = 0100 */
-      dataBits.push(0, 1, 0, 0);
-      /* 字符数指示：版本 1-9 为 8 位，10-26 为 16 位 */
-      var version = pickVersion(bytes.length, 'L');
-      var countBits = version < 10 ? 8 : 16;
-      for (var i = countBits - 1; i >= 0; i--) {
-        dataBits.push((bytes.length >> i) & 1);
-      }
-      /* 数据位 */
-      for (var i = 0; i < bytes.length; i++) {
-        for (var b = 7; b >= 0; b--) {
-          dataBits.push((bytes[i] >> b) & 1);
-        }
-      }
-      /* 终止符 + 填充到数据容量 */
-      var dataCap = QR_TABLE[version].data;
-      var maxBits = dataCap * 8;
-      for (var i = 0; i < 4 && dataBits.length < maxBits; i++) {
-        dataBits.push(0);
-      }
-      /* 填充到字节边界 */
-      while (dataBits.length % 8 !== 0 && dataBits.length < maxBits) {
-        dataBits.push(0);
-      }
-      /* 填充字节 */
-      var PAD_BYTES = [0xec, 0x11];
-      var padIdx = 0;
-      while (dataBits.length < maxBits) {
-        var pb = PAD_BYTES[padIdx % 2];
-        for (var b = 7; b >= 0; b--) {
-          dataBits.push((pb >> b) & 1);
-        }
-        padIdx++;
-      }
-
-      /* 转换为字节数组 */
-      var data = [];
-      for (var i = 0; i < dataBits.length; i += 8) {
-        var v = 0;
-        for (var b = 0; b < 8; b++) {
-          v = (v << 1) | dataBits[i + b];
-        }
-        data.push(v);
-      }
-
-      /* 计算 ECC（ECC 长度 = 总码字 - 数据码字） */
-      var eccLen = QR_TABLE[version].total - dataCap;
-      var eccBytes = reedSolomon(data, eccLen);
-      var all = data.concat(eccBytes);
-
-      /* 矩阵尺寸 = version * 4 + 17 */
-      var size = version * 4 + 17;
-      var matrix = [];
-      for (var r = 0; r < size; r++) {
-        matrix.push(new Array(size).fill('-'));
-      }
-
-      /* 放置定位图形 */
-      function placeFinder(r, c) {
-        for (var dr = -4; dr <= 4; dr++) {
-          for (var dc = -4; dc <= 4; dc++) {
-            var rr = r + dr, cc = c + dc;
-            if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-            var dist = Math.max(Math.abs(dr), Math.abs(dc));
-            matrix[rr][cc] = dist === 0 || dist === 1 || dist === 4 ? 1 : 0;
-          }
-        }
-      }
-      placeFinder(0, 0);
-      placeFinder(0, size - 1);
-      placeFinder(size - 1, 0);
-
-      /* 校正图形位置（QR Code 标准定义表） */
-      var ALIGN_PATTERN_POS = {
-        1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34],
-        7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50],
-        11: [6, 30, 54], 12: [6, 32, 58], 13: [6, 34, 62], 14: [6, 26, 46, 66],
-        15: [6, 26, 48, 70], 16: [6, 26, 50, 74], 17: [6, 30, 54, 78],
-        18: [6, 30, 56, 82], 19: [6, 30, 58, 86], 20: [6, 26, 48, 70, 92]
-      };
-      var alignPos = ALIGN_PATTERN_POS[version] || [];
-      for (var ai = 0; ai < alignPos.length; ai++) {
-        for (var aj = 0; aj < alignPos.length; aj++) {
-          var ar = alignPos[ai], ac = alignPos[aj];
-          if (matrix[ar][ac] === '-') {
-            for (var dr = -2; dr <= 2; dr++) {
-              for (var dc = -2; dc <= 2; dc++) {
-                var dist = Math.max(Math.abs(dr), Math.abs(dc));
-                matrix[ar + dr][ac + dc] = dist === 1 ? 0 : 1;
-              }
-            }
-          }
-        }
-      }
-
-      /* 格式信息（预填，格式信息位置在定位图形周围） */
-      var formatBits = bch(0 << 3 | 0); /* L=00, mask=000 (占位) */
-      var formatPos = [
-        [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8],
-        [7, 8], [8, 8], [8, 7], [8, 5], [8, 4], [8, 3],
-        [8, 2], [8, 1], [8, 0],
-        [8, size - 1], [size - 1, 8],
-        [size - 2, 8], [size - 3, 8], [size - 4, 8], [size - 5, 8],
-        [size - 6, 8], [size - 7, 8]
-      ];
-      for (var fi = 0; fi < formatPos.length; fi++) {
-        var fp = formatPos[fi];
-        matrix[fp[0]][fp[1]] = (formatBits >> fi) & 1;
-      }
-
-      /* 版本信息 */
-      if (version >= 7) {
-        var versionBits = 0;
-        var vVal = version;
-        var vG = 0x1f25;
-        var vBit = vVal << 12;
-        for (var i = 5; i >= 0; i--) {
-          if ((vBit >> (i + 12)) & 1) vBit ^= vG << i;
-        }
-        versionBits = (vVal << 12) | vBit;
-        for (var i = 0; i < 18; i++) {
-          var bit = (versionBits >> i) & 1;
-          matrix[size - 11 + i % 3][Math.floor(i / 3)] = bit;
-          matrix[Math.floor(i / 3)][size - 11 + i % 3] = bit;
-        }
-      }
-
-      /* 放置数据位 */
-      var bitIdx = 0;
-      var totalBits = all.length * 8;
-      var upward = true;
-      for (var c = size - 1; c > 0; c -= 2) {
-        if (c === 6) c--; /* skip vertical timing column */
-        for (var i = 0; i < size; i++) {
-          var r = upward ? (size - 1 - i) : i;
-          for (var j = 0; j < 2; j++) {
-            var cc = c - j;
-            if (matrix[r][cc] === '-') {
-              if (bitIdx < totalBits) {
-                matrix[r][cc] = all[bitIdx >> 3] >> (7 - (bitIdx & 7)) & 1;
-                bitIdx++;
-              } else {
-                matrix[r][cc] = 0;
-              }
-            }
-          }
-        }
-        upward = !upward;
-      }
-
-      /* 选择最佳掩码 */
-      var bestMask = 0;
-      var bestScore = Infinity;
-      var bestMatrix = null;
-      for (var m = 0; m < 8; m++) {
-        var temp = [];
-        for (var r = 0; r < size; r++) {
-          temp.push(matrix[r].slice());
-        }
-        for (var r = 0; r < size; r++) {
-          for (var c = 0; c < size; c++) {
-            if (MASK_FUNCS[m](r, c)) {
-              temp[r][c] = temp[r][c] === 0 ? 1 : (temp[r][c] === 1 ? 0 : temp[r][c]);
-            }
-          }
-        }
-        /* 更新格式信息与掩码 */
-        var fb = bch(0 << 3 | m);
-        for (var fi = 0; fi < formatPos.length; fi++) {
-          var fp = formatPos[fi];
-          temp[fp[0]][fp[1]] = (fb >> fi) & 1;
-        }
-        var score = maskScore(temp);
-        if (score < bestScore) {
-          bestScore = score;
-          bestMask = m;
-          bestMatrix = temp;
-        }
-      }
-
-      /* 最终矩阵：'#' = 黑, ' ' = 白 */
-      var lines = [];
-      for (var r = 0; r < size; r++) {
-        var line = '';
-        for (var c = 0; c < size; c++) {
-          line += bestMatrix[r][c] === 1 ? '#' : ' ';
-        }
-        lines.push(line);
-      }
-      return { lines: lines, size: size };
-    }
-
-    return { make: makeQR };
-  })();
-
-  /* 精简 SDP：去掉 audio/video 段和冗余属性行，只保留 DataChannel 核心字段 */
-  function compactSDP(sdp) {
-    var lines = sdp.split(/\r?\n/);
-    var filtered = [];
-    var skipUntilNextM = false;
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i];
-      if (skipUntilNextM) {
-        if (line.startsWith('m=')) skipUntilNextM = false;
-        else continue;
-      }
-      if (line.startsWith('m=audio') || line.startsWith('m=video')) {
-        skipUntilNextM = true;
-        continue;
-      }
-      if (line.startsWith('a=extmap:')) continue;
-      if (line.startsWith('a=msid:')) continue;
-      if (line.startsWith('a=ssrc:')) continue;
-      if (line.startsWith('a=rtcp-mux')) continue;
-      if (line.startsWith('a=sctp-port:')) continue;
-      if (line.startsWith('a=rtpmap:')) continue;
-      if (line.startsWith('a=rtcp-fb:')) continue;
-      filtered.push(line);
-    }
-    return filtered.join('\r\n');
-  }
-
-  /* 把 ICE candidate 追加到 SDP 中（在 a=setup 行后面插入） */
-  function appendICESDP(sdp, gathered) {
-    if (!gathered || gathered.length === 0) return sdp;
-    var lines = sdp.split(/\r?\n/);
-    var candidateLines = [];
-    for (var j = 0; j < gathered.length; j++) {
-      var c = gathered[j];
-      if (!c || !c.candidate) continue;
-      candidateLines.push('a=candidate:' + c.candidate);
-    }
-    if (candidateLines.length === 0) return sdp;
-    var result = [];
-    var inserted = false;
-    for (var i = 0; i < lines.length; i++) {
-      result.push(lines[i]);
-      if (!inserted && lines[i].startsWith('a=setup:')) {
-        for (var j = 0; j < candidateLines.length; j++) {
-          result.push(candidateLines[j]);
-        }
-        inserted = true;
-      }
-    }
-    if (!inserted) {
-      for (var j = 0; j < candidateLines.length; j++) {
-        result.push(candidateLines[j]);
-      }
-    }
-    return result.join('\r\n');
-  }
-
-  /* 将文本渲染为 QR 码到容器 */
-  function renderQR(container, text) {
-    if (!container) return;
-    container.innerHTML = '';
-    try {
-      var qr = QR_LIB.make(text);
-      var size = qr.size;
-      var cellSize = Math.max(1, Math.floor(220 / size));
-      var canvas = document.createElement('canvas');
-      canvas.width = size * cellSize;
-      canvas.height = size * cellSize;
-      var ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#000';
-      for (var r = 0; r < size; r++) {
-        for (var c = 0; c < size; c++) {
-          if (qr.lines[r][c] === '#') {
-            ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
-          }
-        }
-      }
-      container.appendChild(canvas);
-    } catch (e) {
-      container.textContent = 'QR 生成失败';
-    }
-  }
-
-  /* Base64 编解码（兼容 UTF-8） */
-  function b64Encode(str) {
-    try {
-      if (window.btoa) {
-        var bytes = [];
-        for (var i = 0; i < str.length; i++) {
-          var code = str.charCodeAt(i);
-          if (code < 0x80) bytes.push(code);
-          else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
-          else bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
-        }
-        var binary = '';
-        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-        return window.btoa(binary).replace(/=/g, '');
-      }
-    } catch (e) { /* fallback */ }
-    return '';
-  }
-
-  function b64Decode(b64) {
-    try {
-      if (window.atob) {
-        b64 = b64.replace(/[^A-Za-z0-9+/=]/g, '');
-        while (b64.length % 4 !== 0) b64 += '=';
-        var binary = window.atob(b64);
-        var bytes = [];
-        for (var i = 0; i < binary.length; i++) bytes.push(binary.charCodeAt(i));
-        var str = '';
-        var i = 0;
-        while (i < bytes.length) {
-          if (bytes[i] < 0x80) { str += String.fromCharCode(bytes[i]); i++; }
-          else if ((bytes[i] & 0xe0) === 0xc0) {
-            str += String.fromCharCode(((bytes[i] & 0x1f) << 6) | (bytes[i + 1] & 0x3f)); i += 2;
-          } else if ((bytes[i] & 0xf0) === 0xe0) {
-            str += String.fromCharCode(((bytes[i] & 0x0f) << 12) | ((bytes[i + 1] & 0x3f) << 6) | (bytes[i + 2] & 0x3f)); i += 3;
-          } else {
-            var cp = ((bytes[i] & 0x07) << 18) | ((bytes[i + 1] & 0x3f) << 12) |
-              ((bytes[i + 2] & 0x3f) << 6) | (bytes[i + 3] & 0x3f);
-            cp -= 0x10000;
-            str += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
-            i += 4;
-          }
-        }
-        return str;
-      }
-    } catch (e) { /* fallback */ }
-    return '';
-  }
-
-  /* --- 扫码直连 P2P 逻辑 --- */
-
-  function qrStop() {
-    qrStopScan();
-    if (qrState.waitTimer) { window.clearTimeout(qrState.waitTimer); qrState.waitTimer = 0; }
-    if (qrState.pc) { try { qrState.pc.close(); } catch (e) { /* ignore */ } }
-    qrState.mode = '';
-    qrState.step = 0;
-    qrState.pc = null;
-    qrState.dc = null;
-    qrState.on = false;
-    qrState.offerSent = false;
-    qrState.answerSent = false;
-    qrState.gathered = [];
-    qrState.scanResult = '';
-    /* 关闭时清空输入并解除只读：避免下次打开残留上一次生成的码、或输入框粘不进东西 */
-    if (qrTextInput) { qrTextInput.value = ''; qrTextInput.readOnly = false; }
-    if (qrSwitchBtn) qrSwitchBtn.hidden = true;
-    closeQRModal();
-  }
-
-  function openQRModal() {
-    if (qrMask) qrMask.classList.add('on');
-  }
-
-  function closeQRModal() {
-    if (qrMask) qrMask.classList.remove('on');
-    if (qrCode) qrCode.innerHTML = '';
-  }
-
-  function setQRTip(title, sub, step) {
-    if (qrTitle) qrTitle.textContent = title || '';
-    if (qrSub) qrSub.textContent = sub || '';
-    if (qrStep) {
-      if (step) { qrStep.hidden = false; if (qrStepTxt) qrStepTxt.textContent = step; }
-      else { qrStep.hidden = true; }
-    }
-  }
-
-  /* 扫码直连：房主发起 */
-  function qrStartHost() {
-    if (!p2pCanUse()) { setStatus('当前设备不支持扫码直连'); return; }
-    qrStop();
-    closeStream();
-    qrState.mode = 'host';
-    qrState.step = 1;
-
-    if (qrWait) qrWait.hidden = false;
-    if (qrCode) qrCode.hidden = false;
-    if (qrTextInput) { qrTextInput.value = ''; qrTextInput.hidden = false; }
-    if (qrScanBtn) qrScanBtn.hidden = true;
-    if (qrSendBtn) qrSendBtn.hidden = false;
-    qrSendBtn.textContent = '我已收到朋友的回复码，粘贴到上面';
-    setQRTip('第 1 步：把邀请码发给朋友', '把下面文字串发给朋友，让朋友点「扫码联机」后切到「我是加入方」粘贴；也可扫你屏幕上的二维码', '');
-    if (qrSwitchBtn) { qrSwitchBtn.hidden = false; qrSwitchBtn.textContent = '我是加入方：输入朋友的码'; }
-
-    /* 生成 Offer */
-    qrState.pc = p2pCreateQR(true);
-    if (!qrState.pc) { qrStop(); return; }
-    qrState.pc.createOffer().then(function (off) {
-      return qrState.pc.setLocalDescription(off);
-    }).then(function () {
-      /* 等 ICE 收集真正 complete：只等"第一个 candidate"会漏掉 srflx，
-         跨网段直连几乎必然失败。STUN 不可达时用超时兜底。 */
-      return waitIceGather(qrState.pc, 2500);
-    }).then(function () {
-      var sdp = qrState.pc.localDescription.sdp;
-      /* 把 ICE candidate 追加到 SDP 中 */
-      var withIce = appendICESDP(sdp, qrState.gathered);
-      var compact = compactSDP(withIce);
-      /* 前缀 "1|" = offer */
-      var text = '1|' + compact;
-      qrState.offerSent = true;
-      if (text) {
-        if (qrTextInput) {
-          qrTextInput.value = text;
-          qrTextInput.readOnly = true;
-          qrTextInput.hidden = false;
-        }
-        renderQR(qrCode, text);
-      }
-      if (qrWait) qrWait.hidden = true;
-      /* 第 2 步：等待访客回复码，显示扫码和粘贴两种方式 */
-      qrState.step = 2;
-      /* App 内置浏览器不支持摄像头扫码，隐藏扫码按钮，只保留粘贴入口 */
-      if (qrScanBtn) { qrScanBtn.hidden = isBiliApp; qrScanBtn.textContent = '扫联机码'; }
-      qrSendBtn.textContent = '已粘贴联机码，下一步';
-      setQRTip('第 2 步：输入朋友的回复码', '把朋友发来的回复码粘贴到下面输入框，再点「已粘贴联机码」', '');
-    }).catch(function () { qrStop(); });
-  }
-
-  /* 扫码直连：访客加入 */
-  function qrStartGuest() {
-    if (!p2pCanUse()) { setStatus('当前设备不支持扫码直连'); return; }
-    qrStop();
-    closeStream();
-    qrState.mode = 'guest';
-    qrState.step = 1;
-
-    if (qrCode) qrCode.innerHTML = '';
-    /* 关键：解除房主模式留下的 readOnly，否则邀请码粘不进输入框 */
-    if (qrTextInput) { qrTextInput.value = ''; qrTextInput.readOnly = false; qrTextInput.hidden = false; }
-    if (qrSendBtn) { qrSendBtn.hidden = false; qrSendBtn.textContent = '我已粘贴邀请码，继续'; }
-    /* App 内置浏览器不支持摄像头扫码，隐藏扫码按钮，只保留粘贴入口 */
-    if (qrScanBtn) { qrScanBtn.hidden = isBiliApp; qrScanBtn.textContent = '扫房主的二维码'; }
-    if (qrSwitchBtn) { qrSwitchBtn.hidden = false; qrSwitchBtn.textContent = '我是发起方：生成我的码'; }
-    setQRTip('第 1 步：输入朋友的邀请码', '把朋友给你的邀请码粘贴到下面输入框，再点「我已粘贴邀请码」', '第 1 步：输入朋友的邀请码');
-    openQRModal();
-  }
-
-  /* 访客提交邀请码后：生成 Answer + 等待收房主 ICE，然后展示回复码 */
-  function qrGuestSubmitOffer() {
-    var text = (qrTextInput && qrTextInput.value || '').trim();
-    if (!text) { setStatus('请先粘贴邀请码'); return; }
-    var sdp;
-    if (text.indexOf('1|') === 0) {
-      sdp = text.substring(2);
-    } else {
-      /* 兼容旧格式：尝试 base64 解码 */
-      try {
-        var payload = JSON.parse(b64Decode(text));
-        if (payload && payload.sdp) sdp = payload.sdp;
-      } catch (e) { /* ignore */ }
-    }
-    if (!sdp) { setStatus('邀请码格式有误'); return; }
-    /* 解析 SDP 中的 ICE candidate 行 */
-    var iceCandidates = [];
-    var sdpLines = sdp.split(/\r?\n/);
-    for (var i = 0; i < sdpLines.length; i++) {
-      if (sdpLines[i].startsWith('a=candidate:')) {
-        var candStr = sdpLines[i].substring('a=candidate:'.length);
-        var parts = candStr.split(' ');
-        if (parts.length >= 8) {
-          iceCandidates.push({
-            candidate: candStr,
-            sdpMid: parts[2] || '0',
-            sdpMLineIndex: parseInt(parts[1], 10) || 0
-          });
-        }
-      }
-    }
-    qrState.pc = p2pCreateQR(false);
-    var desc = new RTCSessionDescription({ type: 'offer', sdp: sdp });
-    qrState.pc.setRemoteDescription(desc).then(function () {
-      /* 把房主的 ICE candidate 加到访客的 pc 上 */
-      var addPromises = [];
-      for (var i = 0; i < iceCandidates.length; i++) {
-        try {
-          addPromises.push(qrState.pc.addIceCandidate(new RTCIceCandidate(iceCandidates[i])).catch(function () { /* ignore */ }));
-        } catch (e) { /* ignore */ }
-      }
-      return Promise.all(addPromises);
-    }).then(function () {
-      return qrState.pc.createAnswer();
-    }).then(function (ans) {
-      return qrState.pc.setLocalDescription(ans);
-    }).then(function () {
-      /* 等 ICE 收集真正 complete（同上） */
-      return waitIceGather(qrState.pc, 2500);
-    }).then(function () {
-      var sdp = qrState.pc.localDescription.sdp;
-      /* 把 ICE candidate 追加到 SDP 中 */
-      var withIce = appendICESDP(sdp, qrState.gathered);
-      var compact = compactSDP(withIce);
-      /* 前缀 "2|" = answer，后跟 SDP */
-      var text = '2|' + compact;
-      qrState.answerSent = true;
-      qrState.iceB64 = '';
-      renderQR(qrCode, text);
-      if (qrTextInput) {
-        qrTextInput.value = text;
-        qrTextInput.readOnly = true;
-        qrTextInput.hidden = false;
-      }
-      if (qrSendBtn) { qrSendBtn.hidden = false; qrSendBtn.textContent = '我已把回复码发给房主'; }
-      setQRTip('第 2 步：把回复码发给房主', '复制下面的文字串发给房主，或让房主扫你屏幕上的二维码', '');
-      qrState.step = 2;
-    }).catch(function () { setStatus('建立连接失败，请重试'); qrStop(); });
-  }
-
-  /* 房主提交访客的回复码 + 访客 ICE，完成信令交换 */
-  function qrHostSubmitAnswer() {
-    var text = (qrTextInput && qrTextInput.value || '').trim();
-    if (!text) { setStatus('请先粘贴朋友的回复码'); return; }
-    var sdp;
-    if (text.indexOf('2|') === 0) {
-      sdp = text.substring(2);
-    } else {
-      /* 兼容旧格式 */
-      try {
-        var payload = JSON.parse(b64Decode(text));
-        if (payload && payload.sdp) sdp = payload.sdp;
-      } catch (e) { /* ignore */ }
-    }
-    if (!sdp) { setStatus('回复码格式有误'); return; }
-    /* 解析 SDP 中的 ICE candidate 行 */
-    var iceCandidates = [];
-    var sdpLines = sdp.split(/\r?\n/);
-    for (var i = 0; i < sdpLines.length; i++) {
-      if (sdpLines[i].startsWith('a=candidate:')) {
-        var candStr = sdpLines[i].substring('a=candidate:'.length);
-        var parts = candStr.split(' ');
-        if (parts.length >= 8) {
-          iceCandidates.push({
-            candidate: candStr,
-            sdpMid: parts[2] || '0',
-            sdpMLineIndex: parseInt(parts[1], 10) || 0
-          });
-        }
-      }
-    }
-    var desc = new RTCSessionDescription({ type: 'answer', sdp: sdp });
-    qrState.pc.setRemoteDescription(desc).then(function () {
-      /* 把 visitor 的 ICE candidate 加到房主的 pc 上 */
-      var addPromises = [];
-      for (var i = 0; i < iceCandidates.length; i++) {
-        try {
-          addPromises.push(qrState.pc.addIceCandidate(new RTCIceCandidate(iceCandidates[i])).catch(function () { /* ignore */ }));
-        } catch (e) { /* ignore */ }
-      }
-      return Promise.all(addPromises);
-    }).then(function () {
-      setQRTip('连接成功', '正在建立直接连接…', '');
-      qrState.step = 3;
-      if (qrWait) qrWait.hidden = false;
-      qrWaitTxt.textContent = '正在建立 P2P 连接…';
-    }).catch(function () { setStatus('连接失败，请重试'); qrStop(); });
-  }
-
-  /* 创建扫码直连的 PeerConnection（与 ntfy 的 p2pCreate 独立） */
-  function p2pCreateQR(isHost) {
-    var RTC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
-    var pc = new RTC({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-      ]
-    });
-    var dc = null;
-    if (isHost) {
-      dc = pc.createDataChannel('game', { ordered: true });
-      bindQRDataChannel(dc);
-    } else {
-      pc.ondatachannel = function (ev) {
-        dc = ev.channel;
-        qrState.dc = dc; /* 访客端必须写回，否则只能收不能发 */
-        bindQRDataChannel(dc);
-      };
-    }
-    pc.onicecandidate = function (ev) {
-      if (ev.candidate) {
-        qrState.gathered.push(ev.candidate.toJSON());
-        /* 扫码直连：ICE candidate 通过文字框/QR 码自动交换
-           房主收集 candidate 后打包发送给访客（和 answer 一起回传）
-           访客收集 candidate 后打包发送给房主（和 offer 一起回传）
-           简化策略：把当前 candidate 数组打包成一个 base64 串，
-           在下一个交换步骤中以 'q-ice' 类型发送 */
-        var cands = qrState.gathered;
-        if (cands.length > 0) {
-          var icePayload = JSON.stringify({ t: 'q-ice', c: cands });
-          qrState.iceB64 = b64Encode(icePayload);
-        }
-      }
-    };
-    pc.oniceconnectionstatechange = function () {
-      var st = pc.iceConnectionState;
-      if (st === 'connected' && !qrState.on) {
-        qrState.on = true;
-        qrP2pConnected();
-      }
-      if (st === 'disconnected' || st === 'failed') {
-        if (qrState.on) {
-          qrState.on = false;
-          /* 退回 ntfy */
-          setStatus('P2P 连接断了，正在切回普通通道');
-          qrStop();
-          /* 恢复原有 ntfy 通道 */
-          if (online.room) {
-            startPolling();
-          }
-        }
-      }
-    };
-    qrState.pc = pc;
-    qrState.dc = dc;
-    return pc;
-  }
-
-  function bindQRDataChannel(dc) {
-    dc.onopen = function () {
-      qrState.on = true;
-      qrP2pConnected();
-    };
-    dc.onclose = function () {
-      if (qrState.on) {
-        qrState.on = false;
-        setStatus('P2P 连接断了');
-        qrStop();
-      }
-    };
-    dc.onmessage = function (ev) {
-      var txt = ev.data;
-      if (typeof txt !== 'string') return;
-      online.lastHeard = Date.now();
-      /* 复用 p2pOnData 的处理 */
-      p2pOnData(txt);
-    };
-  }
-
-  /* 扫码 P2P 连通后的处理 */
-  function qrP2pConnected() {
-    if (!qrState.on) return;
-    /* 迁移到主 p2pState */
-    p2pState.pc = qrState.pc;
-    p2pState.dc = qrState.dc;
-    p2pState.on = true;
-    p2pState.offerSent = qrState.offerSent;
-    p2pState.answerSent = qrState.answerSent;
-    p2pState.gathered = qrState.gathered;
-    p2pState.trickleDone = true;
-
-    /* 如果在房间中：复用现有 P2P 通道 */
-    if (online.room) {
-      p2pOnConnected();
-      closeQRModal();
-      return;
-    }
-
-    /* 不在房间：创建扫码直连独立对局（仅 DataChannel 通信） */
-    online.role = qrState.mode === 'host' ? 'host' : 'guest';
-    online.hostUid = qrState.mode === 'host' ? myUid() : 'peer';
-    online.hostName = qrState.mode === 'host' ? me.name : '朋友';
-    online.hostPid = qrState.mode === 'host' ? myPid() : 'peer';
-    online.guestUid = qrState.mode === 'guest' ? myUid() : 'peer';
-    online.guestName = qrState.mode === 'guest' ? me.name : '朋友';
-    online.guestPid = qrState.mode === 'guest' ? myPid() : 'peer';
-    online.seen = {};
-    online.seq = 0;
-    online.lastSeq = -1;
-    online.seenMids = [];
-    newGame(false);
-    refreshOnlineUI();
-    if (online.role === 'host') {
-      broadcastState(true);
-    } else {
-      sendHi();
-    }
-    setStatus('扫码直连已建立，消息不再经过服务器');
-    closeQRModal();
-  }
-
-  /* 提交按钮的点击逻辑 */
-  function qrSubmit() {
-    if (qrState.mode === 'guest' && qrState.step === 1) {
-      qrGuestSubmitOffer();
-    } else if (qrState.mode === 'host' && qrState.step === 2) {
-      qrHostSubmitAnswer();
-    }
-  }
-
-  /* --- 摄像头扫码逻辑 --- */
-  /* 使用 BarcodeDetector API（Chrome 94+ 支持）检测 QR 码。
-     不支持的浏览器提示用户改用粘贴方式。 */
-  function qrStopScan() {
-    qrState.scanActive = false;
-    if (qrState.scanTimer) {
-      window.clearInterval(qrState.scanTimer);
-      qrState.scanTimer = 0;
-    }
-    if (qrState.scanStream) {
-      try {
-        qrState.scanStream.getTracks().forEach(function (tr) { tr.stop(); });
-      } catch (e) { /* ignore */ }
-      qrState.scanStream = null;
-    }
-    if (qrScanner) qrScanner.classList.remove('on');
-    if (qrScanBtn) {
-      qrScanBtn.textContent = qrState.mode === 'host' ? '扫联机码' : '扫房主的二维码';
-    }
-    if (qrScanTip) qrScanTip.textContent = '将二维码放入框内';
-  }
-
-  function qrStartScan() {
-    if (qrState.scanActive) { qrStopScan(); return; }
-
-    qrState.scanTarget = qrState.mode === 'host' ? 'host' : 'guest';
-
-    /* B站 App 内置浏览器不支持摄像头扫码，优先提示并尝试 scheme */
-    if (isBiliApp) {
-      var tipMsg = 'B站 App 内暂不支持摄像头扫码，请用 Chrome/Safari 打开本页面再扫，或直接粘贴文字串';
-      if (qrScanTip) { qrScanTip.textContent = tipMsg; }
-      if (qrScanner) qrScanner.classList.add('on');
-      if (qrVideo) qrVideo.parentElement.style.display = 'none';
-      setStatus(tipMsg);
-      /* 尝试 bilibili:// scheme 唤起原生扫码（部分版本可能支持） */
-      try {
-        var schemeUrl = 'bilibili://scan_qr';
-        var iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        iframe.src = schemeUrl;
-        document.body.appendChild(iframe);
-        setTimeout(function () { document.body.removeChild(iframe); }, 1000);
-      } catch (e) { /* ignore */ }
-      return;
-    }
-
-    /* 检查 BarcodeDetector 支持 */
-    if (typeof window.BarcodeDetector === 'undefined') {
-      if (qrScanTip) { qrScanTip.textContent = '当前浏览器不支持摄像头扫码，请用 Chrome 浏览器，或直接粘贴文字串'; }
-      if (qrScanner) qrScanner.classList.add('on');
-      setStatus('当前浏览器不支持摄像头扫码，请用 Chrome 浏览器，或直接粘贴文字串');
-      return;
-    }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      if (qrScanTip) { qrScanTip.textContent = '当前环境不支持摄像头访问，请直接粘贴文字串'; }
-      if (qrScanner) qrScanner.classList.add('on');
-      setStatus('当前环境不支持摄像头访问，请直接粘贴文字串');
-      return;
-    }
-
-    if (qrScanTip) qrScanTip.textContent = '正在启动摄像头…';
-    if (qrScanner) qrScanner.classList.add('on');
-    if (qrVideo) qrVideo.parentElement.style.display = '';
-    setStatus('正在启动摄像头…');
-
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment' },
-      audio: false
-    }).then(function (stream) {
-      qrState.scanStream = stream;
-      qrState.scanActive = true;
-
-      if (qrScanner) qrScanner.classList.add('on');
-      if (qrVideo) {
-        qrVideo.srcObject = stream;
-        qrVideo.setAttribute('playsinline', 'true');
-      }
-      if (qrScanTip) qrScanTip.textContent = '正在识别…';
-
-      /* 切换按钮文案 */
-      if (qrScanBtn) qrScanBtn.textContent = '关闭摄像头';
-
-      /* 开始循环检测 */
-      qrState.scanTimer = window.setInterval(function () {
-        if (!qrState.scanActive) return;
-        qrDetectFrame().then(function (result) {
-          if (result) {
-            qrStopScan();
-            qrOnScanSuccess(result);
-          }
-        }).catch(function () { /* 忽略检测错误 */ });
-      }, 300);
-    }).catch(function (err) {
-      qrState.scanActive = false;
-      var msg;
-      if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-        msg = '摄像头权限被拒绝。请在浏览器地址栏左侧的「锁/设置」图标中允许摄像头访问，然后重新点击扫码；或直接粘贴文字串';
-      } else if (err && err.name === 'NotFoundError') {
-        msg = '未检测到摄像头设备，请直接粘贴文字串';
-      } else {
-        msg = '摄像头启动失败：' + (err && err.message ? err.message : '') + '，请直接粘贴文字串';
-      }
-      if (qrScanTip) qrScanTip.textContent = msg;
-      setStatus(msg);
-    });
-  }
-
-  /* 对当前视频帧进行 QR 码检测 */
-  function qrDetectFrame() {
-    if (!qrVideo || !qrVideo.videoWidth) return Promise.resolve(null);
-    var detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-    return detector.detect(qrVideo).then(function (codes) {
-      if (codes && codes.length > 0) {
-        /* 取第一个检测到的 QR 码内容 */
-        for (var i = 0; i < codes.length; i++) {
-          if (codes[i].rawValue && codes[i].rawValue.indexOf('|') > -1) {
-            return codes[i].rawValue;
-          }
-        }
-        /* 没找到含 | 的，取第一个 */
-        if (codes[0].rawValue) return codes[0].rawValue;
-      }
-      return null;
-    });
-  }
-
-  /* 扫码成功后的处理 */
-  function qrOnScanSuccess(text) {
-    var target = qrState.scanTarget;
-    /* 验证格式：应有 "1|" 或 "2|" 前缀 */
-    if (!text || (text.indexOf('1|') !== 0 && text.indexOf('2|') !== 0)) {
-      setStatus('二维码内容不是有效的邀请码，请重试或直接粘贴文字串');
-      return;
-    }
-    /* 访客必须扫 "1|" 开头的 offer */
-    if (target === 'guest' && text.indexOf('1|') !== 0) {
-      setStatus('请扫描房主的邀请码（1| 开头）');
-      return;
-    }
-    /* 房主必须扫 "2|" 开头的 answer */
-    if (target === 'host' && text.indexOf('2|') !== 0) {
-      setStatus('请扫描朋友的回复码（2| 开头）');
-      return;
-    }
-
-    /* 填入文本框 */
-    if (qrTextInput) {
-      qrTextInput.value = text;
-      qrTextInput.readOnly = true;
-    }
-
-    setStatus('扫码成功，正在处理…');
-
-    /* 触发提交流程 */
-    if (target === 'guest' && qrState.step === 1) {
-      qrGuestSubmitOffer();
-    } else if (target === 'host' && qrState.step === 2) {
-      qrHostSubmitAnswer();
-    }
-  }
-
   function subscribe(room) {
-    throttlePresence(true); /* 对战期间让 ntfy 额度优先给棋局消息 */
     var topic = TOPIC_PREFIX + room.toLowerCase();
     var sameRoom = online.topic === topic;
     online.room = room;
@@ -4153,7 +1898,7 @@ canvas{
     }
     online.fail = 0;
     online.pollFails = 0;
-    online.pollDelay = 1200;
+    online.pollDelay = 3000;
     online.lastState = Date.now();
     closeStream();
     startLinkWatch();
@@ -4208,7 +1953,7 @@ canvas{
   function startPolling() {
     if (online.pollOn) return;
     online.pollOn = true;
-    online.pollDelay = 1200;
+    online.pollDelay = 3000;
     /* 刚接入时快速对齐状态，10 秒后降到 2.5 秒，避免同局域网两台设备把公共中转刷限流 */
     online.pollFastUntil = Date.now() + 10000;
     pollOnce();
@@ -4258,7 +2003,7 @@ canvas{
       if (!online.pollOn) return;
       var wasDown = online.pollFails >= 3;
       online.pollFails = 0;
-      online.pollDelay = Date.now() < online.pollFastUntil ? 1200 : 2500;
+      online.pollDelay = Date.now() < online.pollFastUntil ? 3000 : 5000;
       for (var i = 0; i < list.length; i++) {
         if (list[i].time) online.lastTs = Math.max(online.lastTs, list[i].time);
         if (list[i].message) handleMsg(list[i].message);
@@ -4275,7 +2020,7 @@ canvas{
       if (!online.pollOn) return;
       online.pollFails++;
       if (online.pollFails >= 3 && mode === 'online' && online.room) {
-        setConn('网络有点慢，可点「重连」或换更稳的网络');
+        setConn('网络有点慢，正在重试…');
         updateRoomMeta();
       }
       online.pollDelay = online.pollFails <= 1 ? 1500 : Math.min(online.pollDelay * 2, 8000);
@@ -4287,7 +2032,7 @@ canvas{
 
   /* 房间信息里常驻显示网络提示，卡的时候不用只盯着棋盘干等 */
   function netSuffix() {
-    return online.pollFails >= 3 ? ' · 网络慢，可点「重连」' : '';
+    return online.pollFails >= 3 ? ' · 网络慢，正在重试' : '';
   }
 
   function updateRoomMeta() {
@@ -4303,7 +2048,7 @@ canvas{
       setConn('网络断了，恢复后会自动重连（也可点「重连」）');
       return;
     }
-    if (Date.now() - online.lastHeard > 20000) {
+    if (Date.now() - online.lastHeard > 130000) {
       /* 房主一个人等客时没有消息是正常的，静默刷新连接，不打扰界面 */
       var alone = online.role === 'host' && !online.guestUid;
       if (!alone) setConn('连接卡住了，正在自动重连…（也可点「重连」）');
@@ -4398,11 +2143,6 @@ canvas{
     try { m = JSON.parse(raw); } catch (e) { return; }
     if (!m || !m.t) return;
     online.lastHeard = Date.now();
-    /* WebRTC 信令：房主/访客建连时交换 SDP 与 ICE；P2P 连通后信令自动忽略 */
-    if (m.t === 'sdp-offer' || m.t === 'sdp-answer' || m.t === 'ice') {
-      if (!p2pState.on) p2pOnSignal(m);
-      return;
-    }
     /* 房主回执到达（状态/同意/拒绝/已满），撤销"没连上房间"的超时提示 */
     if (online.joinTimer && (m.t === 'st' || m.t === 'ok' || m.t === 'no' || m.t === 'busy')) {
       online.joinHeard = true;
@@ -4421,24 +2161,23 @@ canvas{
       online.seen[m.u] = { n: nm || prev || '', ts: Date.now(), p: m.p || '' };
       if (m.u === online.guestUid && nm) online.guestName = nm;
       if (online.role === 'host') {
-        /* 修复：房间已有对手时原先静默忽略申请，申请人永远停在"等对方同意"且毫无提示 */
-        if (online.guestUid && m.u && m.u !== online.guestUid) {
-          publish({ t: 'busy', u: m.u, b: online.hostUid });
+        if (online.guestUid) {
+          if (m.u !== online.guestUid) publish({ t: 'busy', u: m.u, b: online.hostUid });
+          else broadcastState(true);
+          return;
         }
-        renderPending();
-        refreshOnlineUI();
-        broadcastState(nm && m.u === online.guestUid);
-        /* P2P：房主收到访客 hi 时补发 offer，覆盖访客比 offer 更早到达的情况 */
-        if (p2pCanUse() && !p2pState.on && !p2pState.pc) {
-          p2pStartHost();
-        }
+        /* 简化：第一个报房间号进来的人直接上桌，房主不用再点“同意” */
+        approve(m.u, m.p, nm);
+        setStatus(online.guestName + ' 来啦！你执黑先手');
       }
       return;
     }
 
     if (m.t === 'busy') {
       if (m.u === myUid()) {
-        setStatus('这个房间已经有人啦，去「房间」列表看看别的吧');
+        setStatus('这个房间已经有人在下了，换个房间号吧');
+        leaveRoom(true);
+        showBanner('房间满了', '让朋友重新开一个房间吧');
       }
       return;
     }
@@ -4473,43 +2212,8 @@ canvas{
         if (m.bp) online.hostPid = m.bp;
         online.guestUid = myUid();
         online.guestPid = myPid();
-        setStatus('房主同意啦，你' + (myColor() === BLACK ? '执黑' : '执白') + '！');
+        setStatus('连上啦！你' + (myColor() === BLACK ? '执黑' : '执白') + '，' + (turn === myColor() ? '你先手' : '等房主先手'));
         refreshOnlineUI();
-      }
-      return;
-    }
-
-    if (m.t === 'no') {
-      if (m.u === myUid()) {
-        online.role = 'spec';
-        setStatus('房主拒绝了你，先观战啦');
-        refreshOnlineUI();
-      }
-      return;
-    }
-
-    if (m.t === 'kick') {
-      if (m.u === myUid() || (m.gp && m.gp === myPid())) {
-        /* 被房主移出：彻底释放座位（转观战），并停掉心跳，
-           否则还会继续占着对方的名额发心跳 */
-        online.role = 'spec';
-        online.guestUid = '';
-        online.guestName = '';
-        online.guestPid = '';
-        if (online.hbTimer) { window.clearInterval(online.hbTimer); online.hbTimer = 0; }
-        setStatus('房主让你先观战啦');
-        refreshOnlineUI();
-        updateTurnUI();
-      } else if (online.role === 'host' && m.u === online.guestUid) {
-        online.guestUid = '';
-        online.guestName = '';
-        online.guestPid = '';
-        online.guestSince = 0;
-        online.seq++;
-        renderPending();
-        refreshOnlineUI();
-        updateTurnUI();
-        broadcastState(true);
       }
       return;
     }
@@ -4525,9 +2229,8 @@ canvas{
           online.undoReq = '';
           online.seq++;
           broadcastState(true);
-          setStatus('对手离开了房间，可以等新朋友上桌');
+          setStatus('对手离开了房间，可以等新朋友进来');
         }
-        renderPending();
         refreshOnlineUI();
       } else if (m.u === online.hostUid) {
         setStatus('房主关闭了房间');
@@ -4543,21 +2246,20 @@ canvas{
 
     if (m.t === 'undo') {
       if (online.role !== 'host' || !online.guestUid) return;
-      if (m.u !== online.guestUid) return;
-      if (over) return;
-      online.undoReq = m.u;
-      renderUndoAsk();
-      setStatus(nameOf(m.u) + ' 请求悔棋');
+      if (m.u !== online.guestUid || over) return;
+      /* 简化：悔自己刚下的那一手，直接生效，不用对方点同意 */
+      if (hostUndo(m.u)) publish({ t: 'undo-ok', u: m.u });
+      else publish({ t: 'undo-no', u: m.u });
       return;
     }
 
     if (m.t === 'undo-ok') {
-      if (m.u === myUid()) setStatus('房主已同意，已成功悔棋');
+      if (m.u === myUid()) setStatus('悔棋成功，重新下一手吧');
       return;
     }
 
     if (m.t === 'undo-no') {
-      if (m.u === myUid()) setStatus('房主已拒绝你，暂时无法悔棋');
+      if (m.u === myUid()) setStatus('只能悔自己刚下的那一手哦');
       return;
     }
 
@@ -4616,12 +2318,9 @@ canvas{
     online.guestPid = '';
     online.guestSince = 0;
     online.seq++;
-    renderPending();
-    refreshOnlineUI();
     updateTurnUI();
     broadcastState(true);
-    setStatus(goneName + ' 掉线了，座位已释放');
-    showBanner(goneName + ' 掉线了', '座位已释放，可以邀请新朋友进来');
+    setStatus(goneName + ' 掉线了，把房间号发给新朋友就能再下');
   }
 
   function broadcastState(force) {
@@ -4638,6 +2337,13 @@ canvas{
     }
     online.lastStateAt = now;
     publish(buildState());
+  }
+
+  /* 房间里只有两个座位：房主和访客。其他人一律视为“还在等” */
+  function roleFromState(st) {
+    if (st.b && myUid() === st.b) return 'host';
+    if (st.w && myUid() === st.w) return 'guest';
+    return 'wait';
   }
 
   function _movesPrefixMatch(localMoves, remoteArr) {
@@ -4667,7 +2373,7 @@ canvas{
       if (st.hc) online.hostColor = st.hc === WHITE ? WHITE : BLACK;
       if (st.w && !online.guestUid) {
         online.guestUid = st.w;
-        online.role = (myUid() === online.hostUid) ? 'host' : (myUid() === st.w ? 'guest' : 'spec');
+        online.role = roleFromState(st);
       }
       updateTurnUI();
       refreshOnlineUI();
@@ -4715,6 +2421,8 @@ canvas{
         draw();
         updateTurnUI();
         refreshOnlineUI();
+        /* 房主落子后，访客这边也要知道该自己了 */
+        setStatus(turn === myColor() ? '轮到你啦！' : '等房主落子…');
         var pendingWin = online.recordPending;
         online.recordPending = false;
         return;
@@ -4783,8 +2491,15 @@ canvas{
     online.guestUid = st.w || '';
     online.guestName = st.wn || '';
     online.guestPid = st.gp || online.guestPid || '';
-    online.role = (myUid() === online.hostUid) ? 'host' : (st.w && myUid() === st.w ? 'guest' : 'spec');
+    online.role = roleFromState(st);
     if (st.hc) online.hostColor = st.hc === WHITE ? WHITE : BLACK;
+    /* 看到房间里已经坐着别人：说明自己来晚了，提示后离开，不占频道 */
+    if (online.role === 'wait' && online.guestUid) {
+      setStatus('这个房间已经有人在下了，换个房间号吧');
+      leaveRoom(true);
+      showBanner('房间满了', '让朋友重新开一个房间吧');
+      return;
+    }
 
     var sizeChanged = (N !== st.n);
     /* 修复：原代码 N = st.n || N 未做范围校验，恶意/异常包可让 N 变成 1e9，
@@ -4832,9 +2547,6 @@ canvas{
         setMood('calm');
         showBanner('平局啦！', '棋盘下满了，再来一局吧');
         setStatus('平局啦！');
-      } else if (online.role === 'spec') {
-        showBanner(winName + ' 赢啦！', '本局结束，等房主开新一局');
-        setStatus('观战结束 · ' + winName + ' 获胜');
       } else if (iWin) {
         setMood('happy');
         showBanner('你赢啦！', '五颗连成一线，太棒啦！');
@@ -4848,22 +2560,8 @@ canvas{
       if (wasOver) banner.classList.remove('show');
       if (online.role === 'host') setStatus(turn === myColor() ? '轮到你啦！' : '等朋友落子…');
       else if (online.role === 'guest') setStatus(turn === myColor() ? '轮到你啦！' : '等房主落子…');
-      else setStatus('观战中 · 等他们下棋');
+      else setStatus('正在加入房间…');
     }
-  }
-
-  function swapHostColor() {
-    if (online.role !== 'host' || !online.room) return;
-    if (moves.length !== 0 || over) {
-      setStatus('已经开局啦，想换颜色就先重开一局');
-      return;
-    }
-    online.hostColor = online.hostColor === BLACK ? WHITE : BLACK;
-    online.seq++;
-    updateTurnUI();
-    refreshOnlineUI();
-    broadcastState(true);
-    setStatus(online.hostColor === BLACK ? '现在你执黑，先手' : '现在你执白，朋友先手');
   }
 
   function refreshOnlineUI() {
@@ -4872,81 +2570,24 @@ canvas{
     var inRoom = !!online.room;
     if (onlineEmpty) onlineEmpty.style.display = inRoom ? 'none' : 'flex';
     if (onlineRoom) onlineRoom.hidden = !inRoom;
-    if (spectatorBadge) spectatorBadge.classList.toggle('on', mode === 'online' && inRoom && online.role === 'spec');
+    /* 「重连」平时藏着，网络真的慢了才出现，少一个让人犹豫的按钮 */
+    if (reconnectBtn) reconnectBtn.hidden = !(inRoom && online.pollFails >= 3);
     if (!inRoom) return;
-
     if (roomCodeEl) roomCodeEl.textContent = online.room;
-    var people = countWatchers();
-    var selfName = me.name || '我';
     var mine = myColor() === BLACK ? '执黑' : '执白';
     var meta = '';
     if (online.role === 'host') {
-      meta = '你（' + selfName + '）' + mine + ' · ' + (online.guestUid ? ('对手：' + nameOf(online.guestUid)) : '等朋友上桌');
+      meta = '你' + mine + ' · ' + (online.guestUid ? ('对手：' + nameOf(online.guestUid)) : '把房间号发给朋友，等 TA 进来');
     } else if (online.role === 'guest') {
-      meta = '你（' + selfName + '）' + mine + ' · 房主：' + online.hostName;
+      meta = '你' + mine + ' · 对手：' + online.hostName;
     } else {
-      meta = '观战中 · 房主：' + online.hostName + (online.guestUid ? (' · 朋友：' + nameOf(online.guestUid)) : '');
+      meta = '正在加入房间…';
     }
-    if (online.role !== 'host' && people > 0) meta += ' · 一起观战 ' + people + ' 人';
     online.baseMeta = meta;
     if (roomMetaEl) roomMetaEl.textContent = meta + netSuffix();
-    if (roomTools) roomTools.classList.toggle('on', online.role === 'host');
-    if (kickGuestBtn) kickGuestBtn.hidden = !(online.role === 'host' && online.guestUid);
-    if (colorHint) colorHint.textContent = online.hostColor === BLACK ? '现在执黑先手' : '现在执白后手';
-    renderPending();
-    renderUndoAsk();
   }
 
-  function countWatchers() {
-    var now = Date.now();
-    var n = 0;
-    for (var uid in online.seen) {
-      if (!Object.prototype.hasOwnProperty.call(online.seen, uid)) continue;
-      if (uid === myUid() || uid === online.hostUid || uid === online.guestUid) continue;
-      if (now - online.seen[uid].ts < 25000) n++;
-    }
-    return n;
-  }
-
-  function renderPending() {
-    if (!pendingListEl) return;
-    pendingListEl.innerHTML = '';
-    if (online.role !== 'host' || online.guestUid) return;
-    var now = Date.now();
-    var list = [];
-    for (var uid in online.seen) {
-      if (!Object.prototype.hasOwnProperty.call(online.seen, uid)) continue;
-      if (uid === myUid() || uid === online.hostUid || uid === online.guestUid) continue;
-      if (online.denied[uid]) continue;
-      if (now - online.seen[uid].ts > 90000) continue;
-      list.push({ uid: uid, n: online.seen[uid].n || '朋友', ts: online.seen[uid].ts, p: online.seen[uid].p || '' });
-    }
-    list.sort(function (a, b) { return a.ts - b.ts; });
-    var limit = Math.min(3, list.length);
-    for (var i = 0; i < limit; i++) {
-      (function (item) {
-        var row = document.createElement('div');
-        row.className = 'pending-item';
-        var label = document.createElement('span');
-        label.textContent = item.n + ' 申请加入';
-        var okBtn = document.createElement('button');
-        okBtn.type = 'button';
-        okBtn.className = 'mini-btn coral';
-        okBtn.textContent = '同意';
-        okBtn.addEventListener('click', function () { approve(item.uid, item.p, item.n); });
-        var noBtn = document.createElement('button');
-        noBtn.type = 'button';
-        noBtn.className = 'mini-btn ghost';
-        noBtn.textContent = '拒绝';
-        noBtn.addEventListener('click', function () { deny(item.uid); });
-        row.appendChild(label);
-        row.appendChild(okBtn);
-        row.appendChild(noBtn);
-        pendingListEl.appendChild(row);
-      })(list[i]);
-    }
-  }
-
+  /* 第一个报房间号的人直接上桌 */
   function approve(uid, pid, name) {
     if (online.role !== 'host' || online.guestUid) return;
     online.guestUid = uid;
@@ -4954,59 +2595,19 @@ canvas{
     online.guestName = name || online.guestName || nameOf(uid);
     online.guestSince = Date.now();
     publish({ t: 'ok', u: uid, b: online.hostUid, bp: online.hostPid || myPid(), gp: online.guestPid });
-    renderPending();
-    refreshOnlineUI();
-    updateTurnUI();
     online.seq++;
     broadcastState(true);
-    lobbyHeartbeat();
-    setStatus('同意啦！' + online.guestName + ' 执白棋');
-  }
-
-  function deny(uid) {
-    online.denied[uid] = 1;
-    publish({ t: 'no', u: uid, b: online.hostUid });
-    renderPending();
-    refreshOnlineUI();
-  }
-
-  /* 修复：kick 消息原来只处理接收端，房主根本没有发送的入口，
-     也就无法把赖着不走的对手请出房间。这里补上发送端：
-     房主点「移出对手」后广播 kick，被请的人转为观战并离开座位。 */
-  function kickGuest() {
-    if (online.role !== 'host' || !online.guestUid) return;
-    var uid = online.guestUid;
-    var pid = online.guestPid || '';
-    var name = online.guestName || nameOf(uid);
-    publish({ t: 'kick', u: uid, p: pid, gp: pid, b: online.hostUid, bp: online.hostPid || myPid() });
-    online.guestUid = '';
-    online.guestName = '';
-    online.guestPid = '';
-    online.guestSince = 0;
-    online.seq++;
-    renderPending();
-    refreshOnlineUI();
     updateTurnUI();
-    broadcastState(true);
-    setStatus('已把 ' + name + ' 移出房间');
-    showBanner(name + ' 已被移出', '你可以邀请新朋友进来');
+    refreshOnlineUI();
   }
 
-  function renderUndoAsk() {
-    if (!undoAskEl) return;
-    var show = !replay.on && online.role === 'host' && !!online.undoReq && !over;
-    undoAskEl.hidden = !show;
-    if (show && undoAskText) undoAskText.textContent = nameOf(online.undoReq) + ' 请求悔棋';
-  }
-
+  /* 房主是棋局的唯一裁判：谁悔自己刚下的那一手，就由房主在权威盘面上撤掉 */
   function hostUndo(uid) {
     if (online.role !== 'host' || !online.room) return false;
     if (over || !moves.length) return false;
-    /* 修复：原代码硬编码 BLACK/WHITE，房主"换颜色"后双方悔棋都会失效。
-       改为按 online.hostColor 推导实际执子方。 */
-    var myColor = online.hostColor;
-    var oppColor = myColor === BLACK ? WHITE : BLACK;
-    var color = (uid === online.hostUid) ? myColor : oppColor;
+    var hostCol = online.hostColor;
+    var oppCol = hostCol === BLACK ? WHITE : BLACK;
+    var color = (uid === online.hostUid) ? hostCol : oppCol;
     if (moves[moves.length - 1].c !== color) return false;
     popMove();
     turn = color;
@@ -5017,6 +2618,8 @@ canvas{
     banner.classList.remove('show');
     updateTurnUI();
     draw();
+    /* 房主这边也要知道现在轮到谁 */
+    setStatus(turn === myColor() ? '轮到你啦！' : '等朋友落子…');
     online.seq++;
     broadcastState(true);
     return true;
@@ -5024,8 +2627,6 @@ canvas{
 
   function createRoom(code) {
     if (!code) code = makeRoomCode();
-    /* 修复：已在房间时直接建新房会静默覆盖订阅，不给旧房间发 bye、
-       旧大厅心跳也会继续广播，留在旧房间的朋友要等 40 秒超时才发现房主没了 */
     if (online.room && online.room !== code) leaveRoom(true);
     online.uid = me.uid;
     online.role = 'host';
@@ -5036,28 +2637,20 @@ canvas{
     online.guestName = '';
     online.guestPid = '';
     online.seen = {};
-    online.denied = {};
     online.seq = 0;
     online.undoReq = '';
     online.hostColor = BLACK;
     newGame(false);
     subscribe(code);
-    startLobbyPublish();
     refreshOnlineUI();
-    if (presence.started) pushPresence();
-    setStatus('房间建好啦，把邀请发给朋友吧');
+    setStatus('房间建好啦，把房间号发给朋友吧');
     window.setTimeout(function () { broadcastState(true); }, 260);
-    /* P2P：房主提前发起 offer，访客进房后通过 hi 触发补发（见 handleMsg） */
-    if (p2pCanUse()) {
-      window.setTimeout(function () { if (online.role === 'host' && !p2pState.on) p2pStartHost(); }, 500);
-    }
     if (online.hbTimer) window.clearInterval(online.hbTimer);
     online.hbTimer = window.setInterval(function () {
-      /* 没有对手时不用定时发全量状态，减少公共中转的消息量 */
-      if (online.role === 'host' && online.guestUid) broadcastState(false);
-      /* 修复：访客崩溃后座位会永久占着，这里按心跳超时自动释放 */
+      /* 有对手时才发低频心跳：既是“我还在”，也是一次全量对账 */
+      if (online.role === 'host' && online.guestUid) broadcastState(true);
       reclaimStaleGuest();
-    }, 8000);
+    }, HEARTBEAT_MS);
   }
 
   /* 修复：房间号填错/房主已离开时，申请人会永远停在“等对方同意”且毫无反馈。
@@ -5069,8 +2662,8 @@ canvas{
       online.joinTimer = 0;
       if (online.joinHeard) return;
       if (!online.room || online.role === 'host' || online.role === 'guest') return;
-      setStatus('没连上这个房间，房主可能已离开，确认下房间号再试试');
-    }, 12000);
+      setStatus('没连上房间，确认房间号没错、朋友还在线，再试一次');
+    }, 15000);
   }
 
   function joinRoom(code) {
@@ -5080,40 +2673,27 @@ canvas{
       setStatus('房间号是 6 位数字哦');
       return false;
     }
-    /* 修复：从旧房间切换时原先直接覆盖订阅，不发 bye（旧对手卡 40 秒）、
-       旧大厅心跳残留。同房间重复加入（重连场景）则不拆链路。 */
     if (online.room && online.room !== code) leaveRoom(true);
     online.uid = me.uid;
-    online.role = 'spec';
+    online.role = 'wait';
     online.hostUid = '';
     online.hostPid = '';
     online.guestUid = '';
     online.guestName = '';
     online.guestPid = '';
     online.seen = {};
-    online.denied = {};
     online.seq = 0;
     online.undoReq = '';
     online.hostColor = BLACK;
     newGame(false);
     subscribe(code);
     refreshOnlineUI();
-    if (presence.started) pushPresence();
     setStatus('正在加入房间 ' + code + ' …');
     sendHi();
     armJoinWatch();
     if (online.hbTimer) window.clearInterval(online.hbTimer);
-    online.hbTimer = window.setInterval(sendHi, 12000);
-    /* P2P：访客等待房主 offer，8 秒没建连就放弃 P2P（ntfy 通道继续兜底） */
-    if (p2pCanUse()) {
-      if (online.p2pTimer) window.clearTimeout(online.p2pTimer);
-      online.p2pTimer = window.setTimeout(function () {
-        online.p2pTimer = 0;
-        if (!p2pState.on && !p2pState.pc && online.role !== 'host') {
-          /* 静默放弃 P2P，不提示用户，ntfy 通道正常工作即可 */
-        }
-      }, 8000);
-    }
+    /* 低频心跳让房主知道你还在；进了座位后也沿用它 */
+    online.hbTimer = window.setInterval(sendHi, HEARTBEAT_MS);
   }
 
   function sendHi() {
@@ -5129,11 +2709,6 @@ canvas{
   function sendByeBeacon() {
     if (!online.topic || online.role === 'host') return;
     var payload = JSON.stringify({ t: 'bye', u: myUid(), p: myPid() });
-    /* P2P 已连通：优先通过 DataChannel 发 bye，对方立刻能收到 */
-    if (p2pState.on && p2pState.dc) {
-      p2pSend({ t: 'bye', u: myUid(), p: myPid(), mid: newMid() });
-      return;
-    }
     try {
       if (navigator.sendBeacon) {
         var ok = navigator.sendBeacon(RELAY + online.topic, new Blob([payload], { type: 'text/plain' }));
@@ -5149,9 +2724,6 @@ canvas{
   }
 
   function leaveRoom(silent) {
-    throttlePresence(false); /* 离房恢复好友在线感知频率 */
-    stopLobbyPublish(true);
-    closeLobby();
     if (online.topic) {
       publish({ t: 'bye', u: myUid() });
     }
@@ -5159,29 +2731,23 @@ canvas{
     if (online.joinTimer) { window.clearTimeout(online.joinTimer); online.joinTimer = 0; }
     online.joinHeard = false;
     if (online.stateTimer) { window.clearTimeout(online.stateTimer); online.stateTimer = 0; }
-    if (online.p2pTimer) { window.clearTimeout(online.p2pTimer); online.p2pTimer = 0; }
     closeStream();
-    /* P2P：彻底关闭 PeerConnection 与 DataChannel，避免泄漏连接 */
-    p2pStop();
     online.room = '';
     online.topic = '';
     online.role = 'none';
     online.hostUid = '';
     online.hostPid = '';
     online.guestUid = '';
+    online.guestName = '';
     online.guestPid = '';
     online.seen = {};
     online.seenMids = [];
-    /* 修复：原 leaveRoom 未清理 denied，被拒绝过的用户在后续房间内仍会被静默忽略，
-       看似“加不进去” */
-    online.denied = {};
     online.lastSeq = -1;
     online.seq = 0;
     online.uid = '';
     online.undoReq = '';
     if (roomInputEl) roomInputEl.value = '';
     refreshOnlineUI();
-    if (presence.started) pushPresence();
     if (!silent) setStatus('已离开房间');
   }
 
@@ -5189,185 +2755,10 @@ canvas{
     if (mode === 'online' && text) setStatus(text);
   }
 
-  /* ---------------- 房间大厅 ---------------- */
-
-  function publishTo(topic, msg) {
-    if (!topic) return Promise.resolve(false);
-    try {
-      return timedFetch(RELAY + topic, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(msg)
-      }, 4000).then(function (r) { return r.ok; }).catch(function () { return false; });
-    } catch (e) { return Promise.resolve(false); }
-  }
-
-  function lobbyHeartbeat() {
-    if (!online.room || online.role !== 'host') return;
-    publishTo(LOBBY_TOPIC, {
-      t: 'lobby', r: online.room, n: me.name || '房主', p: myPid(),
-      s: N, g: online.guestUid ? 1 : 0, ts: Date.now()
-    });
-  }
-
-  function startLobbyPublish() {
-    stopLobbyPublish(false);
-    if (!online.room || online.role !== 'host') return;
-    lobbyHeartbeat();
-    /* 修复：原大厅心跳 6s → 3s，轮询 since 窗口 45s → 90s。
-       弱网下消息延迟可能好几秒，原设置容易导致好友“看不到房间” */
-    lobby.pubTimer = window.setInterval(lobbyHeartbeat, 3000);
-  }
-
-  function stopLobbyPublish(withOut) {
-    if (lobby.pubTimer) {
-      window.clearInterval(lobby.pubTimer);
-      lobby.pubTimer = 0;
-    }
-    if (withOut && online.room && online.role === 'host') {
-      publishTo(LOBBY_TOPIC, { t: 'lobby-out', r: online.room, p: myPid(), ts: Date.now() });
-    }
-  }
-
-  function openLobby() {
-    if (!roomLobby) return;
-    if (mode !== 'online') forceMode('online');
-    lobby.open = true;
-    roomLobby.classList.add('on');
-    roomLobby.setAttribute('aria-hidden', 'false');
-    if (lobbySubEl) lobbySubEl.textContent = '正在刷新…';
-    if (lobbyListEl) lobbyListEl.innerHTML = '<div class="lobby-empty">正在找房间…</div>';
-    pollLobby();
-    if (lobby.listTimer) window.clearInterval(lobby.listTimer);
-    lobby.listTimer = window.setInterval(pollLobby, 3000);
-  }
-
-  function closeLobby() {
-    lobby.open = false;
-    if (roomLobby) {
-      roomLobby.classList.remove('on');
-      roomLobby.setAttribute('aria-hidden', 'true');
-    }
-    if (lobby.listTimer) {
-      window.clearInterval(lobby.listTimer);
-      lobby.listTimer = 0;
-    }
-  }
-
-  function pollLobby() {
-    if (lobby.loading) return;
-    lobby.loading = true;
-    /* 修复：原裸 fetch 无超时，弱网下 lobby.loading 永远为 true，
-       大厅列表从此不再发起请求（一直转圈且不重试） */
-    timedFetch(RELAY + LOBBY_TOPIC + '/json?poll=1&since=90s', { cache: 'no-store' }, 5000)
-      .then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        return r.text();
-      })
-      .then(function (txt) { parseLobby(txt); })
-      .catch(function () {
-        if (lobby.open && lobbySubEl) lobbySubEl.textContent = '大厅连不上，稍后再试';
-      })
-      .then(function () { lobby.loading = false; });
-  }
-
-  function parseLobby(txt) {
-    var map = {};
-    var lines = String(txt || '').split('\n');
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].replace(/^\s+|\s+$/g, '');
-      if (!line) continue;
-      var outer;
-      try { outer = JSON.parse(line); } catch (e) { continue; }
-      if (!outer || outer.event !== 'message' || typeof outer.message !== 'string') continue;
-      var m;
-      try { m = JSON.parse(outer.message); } catch (e) { continue; }
-      if (!m || (m.t !== 'lobby' && m.t !== 'lobby-out')) continue;
-      var code = String(m.r || '');
-      if (!/^[0-9]{6}$/.test(code)) continue;
-      var when = typeof outer.time === 'number' ? outer.time : Math.floor((m.ts || 0) / 1000);
-      if (map[code] && map[code].when > when) continue;
-      map[code] = {
-        code: code,
-        name: String(m.n || '房主').slice(0, 16),
-        size: Number(m.s) || 0,
-        full: !!m.g,
-        pid: String(m.p || ''),
-        when: when,
-        out: m.t === 'lobby-out'
-      };
-    }
-    var list = [];
-    for (var code2 in map) {
-      if (!Object.prototype.hasOwnProperty.call(map, code2)) continue;
-      var it = map[code2];
-      if (it.out) continue;
-      if (it.code === online.room) continue;
-      if (it.pid && it.pid === myPid()) continue;
-      list.push(it);
-    }
-    list.sort(function (a, b) { return b.when - a.when; });
-    lobby.items = list.slice(0, 20);
-    renderLobby();
-  }
-
-  function renderLobby() {
-    if (!lobbyListEl) return;
-    if (lobbySubEl) {
-      lobbySubEl.textContent = lobby.items.length
-        ? ('共 ' + lobby.items.length + ' 个房间，点「加入」等房主同意')
-        : '看看谁在开房';
-    }
-    lobbyListEl.innerHTML = '';
-    if (!lobby.items.length) {
-      var empty = document.createElement('div');
-      empty.className = 'lobby-empty';
-      empty.textContent = '现在还没有人开房间\n点「创建房间」，朋友就能在这里看到你';
-      lobbyListEl.appendChild(empty);
-      return;
-    }
-    for (var i = 0; i < lobby.items.length; i++) {
-      (function (it) {
-        var row = document.createElement('div');
-        row.className = 'lobby-item';
-        var ava = document.createElement('div');
-        ava.className = 'lobby-ava';
-        ava.textContent = (it.name || '房').charAt(0);
-        var info = document.createElement('div');
-        info.className = 'lobby-info';
-        var nm = document.createElement('div');
-        nm.className = 'lobby-name';
-        nm.textContent = it.name + ' 的房间';
-        var sub = document.createElement('small');
-        sub.textContent = '房间 ' + it.code + (it.size ? (' · ' + it.size + ' 路') : '') + (it.full ? ' · 对局中' : ' · 等待加入');
-        info.appendChild(nm);
-        info.appendChild(sub);
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'mini-btn coral';
-        btn.textContent = it.full ? '对局中' : '加入';
-        btn.disabled = !!it.full;
-        if (!it.full) {
-          btn.addEventListener('click', function () { enterLobbyRoom(it); });
-        }
-        row.appendChild(ava);
-        row.appendChild(info);
-        row.appendChild(btn);
-        lobbyListEl.appendChild(row);
-      })(lobby.items[i]);
-    }
-  }
-
-  function enterLobbyRoom(it) {
-    if (!it || !it.code) return;
-    closeLobby();
-    if (mode !== 'online') forceMode('online');
-    joinRoom(it.code);
-    setStatus('已向 ' + (it.name || '房主') + ' 发出加入请求，等对方同意…');
-  }
-
-  function inviteLink() {
-    return 'https://www.bilibili.com/toy/idol-gomoku/index.html?room=' + online.room;
+  /* 复制出去的邀请：房间号 + 一键进入的链接，朋友点开就直接加入 */
+  function inviteText() {
+    return '来下五子棋！房间号 ' + online.room + '\n' +
+      'https://www.bilibili.com/toy/idol-gomoku/index.html?room=' + online.room;
   }
 
   function copyText(text) {
@@ -5436,7 +2827,7 @@ canvas{
   function rankOutcome() {
     if (mode === 'teach') return null;
     if (mode === 'online') {
-      if (online.role === 'spec') return null;
+      if (online.role !== 'host' && online.role !== 'guest') return null;
       if (!winner) return 'draw';
       return winner === myColor() ? 'win' : 'lose';
     }
@@ -5521,17 +2912,6 @@ canvas{
         go.textContent = '看回放';
         item.appendChild(log);
         item.appendChild(txt);
-        if (rec.mode === 'online' && rec.opp && !isFriend(rec.opp)) {
-          var addF = document.createElement('span');
-          addF.className = 'hi-go add';
-          addF.textContent = '加好友';
-          addF.addEventListener('click', function (ev) {
-            ev.stopPropagation();
-            friendAction(rec.opp, rec.oppName || '朋友', '', rec.oppPid || '');
-            renderHistory();
-          });
-          item.appendChild(addF);
-        }
         item.appendChild(go);
         item.addEventListener('click', function () {
           closeHistory();
@@ -5701,9 +3081,9 @@ canvas{
           return;
         }
         publish({ t: 'undo', u: myUid() });
-        setStatus('悔棋请求已发送，等房主同意…');
+        setStatus('正在悔棋…');
       } else {
-        setStatus('观战中不能悔棋');
+        setStatus('还没连上房间哦');
       }
       return;
     }
@@ -5763,13 +3143,12 @@ canvas{
     if (replay.on) stopReplay();
     if (mode === 'teach') leaveTeach();
     if (mode === 'online' && v !== 'online') leaveRoom(true);
-    closeLobby();
     mode = v;
     newGame(true);
     refreshOnlineUI();
     if (v === 'ai') setStatus('人机对战 · 轮到你啦！');
     else if (v === 'pvp') setStatus('双人对战 · 黑棋先手，开始吧！');
-    else setStatus('创建房间，或点「房间」看谁在开房');
+    else setStatus('');
   });
 
   bindSeg(diffSeg, 'data-diff', function (v) {
@@ -5830,41 +3209,6 @@ canvas{
     winHomeBtn.addEventListener('click', function () { showHome(); });
   }
 
-  if (undoOkBtn) {
-    undoOkBtn.addEventListener('click', function () {
-      var uid = online.undoReq;
-      online.undoReq = '';
-      renderUndoAsk();
-      if (!uid) return;
-      if (hostUndo(uid)) {
-        publish({ t: 'undo-ok', u: uid });
-        setStatus('已同意悔棋，已成功悔棋');
-      } else {
-        publish({ t: 'undo-no', u: uid });
-        setStatus('这一手不方便悔棋，已告诉朋友');
-      }
-    });
-  }
-  if (undoNoBtn) {
-    undoNoBtn.addEventListener('click', function () {
-      var uid = online.undoReq;
-      online.undoReq = '';
-      renderUndoAsk();
-      if (uid) publish({ t: 'undo-no', u: uid });
-      setStatus('已拒绝悔棋');
-    });
-  }
-
-  if (winFriendBtn) {
-    winFriendBtn.addEventListener('click', function () {
-      var opp = onlineOpponent();
-      if (!opp) {
-        winFriendBtn.hidden = true;
-        return;
-      }
-      friendAction(opp, nameOf(opp), '', onlineOpponentPid());
-    });
-  }
   if (replayBtn) {
     replayBtn.addEventListener('click', function () { openHistory(); });
   }
@@ -5872,7 +3216,7 @@ canvas{
     homeBtn.addEventListener('click', function () { showHome(); });
   }
   if (homePanel) {
-    var homeCards = homePanel.querySelectorAll('.home-card[data-enter]');
+    var homeCards = homePanel.querySelectorAll('[data-enter]');
     for (var hc = 0; hc < homeCards.length; hc++) {
       (function (card) {
         card.addEventListener('click', function () {
@@ -5931,61 +3275,15 @@ canvas{
       if (joinConfirmBtn) joinConfirmBtn.click();
     });
   }
-if (roomListBtn) {
-roomListBtn.addEventListener('click', function () { openLobby(); });
-}
-if (lobbyCloseBtn) {
-lobbyCloseBtn.addEventListener('click', function () { closeLobby(); });
-}
-/* 扫码直连事件 */
-if (qrHostBtn) {
-qrHostBtn.addEventListener('click', function () {
-  if (mode !== 'online') forceMode('online');
-  qrStartHost();
-  openQRModal();
-});
-}
-/* 弹窗内就地切换角色：等于清掉当前生成的码，换到另一方的输入状态 */
-if (qrSwitchBtn) {
-qrSwitchBtn.addEventListener('click', function () {
-  if (qrState.mode === 'guest') { qrStartHost(); }
-  else { qrStartGuest(); }
-  openQRModal();
-});
-}
-if (qrSendBtn) {
-qrSendBtn.addEventListener('click', qrSubmit);
-}
-if (qrScanBtn) {
-qrScanBtn.addEventListener('click', function () {
-  if (qrState.scanActive) { qrStopScan(); }
-  else { qrStartScan(); }
-});
-}
-if (qrCancelBtn) {
-qrCancelBtn.addEventListener('click', function () { qrStop(); });
-}
-if (qrCloseBtn) {
-qrCloseBtn.addEventListener('click', function () { qrStop(); });
-}
-  if (lobbyMask) {
-    lobbyMask.addEventListener('click', function () { closeLobby(); });
-  }
   if (copyLinkBtn) {
     copyLinkBtn.addEventListener('click', function () {
       if (!online.room) return;
       setStatus('正在复制邀请链接…');
-      copyText(inviteLink()).then(function (ok) {
+      copyText(inviteText()).then(function (ok) {
         setStatus(ok ? '邀请链接已复制，发给朋友吧'
           : ('复制失败，把房间号 ' + online.room + ' 发给朋友吧'));
       });
     });
-  }
-  if (swapColorBtn) {
-    swapColorBtn.addEventListener('click', function () { swapHostColor(); });
-  }
-  if (kickGuestBtn) {
-    kickGuestBtn.addEventListener('click', function () { kickGuest(); });
   }
   if (reconnectBtn) {
     reconnectBtn.addEventListener('click', reconnectRoom);
@@ -6061,8 +3359,7 @@ qrCloseBtn.addEventListener('click', function () { qrStop(); });
   }
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape') {
-      if (lobby.open) closeLobby();
-      else if (fsOn) toggleBoardFs(false);
+      if (fsOn) toggleBoardFs(false);
     }
   });
 
@@ -6081,9 +3378,8 @@ qrCloseBtn.addEventListener('click', function () { qrStop(); });
   if (window.setInterval) window.setInterval(function () {
     if (mode !== 'online' || !online.room) return;
     if (online.role === 'host') {
-      renderPending();
       refreshOnlineUI();
-    } else if (!over && Date.now() - online.lastState > 12000) {
+    } else if (online.role === 'guest' && !over && Date.now() - online.lastState > 150000) {
       setStatus('房主暂时不在线，等一等…');
     }
   }, 3000);
@@ -6093,23 +3389,19 @@ qrCloseBtn.addEventListener('click', function () { qrStop(); });
   paintScore();
   loadRecords();
   initIdentity();
-  loadFriends();
-  renderFriends();
-  startPresence();
-  bindToyLinks();
   window.addEventListener('offline', function () {
     if (online.room) setConn('网络断了，恢复后会自动重连（也可点「重连」）');
   });
   window.addEventListener('online', function () {
     if (!online.room) return;
     online.pollFails = 0;
-    online.pollDelay = 1200;
+    online.pollDelay = 3000;
     setConn('网络恢复，正在重连…');
     restartStream();
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden || !online.room || !online.pollOn) return;
-    online.pollDelay = 1200;
+    online.pollDelay = 3000;
     if (online.pollTimer) {
       window.clearTimeout(online.pollTimer);
       online.pollTimer = 0;
@@ -6448,7 +3740,7 @@ qrCloseBtn.addEventListener('click', function () { qrStop(); });
 window.ToyRank.init({
   key: 'gomoku.rank.v1',
   kind: 'board',
-  entry: { fab: true, className: 'tyrank-entry tyrank-fab', label: '榜单' }
+  entry: { selector: '.settingbar', className: 'tyrank-entry', label: '榜单' }
 });
 </script>
 <script>
