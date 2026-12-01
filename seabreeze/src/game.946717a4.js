@@ -783,11 +783,9 @@ class Racer {
       this.dist -= L;
       this.lap++;
       const now = this.trackTime ? this.trackTime() : 0;
-      if (this.lapTimes.length) {
-        const lt = now - this.lapStart;
-        this.lapTimes.push(lt);
-        if (lt < this.bestLap) this.bestLap = lt;
-      }
+      const lt = now - this.lapStart;
+      this.lapTimes.push(lt);
+      if (lt < this.bestLap) this.bestLap = lt;
       this.lapStart = now;
       if (this.lap >= this.track.laps) {
         this.finished = true;
@@ -1156,7 +1154,7 @@ class Game {
       if (i === 0) return;
       r.dist = -26 - (i - 1) * 13;
       r.lap = 0; r.speed = 0; r.finished = false;
-      r.bestLap = Infinity; r.lapTimes = [];
+      r.bestLap = Infinity; r.lapTimes = []; r.lapStart = 0;
     });
     this.updateRanks();
   }
@@ -1264,11 +1262,9 @@ class Game {
       P.dist -= L;
       P.lap++;
       const lt = this.raceTime - P.lapStart;
+      P.lapTimes.push(lt);
+      if (lt < P.bestLap) P.bestLap = lt;
       P.lapStart = this.raceTime;
-      if (P.lapTimes.length) {
-        P.lapTimes.push(lt);
-        if (lt < P.bestLap) P.bestLap = lt;
-      }
       if (P.lap >= LAPS) {
         P.finished = true;
         P.finishTime = this.raceTime;
