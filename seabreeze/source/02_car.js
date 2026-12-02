@@ -214,11 +214,9 @@ class Racer {
       this.dist -= L;
       this.lap++;
       const now = this.trackTime ? this.trackTime() : 0;
-      if (this.lapTimes.length) {
-        const lt = now - this.lapStart;
-        this.lapTimes.push(lt);
-        if (lt < this.bestLap) this.bestLap = lt;
-      }
+      const lt = now - this.lapStart;
+      this.lapTimes.push(lt);
+      if (lt < this.bestLap) this.bestLap = lt;
       this.lapStart = now;
       if (this.lap >= this.track.laps) {
         this.finished = true;
