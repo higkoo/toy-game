@@ -31,7 +31,7 @@ ENTRIES = {
     "memorial": "memorial/src/index.html",
 }
 # 目录已就绪、但还没上线的项目：允许不出现在 README 游戏表里
-UNPUBLISHED = {"memorial"}
+UNPUBLISHED: set[str] = set()
 README = ROOT / "README.md"
 README_ROW = re.compile(r"^\|\s*\[(?P<dir>[^\[\]/]+)\]\((?P=dir)/README\.md\)", re.M)
 ENTRY_LIMIT = 1024 * 1024
