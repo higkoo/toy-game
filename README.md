@@ -26,7 +26,7 @@ B 站 Toy 容器中运行的静态小游戏与学习页面合集。页面本身�
 | [tangdou-cut](tangdou-cut/README.md) | [糖豆快吃 · 割绳益智](https://www.bilibili.com/toy/tangdou-cut/index.html) | 原创割绳玩法，12 关三星挑战，鼠标 / 触控都能玩 |
 | [jiugong-sudoku](jiugong-sudoku/README.md) | [数独 · 九宫](https://www.bilibili.com/toy/jiugong-sudoku/index.html) | 五种难度、候选排除、每局唯一解，鼠标 / 触控都能玩 |
 
-19 款作品已收录，全部上线；点击游戏名即可直接试玩。
+19 款作品已收录，全部上线；点击游戏名即可直接试玩。另有《数学界赛博葬礼》（`memorial/`）已通过本地检查，尚未上线，暂不列入上表。
 
 ## 目录结构
 
@@ -136,9 +136,9 @@ toy create <项目>/src --title "<标题>" --slug <slug> \
 改完代码后，在仓库根目录跑：
 
 ```bash
-python3 scripts/check_repo.py          # 入口体积、本地资源引用、封面比例
+python3 scripts/check_repo.py          # 入口体积、本地资源引用、封面比例、README 对齐
 python3 scripts/fingerprint.py --check # JS/CSS 文件名是否带内容指纹
-python3 scripts/smoke_test.py          # 15 个入口浏览器冒烟（需 playwright）
+python3 scripts/smoke_test.py          # 21 个入口浏览器冒烟（需 playwright）
 ```
 
 改了某个项目的 JS/CSS 后，先跑一次指纹脚本再提交：
