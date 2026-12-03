@@ -79,22 +79,35 @@ def poster_note(name: str, rel: str) -> str | None:
     return None
 
 
+def project_posters(project: Path) -> list[Path]:
+    """项目根下 assets/、src/img/、dist/img/ 里的海报（不含 hyf、rem 归档副本）。"""
+    found: list[Path] = []
+    for sub in ("assets", "src/img", "dist/img"):
+        d = project / sub
+        if d.is_dir():
+            found += sorted(
+                p for p in d.glob("poster.*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"}
+            )
+    return found
+
+
 def main() -> int:
     errors: list[str] = []
     notes: list[str] = []
     for name, rel in ENTRIES.items():
         errors += check_entry(name, rel)
-    for name, rel in {
-        "abyssbeacon": "abyssbeacon/assets/poster.jpg",
-        "berth4": "berth4/assets/poster.jpg",
-        "dashcam": "dashcam/assets/poster.jpg",
-        "jianzhi": "jianzhi/src/img/poster.jpg",
-        "sanji": "sanji/src/img/poster.jpg",
-        "seabreeze": "seabreeze/assets/poster.jpg",
-    }.items():
-        note = poster_note(name, rel)
-        if note:
-            notes.append(note)
+    for name in sorted(ENTRIES):
+        posters = project_posters(ROOT / name)
+        if not posters:
+            notes.append(f"{name}: 没找到海报（assets/ 或 src/img/ 下的 poster.jpg / poster.png）")
+            continue
+        if len(posters) > 1:
+            names = "、".join(p.name for p in posters)
+            notes.append(f"{name}: 海报有 {len(posters)} 份（{names}），只该留一份")
+        for poster in posters:
+            note = poster_note(name, str(poster.relative_to(ROOT)))
+            if note:
+                notes.append(note)
 
     for name in sorted(ENTRIES):
         print(f"OK {name}")
