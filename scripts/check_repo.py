@@ -28,7 +28,12 @@ ENTRIES = {
     "dashcam": "dashcam/src/index.html",
     "skybreaker": "skybreaker/src/index.html",
     "yangyu": "yangyu/src/index.html",
+    "memorial": "memorial/src/index.html",
 }
+# 目录已就绪、但还没上线的项目：允许不出现在 README 游戏表里
+UNPUBLISHED: set[str] = set()
+README = ROOT / "README.md"
+README_ROW = re.compile(r"^\|\s*\[(?P<dir>[^\[\]/]+)\]\((?P=dir)/README\.md\)", re.M)
 ENTRY_LIMIT = 1024 * 1024
 REF = re.compile(r"(?:src|href)\s*=\s*([\"'])(?P<path>[^\"']+)\1", re.I)
 
@@ -91,11 +96,34 @@ def project_posters(project: Path) -> list[Path]:
     return found
 
 
+def readme_projects() -> set[str]:
+    if not README.exists():
+        return set()
+    return {m.group("dir") for m in README_ROW.finditer(README.read_text(encoding="utf-8"))}
+
+
+def check_readme_table() -> list[str]:
+    """README 游戏表与 ENTRIES 双向对齐，避免项目悄悄漏出检查范围。"""
+    listed = readme_projects()
+    errors: list[str] = []
+    missing = sorted(set(ENTRIES) - listed - UNPUBLISHED)
+    if missing:
+        errors.append("README 游戏表缺项目：" + "、".join(missing))
+    unknown = sorted(listed - set(ENTRIES))
+    if unknown:
+        errors.append("README 游戏表里有项目没进 ENTRIES：" + "、".join(unknown))
+    leaked = sorted(listed & UNPUBLISHED)
+    if leaked:
+        errors.append("README 游戏表里出现了未上线项目：" + "、".join(leaked))
+    return errors
+
+
 def main() -> int:
     errors: list[str] = []
     notes: list[str] = []
     for name, rel in ENTRIES.items():
         errors += check_entry(name, rel)
+    errors += check_readme_table()
     for name in sorted(ENTRIES):
         posters = project_posters(ROOT / name)
         if not posters:
@@ -118,7 +146,11 @@ def main() -> int:
     if errors:
         print(f"\n{len(errors)} 个错误")
         return 1
-    print("\n静态检查通过")
+    print(
+        f"\nREADME 收录 {len(readme_projects())} 款；检查覆盖 {len(ENTRIES)} 个项目"
+        f"（其中未上线 {len(UNPUBLISHED)} 个）"
+    )
+    print("静态检查通过")
     return 0
 
 

@@ -51,6 +51,8 @@ memorial/
 
 ## 发布
 
+线上：<https://www.bilibili.com/toy/memorial/index.html>（Toy id `59062821846016`，2026-11-26 发布）
+
 ```bash
 toy create ./src \
   --title "数学界赛博葬礼" \
