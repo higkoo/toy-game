@@ -36,7 +36,7 @@ persona-squad/
 
 ## 发布
 
-线上：<https://www.bilibili.com/toy/persona-squad/index.html>（2026-12-06 提交审核，id 待通过后补）
+线上：<https://www.bilibili.com/toy/persona-squad/index.html>（2026-12-06 提交审核，作品 id `63133729422336`；审核通过前链接不可访问）
 
 ```bash
 python3 persona-squad/tools/export_assets.py
