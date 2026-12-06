@@ -351,6 +351,28 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
   #atc { top: calc(81px + var(--sat)); }
 }
 
+/* 超窄屏（Toy 外壳内嵌 320px 宽手机）：收紧控件，消除重叠 */
+@media (max-width: 380px) and (orientation: portrait) {
+  #subBar {
+    top: calc(68px + var(--sat)); left: calc(8px + var(--sal)); right: calc(74px + var(--sar));
+    transform: none; gap: 5px; font-size: 8.5px; padding: 2px 8px; letter-spacing: 0;
+  }
+  #atc {
+    top: calc(92px + var(--sat)); left: calc(8px + var(--sal)); right: calc(74px + var(--sar));
+    transform: none; font-size: 9.5px; padding: 3px 9px; white-space: normal; text-align: center; line-height: 1.35;
+  }
+  #miniMap { width: 56px !important; height: 56px !important; right: calc(4px + var(--sar)); }
+  #hint {
+    top: calc(144px + var(--sat)); left: calc(8px + var(--sal)); right: calc(74px + var(--sar));
+    transform: none; max-width: none; white-space: normal; text-align: center;
+    line-height: 1.35; font-size: 9.5px; padding: 4px 10px;
+  }
+  #stick { width: 96px; height: 96px; }
+  #stickKnob { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
+  #btns { left: calc(114px + var(--sal)); transform: none; grid-template-columns: repeat(3, 40px); gap: 6px; }
+  #btns button { width: 40px; height: 40px; font-size: 9px; }
+}
+
 @media (max-width: 480px) {
   #overlay { justify-content: flex-start; gap: 11px; }
   #overlay .selLbl { width: auto; text-align: left; }
