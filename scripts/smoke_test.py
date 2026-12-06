@@ -34,6 +34,7 @@ ENTRIES = [
     "skybreaker/src/index.html",
     "yangyu/src/index.html",
     "memorial/src/index.html",
+    "persona-squad/src/index.html",
 ]
 HEAVY = {"skybreaker", "berth4", "yangyu", "xingzhao", "dashcam", "jingluo", "airliner-flight-sim"}
 

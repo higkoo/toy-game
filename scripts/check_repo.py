@@ -29,6 +29,7 @@ ENTRIES = {
     "skybreaker": "skybreaker/src/index.html",
     "yangyu": "yangyu/src/index.html",
     "memorial": "memorial/src/index.html",
+    "persona-squad": "persona-squad/src/index.html",
 }
 # 目录已就绪、但还没上线的项目：允许不出现在 README 游戏表里
 UNPUBLISHED: set[str] = set()
@@ -72,15 +73,22 @@ def poster_note(name: str, rel: str) -> str | None:
     path = ROOT / rel
     if not path.exists():
         return None
-    try:
-        from PIL import Image
-    except Exception:
-        return None
-    with Image.open(path) as im:
-        w, h = im.size
+    if path.suffix.lower() == ".svg":
+        head = path.read_text(encoding="utf-8", errors="ignore")[:2000]
+        m = re.search(r'<svg\b[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"', head)
+        if not m:
+            return f"{name}: 封面 SVG 缺少 width/height"
+        w, h = float(m.group(1)), float(m.group(2))
+    else:
+        try:
+            from PIL import Image
+        except Exception:
+            return None
+        with Image.open(path) as im:
+            w, h = im.size
     ratio = w / h
     if abs(ratio - 4 / 3) > 0.08:
-        return f"{name}: 封面 {w}x{h}，比例 {ratio:.2f}，README 要求约 4:3"
+        return f"{name}: 封面 {w:g}x{h:g}，比例 {ratio:.2f}，README 要求约 4:3"
     return None
 
 
@@ -91,7 +99,9 @@ def project_posters(project: Path) -> list[Path]:
         d = project / sub
         if d.is_dir():
             found += sorted(
-                p for p in d.glob("poster.*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"}
+                p
+                for p in d.glob("poster.*")
+                if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".svg"}
             )
     return found
 
