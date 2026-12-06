@@ -6,156 +6,500 @@
 <title>客机飞行模拟 · Airliner Flight Sim</title>
 <link rel="icon" href="data:," />
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0e14; }
-  #app { position: fixed; inset: 0; }
-  canvas { display: block; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0e14; }
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none; overscroll-behavior: none;
+}
+#app { position: fixed; inset: 0; z-index: 0; }
+canvas { display: block; }
 
-  /* HUD */
-  #hud {
-    position: fixed; left: 16px; top: 16px; z-index: 10;
-    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-    color: #e8f3ff; text-shadow: 0 1px 3px rgba(0,0,0,.6);
-    background: linear-gradient(180deg, rgba(10,20,35,.55), rgba(10,20,35,.25));
-    border: 1px solid rgba(120,180,255,.25);
-    border-radius: 12px; padding: 12px 16px; min-width: 220px;
-    backdrop-filter: blur(6px);
+:root {
+  --bg: rgba(8,18,30,.78);
+  --bg2: rgba(8,18,30,.68);
+  --bd: rgba(120,180,255,.24);
+  --tx: #dcebff;
+  --dim: #8fb6e6;
+  --acc: #7fd0ff;
+  --warn: #ffd479;
+  --bad: #ff7b7b;
+  --ok: #7dff9b;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+/* ===================== 仪表：空速 / 高度 ===================== */
+.gauge {
+  position: fixed; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  font-family: var(--mono); pointer-events: none;
+}
+.gLbl { font-size: 10px; letter-spacing: 1.6px; color: var(--dim); }
+.gRow { display: flex; align-items: center; }
+.tapeCv {
+  background: rgba(8,18,30,.50); border: 1px solid rgba(120,180,255,.16);
+}
+#hudSpd { left: calc(16px + var(--sal)); top: 50%; transform: translateY(-50%); }
+#hudAlt { right: calc(16px + var(--sar)); top: 50%; transform: translateY(-50%); }
+#hudSpd .tapeCv { border-right: none; border-radius: 12px 0 0 12px; }
+#hudAlt .tapeCv { border-left: none; border-radius: 0 12px 12px 0; }
+#hudSpd .gVal { border-radius: 0 12px 12px 0; border-left: 3px solid var(--acc); }
+#hudAlt .gVal { border-radius: 12px 0 0 12px; border-right: 3px solid var(--acc); }
+.gVal {
+  background: rgba(8,18,30,.80); border: 1px solid rgba(120,180,255,.26); padding: 6px 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-width: 80px;
+}
+.gVal b { font-size: 24px; font-weight: 800; color: #eaf4ff; letter-spacing: .5px;
+  font-variant-numeric: tabular-nums; line-height: 1.05; }
+.gVal i { font-style: normal; font-size: 9px; color: var(--dim); letter-spacing: .6px; }
+
+/* ===================== 航向带 ===================== */
+#hudHdg {
+  position: fixed; left: 50%; top: calc(12px + var(--sat)); transform: translateX(-50%);
+  z-index: 10; display: flex; flex-direction: column; align-items: center; pointer-events: none;
+}
+#cvHdg { background: var(--bg); border: 1px solid var(--bd); border-bottom: none;
+  border-radius: 12px 12px 0 0; }
+.hdgNum {
+  background: var(--bg); border: 1px solid var(--bd); border-top: none; border-radius: 0 0 12px 12px;
+  padding: 1px 16px 3px; display: flex; align-items: baseline; gap: 1px; font-family: var(--mono);
+}
+.hdgNum b { font-size: 19px; font-weight: 800; color: #eaf4ff; font-variant-numeric: tabular-nums; }
+.hdgNum i { font-style: normal; font-size: 10px; color: var(--dim); }
+#compass { display: none; }
+
+/* ===================== 次要参数条 ===================== */
+#subBar {
+  position: fixed; left: 50%; top: calc(79px + var(--sat)); transform: translateX(-50%); z-index: 10;
+  display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: nowrap;
+  font-family: var(--mono); font-size: 11px; color: var(--dim);
+  background: var(--bg2); border: 1px solid var(--bd); border-radius: 999px; padding: 3px 14px;
+  pointer-events: none; max-width: min(96vw, 980px);
+}
+#subBar span { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+#subBar b { color: #eaf4ff; font-weight: 700; font-variant-numeric: tabular-nums; }
+#subBar i { font-style: normal; font-size: 9px; opacity: .6; }
+
+/* ===================== 提示文字 ===================== */
+#msg {
+  position: fixed; left: 50%; top: 25%; transform: translateX(-50%); z-index: 30;
+  max-width: min(88vw, 620px); text-align: center;
+  font-size: clamp(13px, 1.7vw, 19px); font-weight: 800; color: var(--warn);
+  letter-spacing: 1px; line-height: 1.5; text-shadow: 0 2px 14px rgba(0,0,0,.9);
+  pointer-events: none; opacity: 0; transition: opacity .25s;
+}
+#msg.show { opacity: 1; }
+#atc {
+  position: fixed; left: 50%; top: calc(111px + var(--sat)); transform: translateX(-50%); z-index: 31;
+  font-family: var(--mono); font-size: clamp(11px, 1.4vw, 14px); font-weight: 700; color: var(--ok);
+  letter-spacing: .5px; background: rgba(8,22,16,.88); border: 1px solid rgba(120,255,180,.35);
+  padding: 4px 16px; border-radius: 999px; text-shadow: 0 1px 6px rgba(0,0,0,.6);
+  pointer-events: none; opacity: 0; transition: opacity .2s; white-space: nowrap;
+  max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+}
+#atc.show { opacity: 1; }
+
+#hint {
+  position: fixed; left: 50%; bottom: calc(20px + var(--sab)); transform: translateX(-50%);
+  z-index: 12; font-family: var(--mono); font-size: 11.5px; color: #cfe3fa; letter-spacing: .4px;
+  background: rgba(8,18,30,.74); border: 1px solid rgba(120,180,255,.18); border-radius: 999px;
+  padding: 4px 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .25s;
+}
+#hint.show { opacity: 1; }
+
+/* ===================== 任务面板 ===================== */
+#tasks {
+  position: fixed; right: calc(18px + var(--sar)); bottom: calc(18px + var(--sab)); z-index: 12;
+  width: 276px; font-family: var(--mono); font-size: 12px; line-height: 1.55; color: var(--tx);
+  background: var(--bg); border: 1px solid var(--bd); border-radius: 14px; padding: 12px 14px;
+}
+#tasks .ttl { font-weight: 700; color: var(--acc); margin-bottom: 7px; letter-spacing: 1px; font-size: 12px; }
+#tasks .route { font-weight: 700; color: var(--warn); margin-bottom: 7px; letter-spacing: .4px; font-size: 11.5px; }
+#tasks .item { display: flex; gap: 7px; align-items: flex-start; padding: 3px 0; color: #b9cfe8; }
+#tasks .item .mk { color: #5fe08a; font-weight: 700; flex: none; }
+#tasks .item.done { color: #7fe6a0; text-decoration: line-through; opacity: .78; }
+
+/* ===================== 小地图 ===================== */
+#miniMap {
+  position: fixed; left: calc(18px + var(--sal)); bottom: calc(18px + var(--sab)); z-index: 11;
+  border: 1px solid var(--bd); border-radius: 14px; background: #0c1826;
+  box-shadow: 0 4px 22px rgba(0,0,0,.45); cursor: pointer;
+}
+
+/* ===================== 键位帮助（桌面常驻） ===================== */
+#help {
+  position: fixed; left: calc(18px + var(--sal)); bottom: calc(200px + var(--sab)); z-index: 12;
+  font-family: var(--mono); color: #bcd6f5; font-size: 11.5px; line-height: 1.95;
+  background: var(--bg2); border: 1px solid var(--bd); border-radius: 12px; padding: 9px 13px;
+  max-width: 396px;
+}
+#help b { color: var(--acc); font-weight: 700; }
+#help .hr { color: rgba(120,180,255,.25); margin: 5px 0; }
+
+/* ===================== 触控控件 ===================== */
+#ctl { position: fixed; inset: 0; z-index: 20; pointer-events: none; display: none; }
+#stick {
+  position: absolute; left: calc(20px + var(--sal)); bottom: calc(24px + var(--sab));
+  width: 134px; height: 134px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(120,180,255,.13), rgba(8,18,30,.74));
+  border: 1px solid rgba(120,180,255,.34);
+  pointer-events: auto; touch-action: none;
+}
+#stick .cross {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(50% - .5px), rgba(120,180,255,.28) 50%, transparent calc(50% + .5px)),
+    linear-gradient(to bottom, transparent calc(50% - .5px), rgba(120,180,255,.28) 50%, transparent calc(50% + .5px));
+}
+#stickKnob {
+  position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 34% 28%, #a8e2ff, #2f7fd0 62%, #123a6b);
+  border: 1px solid rgba(180,220,255,.6);
+  box-shadow: 0 4px 18px rgba(0,0,0,.55), inset 0 1px 3px rgba(255,255,255,.55);
+}
+#thrSlide {
+  position: absolute; right: calc(20px + var(--sar)); bottom: calc(24px + var(--sab));
+  width: 58px; height: 152px; border-radius: 15px; overflow: hidden;
+  background: rgba(8,18,30,.76); border: 1px solid rgba(120,180,255,.34);
+  pointer-events: auto; touch-action: none;
+}
+.thrLbl {
+  position: absolute; left: 0; right: 0; top: 7px; text-align: center; z-index: 2;
+  font-size: 9px; color: var(--dim); font-family: var(--mono); letter-spacing: 1.2px;
+}
+#thrFill {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
+  background: linear-gradient(to top, #2f7fd0, #7fd0ff); opacity: .72;
+}
+#thrKnob {
+  position: absolute; left: 5px; right: 5px; height: 13px; bottom: 0; border-radius: 7px;
+  background: #eaf4ff; box-shadow: 0 2px 9px rgba(0,0,0,.55); z-index: 3;
+}
+#btns {
+  position: absolute; left: 50%; bottom: calc(26px + var(--sab)); transform: translateX(-50%);
+  display: grid; grid-template-columns: repeat(3, 48px); gap: 9px; pointer-events: auto;
+}
+#btns button {
+  width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(120,180,255,.38);
+  background: rgba(8,18,30,.86); color: #dcebff; font-size: 11px; font-weight: 700;
+  font-family: var(--mono);
+  touch-action: none; cursor: pointer; padding: 0;
+}
+#btns button.on { background: rgba(255,212,121,.9); color: #06121f; border-color: #ffd479; }
+#btns button:active { transform: scale(.94); }
+
+#menuBtn {
+  position: fixed; right: calc(10px + var(--sar)); top: calc(148px + var(--sat)); z-index: 22;
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--bd);
+  background: var(--bg); color: #dcebff; font-size: 15px; line-height: 1; cursor: pointer; display: none; padding: 0;
+}
+
+/* ===================== 浮层 ===================== */
+.float {
+  position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
+  background: rgba(3,8,16,.84);
+  padding: 16px;
+}
+.float.open { display: flex; }
+.float .card {
+  width: min(92vw, 470px); max-height: 84vh; overflow: auto;
+  background: rgba(10,22,38,.97); border: 1px solid var(--bd); border-radius: 18px;
+  padding: 18px; color: var(--tx); touch-action: pan-y;
+  box-shadow: 0 20px 60px rgba(0,0,0,.6);
+}
+.fHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+  font-size: 15px; font-weight: 700; letter-spacing: 1px; }
+.fClose { background: rgba(120,180,255,.16); border: none; color: #dcebff; width: 30px; height: 30px;
+  border-radius: 50%; font-size: 14px; cursor: pointer; }
+.mGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mGrid button {
+  padding: 13px 10px; border-radius: 12px; border: 1px solid rgba(120,180,255,.28);
+  background: rgba(120,180,255,.10); color: #e6f1ff; font-size: 13px; font-weight: 700;
+  cursor: pointer; text-align: center; font-family: ui-sans-serif, system-ui, sans-serif;
+}
+.mGrid button:active { background: rgba(120,180,255,.28); }
+.hSec { margin: 14px 0 5px; font-size: 12px; font-weight: 700; color: var(--acc); letter-spacing: 1px; }
+.hBody { font-size: 12.5px; line-height: 2; color: #c4dcf7; }
+.mapCard { width: min(94vw, 560px); }
+#bigMap { width: 100%; border-radius: 12px; background: #0c1826; border: 1px solid var(--bd); }
+
+/* ===================== 开始界面 ===================== */
+#overlay {
+  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px; text-align: center;
+  background: radial-gradient(circle at 50% 35%, rgba(20,40,70,.86), rgba(5,8,14,.97));
+  color: #eaf4ff; transition: opacity .5s;
+  overflow: auto; touch-action: pan-y; padding: 20px;
+}
+#overlay h1 {
+  font-size: clamp(24px, 4.4vw, 40px); letter-spacing: 3px; font-weight: 800;
+  background: linear-gradient(90deg,#9fd0ff,#ffffff,#ffd479);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+#overlay p { max-width: 600px; line-height: 1.85; color: #c4dcf7; font-size: clamp(12px, 1.4vw, 14px); }
+#overlay .keys { font-family: var(--mono); font-size: clamp(10px, 1.1vw, 12.5px); color: #9fc2ee; line-height: 1.95; }
+#overlay button {
+  margin-top: 4px; padding: 13px 46px; font-size: clamp(15px, 1.6vw, 18px); font-weight: 700; cursor: pointer;
+  border: none; border-radius: 999px; color: #06121f;
+  background: linear-gradient(90deg,#7fd0ff,#aef0c8); box-shadow: 0 8px 30px rgba(80,180,255,.35);
+  transition: transform .15s;
+}
+#overlay button:hover { transform: translateY(-2px) scale(1.03); }
+#overlay .sel { display: flex; flex-direction: column; gap: 9px; margin: 4px 0; }
+#overlay .selRow { display: flex; align-items: center; gap: 9px; justify-content: center; flex-wrap: wrap; }
+#overlay .selLbl { width: 78px; text-align: right; color: #9fc2ee; font-size: 13px; }
+#overlay .selVal { min-width: 150px; text-align: left; font-weight: 700; color: #fff; font-size: 14px; }
+#overlay .mini { padding: 6px 14px; font-size: 15px; border: none; border-radius: 8px; cursor: pointer;
+  background: rgba(120,180,255,.18); color: #dcebff; font-weight: 700; }
+#overlay .mini:hover { background: rgba(120,180,255,.34); }
+#ovMap, #destMap { background: #0c1826; border: 1px solid rgba(120,180,255,.3); border-radius: 10px;
+  cursor: pointer; display: block; max-width: 100%; height: auto; }
+.mapTip { font-size: 11px; color: #9fc2ee; margin: 2px 0 2px; }
+
+#destOverlay {
+  position: fixed; inset: 0; z-index: 55; display: none; flex-direction: column;
+  align-items: center; justify-content: center; gap: 13px; opacity: 0;
+  background: radial-gradient(circle at 50% 40%, rgba(20,40,70,.93), rgba(5,8,14,.98));
+  color: #eaf4ff; transition: opacity .4s; padding: 20px; overflow: auto; touch-action: pan-y;
+}
+#destTitle { font-size: clamp(16px, 2vw, 20px); font-weight: 700; }
+#destOverlay button { margin-top: 4px; padding: 13px 42px; font-size: clamp(15px, 1.6vw, 18px); font-weight: 700;
+  cursor: pointer; border: none; border-radius: 999px; color: #06121f;
+  background: linear-gradient(90deg,#7fd0ff,#aef0c8); box-shadow: 0 8px 30px rgba(80,180,255,.35); }
+
+#loading { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+  background: #0a0e14; color: #9fc2ee; font-family: ui-monospace, monospace; font-size: 14px; }
+
+/* 开始界面期间隐藏驾驶舱 HUD */
+body:not(.playing) .gauge,
+body:not(.playing) #hudHdg,
+body:not(.playing) #subBar,
+body:not(.playing) #tasks,
+body:not(.playing) #miniMap,
+body:not(.playing) #help,
+body:not(.playing) #hint,
+body:not(.playing) #atc,
+body:not(.playing) #msg,
+body:not(.playing) #ctl,
+body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !important; }
+
+/* ===================== 移动端适配 ===================== */
+@media (max-width: 900px) {
+  #hudSpd { left: calc(8px + var(--sal)); top: calc(8px + var(--sat)); transform: none; }
+  #hudAlt { right: calc(8px + var(--sar)); top: calc(8px + var(--sat)); transform: none; }
+  .gLbl { display: block; font-size: 9px; letter-spacing: 1px; }
+  .gRow { flex-direction: column; }
+  .tapeCv { display: none; }
+  .gVal { border-radius: 12px !important; border: 1px solid var(--bd) !important;
+    padding: 4px 10px; min-width: 54px; }
+  #hudSpd .gVal { border-left: 2px solid var(--acc) !important; }
+  #hudAlt .gVal { border-right: 2px solid var(--acc) !important; }
+  .gVal b { font-size: 19px; }
+  .gVal i { font-size: 8px; }
+
+  #hudHdg { top: calc(8px + var(--sat)); }
+  .hdgNum b { font-size: 15px; }
+  .hdgNum { padding: 0 12px 2px; }
+
+  #subBar { top: calc(56px + var(--sat)); gap: 10px; font-size: 10px; padding: 2px 11px; }
+  #subBar .opt { display: none; }
+  #atc { top: calc(82px + var(--sat)); font-size: 10.5px; padding: 3px 12px; }
+  #msg { top: 22%; }
+
+  #tasks { display: none; }
+  #tasks.open {
+    display: block; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%,-50%);
+    width: min(88vw, 340px); z-index: 45; max-height: 70vh; overflow: auto;
   }
-  #hud .row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.7; }
-  #hud .k { color: #8fb6e6; font-size: 12px; letter-spacing: .5px; }
-  #hud .v { font-size: 16px; font-weight: 600; }
-  #hud .big { font-size: 22px; color: #aee0ff; }
-  #msg {
-    position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 11;
-    font-family: ui-sans-serif, system-ui, "PingFang SC", sans-serif;
-    font-size: 28px; font-weight: 800; color: #ffd966; letter-spacing: 2px;
-    text-shadow: 0 2px 10px rgba(0,0,0,.7); pointer-events: none; opacity: 0;
-    transition: opacity .25s; text-align: center;
+  #help { display: none; }
+  #miniMap {
+    left: auto; right: calc(8px + var(--sar)); bottom: auto; top: calc(76px + var(--sat));
+    transform: none; border-radius: 12px; opacity: .94;
   }
-  #msg.show { opacity: 1; }
-  #atc {
-    position: fixed; left: 50%; bottom: 220px; transform: translateX(-50%); z-index: 11;
-    font-family: ui-monospace, "PingFang SC", monospace;
-    font-size: 15px; font-weight: 700; color: #aef5c8; letter-spacing: 1px;
-    background: rgba(8,22,16,.55); border: 1px solid rgba(120,255,180,.35);
-    padding: 5px 14px; border-radius: 20px; text-shadow: 0 1px 6px rgba(0,0,0,.6);
-    pointer-events: none; opacity: 0; transition: opacity .2s; white-space: nowrap;
-  }
-  #atc.show { opacity: 1; }
-  #compass {
-    position: fixed; right: 16px; top: 16px; z-index: 10;
-    width: 120px; height: 120px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(10,20,35,.6), rgba(10,20,35,.2));
-    border: 1px solid rgba(120,180,255,.3); color: #cfe6ff;
-    font-family: ui-monospace, monospace; display: flex; align-items: center; justify-content: center;
-    backdrop-filter: blur(6px); position: fixed;
-  }
-  #compass .needle { position: absolute; width: 3px; height: 46px; background: #ff5b5b; bottom: 50%; left: calc(50% - 1.5px); transform-origin: bottom center; border-radius: 2px; }
-  #compass .n { position: absolute; top: 6px; font-size: 12px; color: #ff8a8a; font-weight: 700; }
-  #compass .lbl { position: absolute; font-size: 18px; font-weight: 700; }
-  #help {
-    position: fixed; left: 16px; bottom: 16px; z-index: 10;
-    font-family: ui-monospace, monospace; color: #bcd6f5; font-size: 12px; line-height: 1.6;
-    background: rgba(10,20,35,.45); border: 1px solid rgba(120,180,255,.2);
-    border-radius: 10px; padding: 10px 14px; max-width: 360px; backdrop-filter: blur(6px);
-  }
-  #help b { color: #aee0ff; }
-  #tasks {
-    position: fixed; right: 16px; bottom: 16px; z-index: 10; width: 250px;
-    font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.5;
-    color: #cfe6ff; background: rgba(10,20,35,.5); border: 1px solid rgba(120,180,255,.22);
-    border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(6px);
-  }
-  #tasks .ttl { font-weight: 700; color: #aee0ff; margin-bottom: 6px; letter-spacing: 1px; }
-  #tasks .item { display: flex; gap: 6px; align-items: flex-start; padding: 2px 0; color: #b9cfe8; }
-  #tasks .item .mk { color: #5fe08a; font-weight: 700; }
-  #tasks .item.done { color: #7fe6a0; text-decoration: line-through; opacity: .8; }
-  #tasks .item.done .mk { color: #5fe08a; }
-  #overlay {
-    position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 18px; text-align: center;
-    background: radial-gradient(circle at 50% 35%, rgba(20,40,70,.85), rgba(5,8,14,.96));
-    color: #eaf4ff; font-family: ui-sans-serif, system-ui, "PingFang SC", sans-serif;
-    transition: opacity .5s; backdrop-filter: blur(3px);
-  }
-  #overlay h1 { font-size: 40px; letter-spacing: 4px; font-weight: 800;
-    background: linear-gradient(90deg,#9fd0ff,#ffffff,#ffd479); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  #overlay p { max-width: 560px; line-height: 1.8; color: #c4dcf7; }
-  #overlay .keys { font-family: ui-monospace, monospace; font-size: 13px; color: #9fc2ee; line-height: 1.9; }
-  #overlay button {
-    margin-top: 6px; padding: 14px 46px; font-size: 18px; font-weight: 700; cursor: pointer;
-    border: none; border-radius: 999px; color: #06121f;
-    background: linear-gradient(90deg,#7fd0ff,#aef0c8); box-shadow: 0 8px 30px rgba(80,180,255,.35);
-    transition: transform .15s;
-  }
-  #overlay button:hover { transform: translateY(-2px) scale(1.03); }
-  #overlay .sel { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 4px; }
-  #overlay .selRow { display: flex; align-items: center; gap: 10px; justify-content: center; }
-  #overlay .selLbl { width: 84px; text-align: right; color: #9fc2ee; font-size: 14px; }
-  #overlay .selVal { min-width: 180px; text-align: left; font-weight: 700; color: #fff; font-size: 15px; }
-  #overlay .mini { padding: 6px 14px; font-size: 15px; border: none; border-radius: 8px; cursor: pointer;
-    background: rgba(120,180,255,.18); color: #dcebff; font-weight: 700; }
-  #overlay .mini:hover { background: rgba(120,180,255,.34); }
-  #ovMap, #destMap { background: #0c1826; border: 1px solid rgba(120,180,255,.3); border-radius: 10px; cursor: pointer; display: block; }
-  .mapTip { font-size: 12px; color: #9fc2ee; margin: 2px 0 6px; }
-  #overlay { overflow: auto; }
-  #destOverlay { position: fixed; inset: 0; z-index: 55; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; opacity: 0;
-    background: radial-gradient(circle at 50% 40%, rgba(20,40,70,.92), rgba(5,8,14,.97)); color: #eaf4ff;
-    font-family: ui-sans-serif, system-ui, "PingFang SC", sans-serif; transition: opacity .4s; }
-  #destTitle { font-size: 20px; font-weight: 700; }
-  #destOverlay button { margin-top: 6px; padding: 13px 42px; font-size: 18px; font-weight: 700; cursor: pointer; border: none; border-radius: 999px; color: #06121f;
-    background: linear-gradient(90deg,#7fd0ff,#aef0c8); box-shadow: 0 8px 30px rgba(80,180,255,.35); }
-  #miniMap { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 10;
-    border: 1px solid rgba(120,180,255,.3); border-radius: 12px; background: #0c1826; box-shadow: 0 4px 22px rgba(0,0,0,.45); }
-  #tasks .route { font-weight: 700; color: #ffd479; margin-bottom: 6px; letter-spacing: .5px; }
-  #loading { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
-    background: #0a0e14; color: #9fc2ee; font-family: ui-monospace, monospace; font-size: 14px; }
+  #menuBtn { display: block; }
+  #ctl { display: block; }
+  #hint { top: calc(100px + var(--sat)); bottom: auto; font-size: 10.5px; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* 竖屏：控件更紧凑，避免遮挡视野 */
+@media (max-width: 900px) and (orientation: portrait) {
+  #stick { width: 106px; height: 106px; left: calc(10px + var(--sal)); bottom: calc(12px + var(--sab)); }
+  #stickKnob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+  #thrSlide { width: 50px; height: 132px; right: calc(10px + var(--sar)); bottom: calc(12px + var(--sab)); }
+  #btns { bottom: calc(12px + var(--sab)); grid-template-columns: repeat(3, 44px); gap: 7px; }
+  #btns button { width: 44px; height: 44px; font-size: 10px; }
+  #miniMap { width: 66px; height: 66px; }
+  #hint { top: calc(148px + var(--sat)); }
+}
+
+/* 横屏：控件贴边，留出中间视野 */
+@media (max-width: 900px) and (orientation: landscape) {
+  #stick { width: 112px; height: 112px; bottom: calc(14px + var(--sab)); }
+  #stickKnob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+  #thrSlide { width: 46px; height: 112px; bottom: calc(14px + var(--sab)); }
+  #btns { left: calc(150px + var(--sal)); transform: none; bottom: calc(14px + var(--sab)); grid-template-columns: repeat(3, 42px); gap: 6px; }
+  #btns button { width: 42px; height: 42px; font-size: 9.5px; }
+  #miniMap { width: 60px; height: 60px; }
+  #subBar { top: calc(57px + var(--sat)); }
+  #atc { top: calc(81px + var(--sat)); }
+}
+
+@media (max-width: 480px) {
+  #overlay { justify-content: flex-start; gap: 11px; }
+  #overlay .selLbl { width: auto; text-align: left; }
+  #overlay .selVal { min-width: 0; }
+  #overlay .keys { display: none; }
+}
 </style>
 </head>
 <body>
 <div id="app"></div>
 
-<div id="hud">
-  <div class="row"><span class="k">空速 IAS</span><span class="v big" id="spd">0</span></div>
-  <div class="row"><span class="k">高度 ALT</span><span class="v" id="alt">0</span></div>
-  <div class="row"><span class="k">升降率 V/S</span><span class="v" id="vs">0</span></div>
-  <div class="row"><span class="k">油门 THR</span><span class="v" id="thr">0%</span></div>
-  <div class="row"><span class="k">航向 HDG</span><span class="v" id="hdg">000</span></div>
-  <div class="row"><span class="k">姿态 ATT</span><span class="v" id="att">0° / 0°</span></div>
-  <div class="row"><span class="k">迎角 AOA</span><span class="v" id="aoa">0.0°</span></div>
-  <div class="row"><span class="k">过载 G</span><span class="v" id="gld">1.00</span></div>
-  <div class="row"><span class="k">机型 AC</span><span class="v" id="ac">—</span></div>
-  <div class="row"><span class="k">刹车 BRK</span><span class="v" id="brk">关</span></div>
-  <div class="row"><span class="k">事件 EVT</span><span class="v" id="evt">—</span></div>
-  <div class="row"><span class="k">风 WIND</span><span class="v" id="wind">—</span></div>
-  <div class="row"><span class="k">盲降 ILS</span><span class="v" id="ils">—</span></div>
-  <div class="row"><span class="k">评分 GRADE</span><span class="v" id="grade">—</span></div>
-  <div class="row"><span class="k">视角 CAM</span><span class="v" id="mode">追尾</span></div>
+<!-- ===== 航向带 ===== -->
+<div id="hudHdg">
+  <canvas id="cvHdg"></canvas>
+  <div class="hdgNum"><b id="hdg">000</b><i>°</i></div>
+  <div id="compass" aria-hidden="true">
+    <div class="n">N</div><div class="lbl" style="top:8px">N</div>
+    <div class="needle" id="needle"></div>
+    <div id="compassHdg" style="position:absolute;bottom:10px;font-size:13px;">000</div>
+  </div>
 </div>
 
+<!-- ===== 空速带 ===== -->
+<div id="hudSpd" class="gauge">
+  <div class="gLbl">空速</div>
+  <div class="gRow">
+    <canvas class="tapeCv" id="cvSpd"></canvas>
+    <div class="gVal"><b id="spd">0</b><i>km/h</i></div>
+  </div>
+</div>
+
+<!-- ===== 高度带 ===== -->
+<div id="hudAlt" class="gauge">
+  <div class="gLbl">高度</div>
+  <div class="gRow">
+    <div class="gVal"><b id="alt">0</b><i>m</i></div>
+    <canvas class="tapeCv" id="cvAlt"></canvas>
+  </div>
+</div>
+
+<!-- ===== 次要参数 ===== -->
+<div id="subBar">
+  <span>升降率<b id="vs">+0</b><i>m/min</i></span>
+  <span>油门<b id="thr">0%</b></span>
+  <span>姿态<b id="att">+0°</b></span>
+  <span>刹车<b id="brk">关</b></span>
+  <span class="opt">迎角<b id="aoa">0.0°</b></span>
+  <span class="opt">过载<b id="gld">1.00</b></span>
+  <span class="opt">机型<b id="ac">—</b></span>
+  <span class="opt">事件<b id="evt">—</b></span>
+  <span class="opt">风<b id="wind">—</b></span>
+  <span class="opt">盲降<b id="ils">—</b></span>
+  <span class="opt">评分<b id="grade">—</b></span>
+  <span class="opt">视角<b id="mode">追尾</b></span>
+</div>
+
+<!-- ===== 提示 ===== -->
+<div id="msg"></div>
+<div id="hint"></div>
+<div id="atc"></div>
+
+<!-- ===== 任务 ===== -->
 <div id="tasks">
-  <div class="ttl">📋 任务清单</div>
+  <div class="ttl">📋 航班任务</div>
   <div id="taskList"></div>
 </div>
 
-<div id="compass">
-  <div class="n">N</div>
-  <div class="lbl" style="top:8px">N</div>
-  <div class="needle" id="needle"></div>
-  <div id="compassHdg" style="position:absolute;bottom:10px;font-size:13px;color:#aee0ff;font-weight:700;">000</div>
-</div>
+<!-- ===== 小地图 ===== -->
+<canvas id="miniMap"></canvas>
 
-<div id="msg"></div>
-<div id="atc"></div>
-<canvas id="miniMap" width="200" height="200"></canvas>
-
+<!-- ===== 键位帮助 ===== -->
 <div id="help">
-  <b>驾驶杆</b> &nbsp; S/↓ 拉杆抬头 · W/↑ 推杆低头 · A/← 左压杆(左坡左转) · D/→ 右压杆(右坡右转)<br>
-  <b>动力</b> &nbsp; Q/E 方向舵(左/右) · Shift 加油门 · Ctrl 减油门 · B 刹车<br>
-  <b>选择</b> &nbsp; N 切换机型 · M 选择航班(改目的地) · H 新手辅助(开/关)<br>
-  <b>其它</b> &nbsp; C 视角 · L 自动改平(按住) · I 俯仰反向 · P 暂停 · 空格 复位
+  <b>杆</b> S/↓ 拉杆抬头 · W/↑ 推杆低头 · A/← 左坡 · D/→ 右坡<br>
+  <b>舵</b> Q/E 方向舵 · Shift 加油门 · Ctrl 减油门 · B 刹车<br>
+  <b>功能</b> N 换机 · M 选航班 · H 辅助 · C 视角 · P 暂停
 </div>
 
+<!-- ===== 触控控件 ===== -->
+<div id="ctl">
+  <div id="stick">
+    <div class="cross"></div>
+    <div id="stickKnob"></div>
+  </div>
+  <div id="thrSlide">
+    <div class="thrLbl">油门</div>
+    <div id="thrFill"></div>
+    <div id="thrKnob"></div>
+  </div>
+  <div id="btns">
+    <button id="btnBrk">刹车</button>
+    <button id="btnRL">←舵</button>
+    <button id="btnRR">舵→</button>
+    <button id="btnCam">视角</button>
+    <button id="btnRst">复位</button>
+    <button id="btnHelp">说明</button>
+  </div>
+</div>
+<button id="menuBtn" aria-label="菜单">≡</button>
+
+<!-- ===== 浮层：菜单 ===== -->
+<div id="menuFloat" class="float">
+  <div class="card">
+    <div class="fHead"><span>飞行菜单</span><button class="fClose" data-close="menuFloat">✕</button></div>
+    <div class="mGrid">
+      <button data-m="tasks">📋 航班任务</button>
+      <button data-m="map">🗺 航线地图</button>
+      <button data-m="help">❓ 操作说明</button>
+      <button data-m="reset">🔄 复位跑道</button>
+      <button data-m="assist">🎯 新手辅助</button>
+      <button data-m="dest">✈️ 更换航班</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 浮层：操作说明 ===== -->
+<div id="helpFloat" class="float">
+  <div class="card">
+    <div class="fHead"><span>操作说明</span><button class="fClose" data-close="helpFloat">✕</button></div>
+    <div class="hSec">触屏</div>
+    <div class="hBody">
+      左侧摇杆：上推抬头 / 下拉低头，左右压坡度转弯<br>
+      右侧竖条：上下拖动控制油门<br>
+      底部按钮：刹车 · 方向舵 · 视角 · 复位
+    </div>
+    <div class="hSec">键盘</div>
+    <div class="hBody">
+      S/↓ 拉杆抬头 · W/↑ 推杆低头 · A/← 左坡 · D/→ 右坡<br>
+      Q/E 方向舵 · Shift 加油门 · Ctrl 减油门 · B 刹车<br>
+      N 换机型 · M 选航班 · H 辅助 · C 视角 · L 改平 · I 俯仰反向 · P 暂停 · 空格 复位
+    </div>
+    <div class="hSec">起降要领</div>
+    <div class="hBody">
+      1. 油门推满，滑跑到 300 km/h 左右<br>
+      2. 轻拉杆抬头，离地后保持 10–15° 爬升<br>
+      3. 巡航用坡度转弯，坡度过大会掉高度<br>
+      4. 降落对准跑道，接地前把下降率控制在 2 m/s 内
+    </div>
+  </div>
+</div>
+
+<!-- ===== 浮层：大地图 ===== -->
+<div id="mapFloat" class="float">
+  <div class="card mapCard">
+    <div class="fHead"><span>航线地图</span><button class="fClose" data-close="mapFloat">✕</button></div>
+    <canvas id="bigMap"></canvas>
+  </div>
+</div>
+
+<!-- ===== 开始界面 ===== -->
 <div id="overlay">
   <h1>AIRBUS 客机飞行模拟</h1>
   <p>第三人称写实客机沙盒 · 真实气动手感（拉杆抬头 / 坡度带转弯 / 爬升掉速 / 低速舵软 / 迎角过大失速）。超大开放世界，16 座机场、城市、远山、云海任你飞。<b>平稳落地即成功，没有坠毁惩罚。</b></p>
@@ -1946,7 +2290,7 @@ const camCur = { x: 0, y: 20, z: -40 };
 // ===================== 渲染器 / 场景 / 相机 =====================
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.7;
@@ -2574,6 +2918,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  if (typeof layoutHud === 'function') layoutHud();
 });
 
 // ===================== 特殊事件 =====================
@@ -2700,7 +3045,11 @@ function update(dt) {
   if (k['KeyQ']) rud -= 1;
   if (k['ShiftLeft'] || k['ShiftRight'] || k['KeyR']) state.throttle = Math.min(1, state.throttle + 0.75 * dt);
   if (k['ControlLeft'] || k['ControlRight'] || k['KeyF']) state.throttle = Math.max(0, state.throttle - 0.75 * dt);
-  state.brake = !!k['KeyB'];
+  // 触控摇杆：上推 = 抬头，右推 = 右坡（不受键盘俯仰反向影响）
+  elev = clamp(elev + TOUCH.elev, -1, 1);
+  ail = clamp(ail + TOUCH.ail, -1, 1);
+  rud = clamp(rud + TOUCH.rud, -1, 1);
+  state.brake = !!k['KeyB'] || TOUCH.brake;
 
   // ---------------- 特殊事件 ----------------
   updateEvents(dt);
@@ -2901,9 +3250,9 @@ function updateCamera(dt, fwd, up) {
   let tx, ty, tz, lx, ly, lz;
   let bank = 0.45;                                  // 相机跟随坡度的比例
   if (camMode === 0) { // 追尾
-    const back = 32, rise = 10;
+    const back = 54, rise = 17;
     tx = state.pos.x - fwd.x * back; ty = state.pos.y - fwd.y * back + rise; tz = state.pos.z - fwd.z * back;
-    lx = state.pos.x + fwd.x * 20; ly = state.pos.y + fwd.y * 20; lz = state.pos.z + fwd.z * 20;
+    lx = state.pos.x + fwd.x * 70; ly = state.pos.y + fwd.y * 70; lz = state.pos.z + fwd.z * 70;
   } else if (camMode === 1) { // 远距
     const back = 80, rise = 26;
     bank = 0.25;
@@ -2959,21 +3308,25 @@ let msgTimer = 0;
 function showMsg(t, ms = 2200) { elMsg.textContent = t; elMsg.classList.add('show'); msgTimer = ms; }
 function updateHUD(fwd) {
   const deg = r => (r * 180 / Math.PI);
-  elSpd.textContent = Math.round(state.speed * 3.6) + ' km/h';
-  elAlt.textContent = Math.round(state.pos.y - GROUND_Y) + ' m';
-  const vs = Math.round(state.vspeed * 60);       // m/s -> m/min
-  elVs.textContent = (vs >= 0 ? '+' : '') + vs + ' m/min';
+  const kmh = Math.round(state.speed * 3.6);
+  const altM = Math.round(state.pos.y - GROUND_Y);
+  const vsMin = Math.round(state.vspeed * 60);
+  elSpd.textContent = kmh;
+  elAlt.textContent = altM;
+  elVs.textContent = (vsMin >= 0 ? '+' : '') + vsMin;
   elThr.textContent = Math.round(state.throttle * 100) + '%';
   let hdg = (Math.atan2(fwd.x, fwd.z) * 180 / Math.PI + 360) % 360;
-  elHdg.textContent = String(Math.round(hdg)).padStart(3, '0');
-  const bankDir = state.roll > 0.02 ? 'R' : (state.roll < -0.02 ? 'L' : ' ');
-  elAtt.textContent = (state.pitch >= 0 ? '+' : '') + deg(state.pitch).toFixed(0) + '° / ' + bankDir + Math.abs(deg(state.roll)).toFixed(0) + '°';
+  elHdg.textContent = String(Math.round(hdg) % 360).padStart(3, '0');
+  const bankDir = state.roll > 0.02 ? 'R' : (state.roll < -0.02 ? 'L' : '');
+  elAtt.textContent = (state.pitch >= 0 ? '+' : '') + deg(state.pitch).toFixed(0) + '°'
+    + (bankDir ? ' / ' + bankDir + Math.abs(deg(state.roll)).toFixed(0) + '°' : '');
   elAoa.textContent = deg(state.aoa).toFixed(1) + '°';
-  elAoa.style.color = state.stall ? '#ff7b7b' : (state.aoa > currentAERO.A_STALL * 0.82 ? '#ffd479' : '#e8f3ff');
+  elAoa.style.color = state.stall ? '#ff7b7b' : (state.aoa > currentAERO.A_STALL * 0.82 ? '#ffd479' : '');
   elGld.textContent = state.gLoad.toFixed(2);
   elMode.textContent = camModes[camMode];
   elAc.textContent = AIRCRAFT[state.aircraft].name;
-  elBrk.textContent = state.brake ? '刹' : '关';
+  elBrk.textContent = state.brake ? '开' : '关';
+  elBrk.style.color = state.brake ? '#ffd479' : '';
   elEvt.textContent = state.evt ? state.evt.name : '—';
 
   // 风 WIND
@@ -2981,13 +3334,13 @@ function updateHUD(fwd) {
   // ILS 盲降引导
   const ils = state._ils;
   if (ils && ils.dist < 30000) {
-    if (ils.onLoc && ils.onGs) { elIls.textContent = '✓ 截获'; elIls.style.color = '#7dff9b'; }
+    if (ils.onLoc && ils.onGs) { elIls.textContent = '截获'; elIls.style.color = '#7dff9b'; }
     else {
       const loc = Math.round(ils.loc), gs = Math.round(ils.gs);
       elIls.textContent = (loc >= 0 ? '+' : '') + loc + ' / ' + (gs >= 0 ? '+' : '') + gs;
-      elIls.style.color = '#e8f3ff';
+      elIls.style.color = '';
     }
-  } else { elIls.textContent = '—'; elIls.style.color = '#e8f3ff'; }
+  } else { elIls.textContent = '—'; elIls.style.color = ''; }
   // 着陆评分 GRADE
   elGrade.textContent = state.lastGrade || '—';
   // ATC 无线电字幕
@@ -2995,28 +3348,38 @@ function updateHUD(fwd) {
   elAtc.classList.toggle('show', !!state.atc);
 
   elNeedle.style.transform = `rotate(${hdg}deg)`;
-  elCompassHdg.textContent = String(Math.round(hdg)).padStart(3, '0');
+  elCompassHdg.textContent = String(Math.round(hdg) % 360).padStart(3, '0');
+
+  // 仪表绘制
+  drawHdgTape(hdg);
+  if (!IS_MOBILE()) {
+    drawVTape(cvSpdEl, kmh, 50, 320, 1300);
+    drawVTape(cvAltEl, altM, 500, 3200, 14000);
+  }
+  syncThrUI(state.throttle);
 
   // 航班任务（仅在完成状态变化时重绘，省开销）
   let sig = AIRPORTS[state.departure].name + '>' + AIRPORTS[state.destination].name + '|' +
             state.mission.map(t => t.done ? 1 : 0).join('') + '|' + (state.evt ? state.evt.type : '-');
   if (sig !== _taskSig) {
     _taskSig = sig;
-    let th = `<div class="route">🛫 ${AIRPORTS[state.departure].name} → ${AIRPORTS[state.destination].name}</div>`;
-    for (const t of state.mission) th += `<div class="item${t.done ? ' done' : ''}"><span class="mk">${t.done ? '✔' : '○'}</span><span>${t.text}</span></div>`;
+    let th = '<div class="route">🛫 ' + AIRPORTS[state.departure].name + ' → ' + AIRPORTS[state.destination].name + '</div>';
+    for (const t of state.mission) th += '<div class="item' + (t.done ? ' done' : '') + '"><span class="mk">' + (t.done ? '✔' : '○') + '</span><span>' + t.text + '</span></div>';
     elTaskList.innerHTML = th;
   }
 
   if (msgTimer > 0) { msgTimer -= 16; if (msgTimer <= 0) elMsg.classList.remove('show'); }
 
-  // 状态提示
-  if (state.onGround && state.speed < 8) showMsg('停机中 · 按住 Shift 加油门，滑跑到 90 m/s 后按 S 拉杆', 120);
-  else if (state.onGround && state.speed > TAKEOFF_SPEED * 0.94) showMsg('可以抬轮了 · 按 S 拉杆', 150);
-  else if (state.stall) showMsg('⚠ 失速！推杆(W)减小迎角 + 加油门', 220);
-  else if (!state.onGround && state.speed < STALL_SPEED * 1.08) showMsg('⚠ 速度低 · 加油门', 200);
-  else if (!state.onGround && Math.abs(state.roll) > 1.0) showMsg('⚠ 坡度过大 · 会掉高', 200);
+  // 状态提示：常驻提示走底部条，告警走中央大字
+  if (state.onGround && state.speed < 8) setHint(IS_TOUCH ? '推满油门，滑跑到 300 km/h 后上推摇杆抬轮' : '按住 Shift 加油门，滑跑到 300 km/h 后按 S 拉杆');
+  else if (state.onGround && state.speed > TAKEOFF_SPEED * 0.94) setHint(IS_TOUCH ? '可以抬轮了 · 上推摇杆' : '可以抬轮了 · 按 S 拉杆');
+  else if (state.stall) { setHint(''); showMsg('⚠ 失速！推杆减小迎角 + 加油门', 220); }
+  else if (!state.onGround && state.speed < STALL_SPEED * 1.08) { setHint(''); showMsg('⚠ 速度低 · 加油门', 200); }
+  else if (!state.onGround && Math.abs(state.roll) > 1.0) { setHint(''); showMsg('⚠ 坡度过大 · 会掉高', 200); }
+  else setHint('');
 
   drawMiniMap(fwd);
+  if (bigMapWrap.classList.contains('open')) drawMiniMap(fwd, bigMapEl);
 }
 let _taskSig = '';
 
@@ -3131,9 +3494,9 @@ document.getElementById('destConfirm').addEventListener('click', () => {
 });
 
 // 飞行中 HUD 小地图：自己(中心) / 出发 / 目的 / 其它机场 + 航向三角 + 航线
-function drawMiniMap(fwd) {
-  const c = document.getElementById('miniMap'); const ctx = c.getContext('2d');
-  const w = c.width, h = c.height;
+function drawMiniMap(fwd, cvOpt) {
+  const c = cvOpt || document.getElementById('miniMap'); const ctx = c.getContext('2d');
+  const w = c._w || c.width, h = c._h || c.height;
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = 'rgba(8,16,28,.82)'; ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = 'rgba(120,180,255,.25)'; ctx.lineWidth = 1; ctx.strokeRect(1, 1, w - 2, h - 2);
@@ -3153,7 +3516,10 @@ function drawMiniMap(fwd) {
     const isDep = i === state.departure, isDest = i === state.destination;
     ctx.beginPath(); ctx.arc(x, y, isDest ? 6 : (isDep ? 5 : 3.5), 0, Math.PI * 2);
     ctx.fillStyle = isDest ? '#ffd479' : (isDep ? '#5fffa0' : '#5fb0ff'); ctx.fill();
-    if (isDest || isDep) { ctx.fillStyle = '#dff0ff'; ctx.font = '9px ui-monospace,monospace'; ctx.fillText(AIRPORTS[i].name.replace('机场', '').replace('Buddy 国际', 'Buddy').slice(0, 5), x + 7, y + 3); }
+    if ((isDest || isDep) && w >= 110) {
+      ctx.fillStyle = '#dff0ff'; ctx.font = '9px ui-monospace,monospace';
+      ctx.fillText(AIRPORTS[i].name.replace('机场', '').replace('Buddy 国际', 'Buddy').slice(0, 5), x + 7, y + 3);
+    }
   }
   // ILS 盲降进近航道（目的机场跑道延长中心线）
   const ils = state._ils;
@@ -3174,11 +3540,265 @@ function drawMiniMap(fwd) {
   ctx.restore();
 }
 
+
+// ===================== 触控操作 & 仪表绘制 =====================
+const IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+const IS_MOBILE = () => window.innerWidth <= 900;
+
+// 触控输入（-1..1），每帧并入 update()
+const TOUCH = { elev: 0, ail: 0, rud: 0, brake: false };
+
+const cvHdgEl = document.getElementById('cvHdg');
+const cvSpdEl = document.getElementById('cvSpd');
+const cvAltEl = document.getElementById('cvAlt');
+const miniMapEl = document.getElementById('miniMap');
+const bigMapEl = document.getElementById('bigMap');
+const bigMapWrap = document.getElementById('mapFloat');
+
+let _lastHdg = 0, _lastSpd = 0, _lastAlt = 0;
+
+// 按设备像素比设置画布分辨率，绘制时用逻辑像素
+function fitCanvas(cv, w, h) {
+  if (!cv) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  cv.style.width = w + 'px';
+  cv.style.height = h + 'px';
+  cv._w = w; cv._h = h;
+  cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// 航向带：中心指针 ±35°，每 5° 一刻度、30° 一主刻度
+function drawHdgTape(hdg) {
+  _lastHdg = hdg;
+  if (!cvHdgEl._w) return;
+  const ctx = cvHdgEl.getContext('2d'), W = cvHdgEl._w, H = cvHdgEl._h;
+  ctx.clearRect(0, 0, W, H);
+  const span = 70, pxDeg = W / span;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let a = 0; a < 360; a += 5) {
+    const d = ((a - hdg + 540) % 360) - 180;
+    if (Math.abs(d) > span / 2) continue;
+    const x = W / 2 + d * pxDeg;
+    const major = a % 30 === 0;
+    ctx.strokeStyle = major ? 'rgba(215,235,255,.85)' : 'rgba(215,235,255,.28)';
+    ctx.lineWidth = major ? 1.6 : 1;
+    ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x, H - (major ? 9 : 5)); ctx.stroke();
+    if (major) {
+      ctx.fillStyle = 'rgba(225,240,255,.95)';
+      ctx.font = '700 12px ui-monospace,Menlo,monospace';
+      const lbl = a === 0 ? 'N' : a === 90 ? 'E' : a === 180 ? 'S' : a === 270 ? 'W' : String(a);
+      ctx.fillText(lbl, x, 0);
+    }
+  }
+  ctx.fillStyle = '#ffd479';
+  ctx.beginPath(); ctx.moveTo(W / 2, H); ctx.lineTo(W / 2 - 5, H - 7); ctx.lineTo(W / 2 + 5, H - 7);
+  ctx.closePath(); ctx.fill();
+}
+
+// 垂直刻度带：val 当前值，step 刻度间隔，range 显示跨度
+function drawVTape(cv, val, step, range, maxV) {
+  if (!cv._w) return;
+  const ctx = cv.getContext('2d'), W = cv._w, H = cv._h;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(120,180,255,.20)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+  const pxPer = H / range;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  const lo = Math.floor((val - range / 2) / step) * step;
+  for (let v = lo; v <= val + range / 2 + step; v += step) {
+    if (v < 0) continue;
+    if (maxV && v > maxV) continue;
+    const y = H / 2 - (v - val) * pxPer;
+    if (y < -10 || y > H + 10) continue;
+    const major = v % (step * 2) === 0;
+    ctx.strokeStyle = major ? 'rgba(205,228,255,.55)' : 'rgba(205,228,255,.22)';
+    ctx.beginPath(); ctx.moveTo(W - (major ? 15 : 8), y); ctx.lineTo(W, y); ctx.stroke();
+    if (major) {
+      ctx.fillStyle = 'rgba(205,228,255,.72)';
+      ctx.font = '600 10px ui-monospace,Menlo,monospace';
+      ctx.fillText(String(v), W - 19, y);
+    }
+  }
+}
+
+// 根据窗口尺寸重排仪表画布
+function layoutHud() {
+  const mob = IS_MOBILE();
+  const hw = mob ? Math.min(170, Math.round(window.innerWidth * 0.42)) : 330;
+  const hh = mob ? 24 : 36;
+  fitCanvas(cvHdgEl, hw, hh);
+  if (!mob) {
+    cvSpdEl.style.display = ''; cvAltEl.style.display = '';
+    fitCanvas(cvSpdEl, 76, 200);
+    fitCanvas(cvAltEl, 76, 200);
+  } else {
+    cvSpdEl.style.display = 'none';
+    cvAltEl.style.display = 'none';
+  }
+  fitCanvas(miniMapEl, mob ? 66 : 168, mob ? 66 : 168);
+  drawHdgTape(_lastHdg);
+  if (!mob) { drawVTape(cvSpdEl, _lastSpd, 50, 320, 1300); drawVTape(cvAltEl, _lastAlt, 500, 3200, 14000); }
+}
+
+// 常驻提示条
+const hintEl = document.getElementById('hint');
+let _hintTxt = null;
+function setHint(t) {
+  if (t === _hintTxt) return;
+  _hintTxt = t;
+  if (!t) { hintEl.classList.remove('show'); return; }
+  hintEl.textContent = t;
+  hintEl.classList.add('show');
+}
+
+// ---------- 虚拟摇杆 ----------
+const stickEl = document.getElementById('stick');
+const knobEl = document.getElementById('stickKnob');
+let _sid = null, _scx = 0, _scy = 0, _srad = 46;
+
+function stickMove(e) {
+  const dx = (e.clientX - _scx) / _srad;
+  const dy = (e.clientY - _scy) / _srad;
+  const m = Math.hypot(dx, dy);
+  const nx = m > 1 ? dx / m : dx;
+  const ny = m > 1 ? dy / m : dy;
+  TOUCH.ail = nx;
+  TOUCH.elev = -ny;                 // 上推 = 抬头
+  knobEl.style.transform = 'translate(' + (nx * _srad).toFixed(1) + 'px,' + (ny * _srad).toFixed(1) + 'px)';
+}
+stickEl.addEventListener('pointerdown', e => {
+  if (_sid !== null) return;
+  _sid = e.pointerId;
+  stickEl.setPointerCapture(_sid);
+  const r = stickEl.getBoundingClientRect();
+  _scx = r.left + r.width / 2;
+  _scy = r.top + r.height / 2;
+  _srad = r.width * 0.34;
+  stickMove(e);
+  e.preventDefault();
+});
+stickEl.addEventListener('pointermove', e => {
+  if (e.pointerId !== _sid) return;
+  stickMove(e);
+  e.preventDefault();
+});
+function stickEnd(e) {
+  if (e.pointerId !== _sid) return;
+  _sid = null; TOUCH.elev = 0; TOUCH.ail = 0;
+  knobEl.style.transform = 'translate(0px,0px)';
+}
+stickEl.addEventListener('pointerup', stickEnd);
+stickEl.addEventListener('pointercancel', stickEnd);
+
+// ---------- 油门滑条 ----------
+const thrEl = document.getElementById('thrSlide');
+const thrFill = document.getElementById('thrFill');
+const thrKnob = document.getElementById('thrKnob');
+let _tid = null;
+
+function syncThrUI(v) {
+  thrFill.style.height = (v * 100).toFixed(1) + '%';
+  thrKnob.style.bottom = 'calc(' + (v * 100).toFixed(1) + '% - 7px)';
+}
+function setThrFromEvent(e) {
+  const r = thrEl.getBoundingClientRect();
+  state.throttle = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
+  syncThrUI(state.throttle);
+}
+thrEl.addEventListener('pointerdown', e => {
+  _tid = e.pointerId; thrEl.setPointerCapture(_tid); setThrFromEvent(e); e.preventDefault();
+});
+thrEl.addEventListener('pointermove', e => { if (e.pointerId === _tid) { setThrFromEvent(e); e.preventDefault(); } });
+thrEl.addEventListener('pointerup', e => { if (e.pointerId === _tid) _tid = null; });
+thrEl.addEventListener('pointercancel', e => { if (e.pointerId === _tid) _tid = null; });
+
+// ---------- 按钮 ----------
+const _hold = { L: false, R: false };
+function updRud() { TOUCH.rud = (_hold.R ? 1 : 0) - (_hold.L ? 1 : 0); }
+function bindHold(id, key) {
+  const b = document.getElementById(id);
+  if (!b) return;
+  b.addEventListener('pointerdown', e => { _hold[key] = true; updRud(); b.classList.add('on'); e.preventDefault(); });
+  const off = () => { _hold[key] = false; updRud(); b.classList.remove('on'); };
+  b.addEventListener('pointerup', off);
+  b.addEventListener('pointercancel', off);
+  b.addEventListener('pointerleave', off);
+}
+bindHold('btnRL', 'L');
+bindHold('btnRR', 'R');
+
+const btnBrk = document.getElementById('btnBrk');
+btnBrk.addEventListener('click', () => {
+  TOUCH.brake = !TOUCH.brake;
+  btnBrk.classList.toggle('on', TOUCH.brake);
+});
+document.getElementById('btnCam').addEventListener('click', () => {
+  camMode = (camMode + 1) % camModes.length;
+  showMsg('视角：' + camModes[camMode], 1200);
+});
+document.getElementById('btnRst').addEventListener('click', () => {
+  resetToRunway(); state.autoLevel = false; showMsg('已复位到跑道头', 1400);
+});
+document.getElementById('btnHelp').addEventListener('click', () => openFloat('helpFloat'));
+
+// ---------- 浮层 ----------
+function closeFloats() {
+  document.querySelectorAll('.float.open').forEach(f => f.classList.remove('open'));
+}
+function openFloat(id) {
+  closeFloats();
+  const el = document.getElementById(id);
+  el.classList.add('open');
+  if (id === 'mapFloat') {
+    const w = Math.round(Math.min(window.innerWidth * 0.94, 560) - 36);
+    fitCanvas(bigMapEl, w, Math.round(w * 0.62));
+  }
+}
+document.querySelectorAll('.fClose').forEach(b => {
+  b.addEventListener('click', () => b.closest('.float').classList.remove('open'));
+});
+document.querySelectorAll('.float').forEach(f => {
+  f.addEventListener('click', e => { if (e.target === f) f.classList.remove('open'); });
+});
+document.getElementById('menuBtn').addEventListener('click', () => openFloat('menuFloat'));
+document.querySelectorAll('[data-m]').forEach(b => {
+  b.addEventListener('click', () => {
+    const a = b.getAttribute('data-m');
+    closeFloats();
+    if (a === 'tasks') {
+      const t = document.getElementById('tasks');
+      t.classList.add('open');
+    }
+    else if (a === 'map') openFloat('mapFloat');
+    else if (a === 'help') openFloat('helpFloat');
+    else if (a === 'reset') { resetToRunway(); state.autoLevel = false; showMsg('已复位到跑道头', 1400); }
+    else if (a === 'assist') {
+      state.assist = !state.assist;
+      showMsg(state.assist ? '🎯 新手辅助：开（更易飞）' : '🎯 新手辅助：关（硬核）', 1600);
+    }
+    else if (a === 'dest') openDestPicker();
+  });
+});
+// 移动端任务面板：点面板任意处收起
+document.getElementById('tasks').addEventListener('click', () => {
+  const t = document.getElementById('tasks');
+  if (t.classList.contains('open')) t.classList.remove('open');
+});
+// 小地图点击放大
+miniMapEl.addEventListener('click', () => { if (IS_MOBILE()) openFloat('mapFloat'); });
+
+// 初次排布
+layoutHud();
+syncThrUI(0);
+
 // ===================== 启动 =====================
 document.getElementById('loading').style.display = 'none';
 const overlay = document.getElementById('overlay');
 document.getElementById('startBtn').addEventListener('click', () => {
   overlay.style.opacity = '0';
+  document.body.classList.add('playing');
   setTimeout(() => overlay.style.display = 'none', 500);
   camCur.x = state.pos.x - Math.sin(state.yaw) * 32;
   camCur.y = state.pos.y + 10;
