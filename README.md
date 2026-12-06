@@ -26,9 +26,9 @@ B 站 Toy 容器中运行的静态小游戏与学习页面合集。页面本身�
 | [tangdou-cut](tangdou-cut/README.md) | [糖豆快吃 · 割绳益智](https://www.bilibili.com/toy/tangdou-cut/index.html) | 原创割绳玩法，12 关三星挑战，鼠标 / 触控都能玩 |
 | [jiugong-sudoku](jiugong-sudoku/README.md) | [数独 · 九宫](https://www.bilibili.com/toy/jiugong-sudoku/index.html) | 五种难度、候选排除、每局唯一解，鼠标 / 触控都能玩 |
 | [memorial](memorial/README.md) | [数学界赛博葬礼](https://www.bilibili.com/toy/memorial/index.html) | 互动悼念展厅，为六件手工遗物献花、留言、生成悼词 |
-| [persona-squad](persona-squad/README.md) | [人格小分队 · 16 型人格测试](https://www.bilibili.com/toy/persona-squad/index.html) | 按年龄出题的 16 型人格测试，四色小人 + 分享海报（Toy 审核中） |
+| [persona-squad](persona-squad/README.md) | [人格小分队 · 16 型人格测试](https://www.bilibili.com/toy/persona-squad/index.html) | 按年龄出题的 16 型人格测试，四色小人 + 分享海报 |
 
-21 款作品已收录；《人格小分队》提交审核中，其余均已上线。点击游戏名即可直接试玩。
+21 款作品已上线。点击游戏名即可直接试玩。
 
 ## 目录结构
 
