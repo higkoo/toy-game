@@ -403,7 +403,7 @@ h1.title .grad{
       </div>
       <div class="why">
         <b>为什么先选年龄？</b>
-        <span>同一道题，小学生需要具体场景，成年人更容易理解生活里的比喻。四套题库共用一套计分方式，结果可以互相对照。</span>
+        <span>同一道题，小一点的孩子需要具体场景，工作以后的人更容易看懂生活里的比喻。四套题库共用一套计分方式，结果可以互相对照。</span>
       </div>
       <p class="tiny">娱乐向的自我观察小工具，不是官方 MBTI，也不用于任何诊断或评价。</p>
     </div>
@@ -416,7 +416,7 @@ h1.title .grad{
       <h2>先选你的年龄段</h2>
       <div class="spacer"></div>
     </div>
-    <p class="lead">不同年龄的题目不一样：小学生用学校里的场景，成年人多一点生活和工作的比喻。</p>
+    <p class="lead">不同年龄的题目不一样：小的用学校里的场景，大的多一点工作和生活的比喻。</p>
     <div class="ages" id="ageList"></div>
     <p class="tiny" style="text-align:center">题目没有对错，选更像「平时那个你」的就好。</p>
   </section>
@@ -613,13 +613,13 @@ const IDENTITY = {
 
 /* ================= 数据：年龄段 ================= */
 const AGES = [
-  { key:'kid', label:'小学生', range:'8–12 岁', emoji:'🎒', tone:'#e09a12', soft:'#fef2d9',
+  { key:'kid', label:'小学', range:'8–12 岁', emoji:'🎒', tone:'#e09a12', soft:'#fef2d9',
     desc:'用学校里的小事出题：下课、手工课、和同学闹别扭。', q:'20 题 · 约 3 分钟' },
-  { key:'teen', label:'中学生', range:'13–18 岁', emoji:'🏫', tone:'#2f6ed6', soft:'#e7f0ff',
+  { key:'teen', label:'中学', range:'13–18 岁', emoji:'🏫', tone:'#2f6ed6', soft:'#e7f0ff',
     desc:'考试、社团、朋友和家里人，都是你熟悉的情节。', q:'25 题 · 约 4 分钟' },
-  { key:'young', label:'青年', range:'19–25 岁', emoji:'🎧', tone:'#189a68', soft:'#e3f8ee',
+  { key:'young', label:'大学 / 刚工作', range:'19–25 岁', emoji:'🎧', tone:'#189a68', soft:'#e3f8ee',
     desc:'大学、刚工作、社交和独处，句子更像日常聊天。', q:'30 题 · 约 4 分钟' },
-  { key:'adult', label:'成年', range:'26 岁以上', emoji:'☕', tone:'#5b4be0', soft:'#efecff',
+  { key:'adult', label:'工作 / 有家庭', range:'26 岁以上', emoji:'☕', tone:'#5b4be0', soft:'#efecff',
     desc:'工作、家庭、钱和选择，多用生活里的比喻。', q:'30 题 · 约 4 分钟' }
 ];
 
@@ -1215,7 +1215,7 @@ function viewResult(r){
       <p style="font-size:12.5px;font-weight:900;color:var(--ink);margin:16px 0 4px">你的稳定度：${id.name} -${r.identity}</p>
       <p style="font-size:13px;line-height:1.7;color:var(--ink2)">${id.text}</p>
       <p style="font-size:11.5px;color:var(--ink3);line-height:1.6;margin-top:6px">第 5 个字母 A/T 看的是稳定度，不改变前面四个字母。</p>
-      <p style="font-size:12px;color:var(--ink3);margin-top:8px">${ageLabel(r.age)}题目 · ${r.secs ? `用时约 ${mins} 分钟` : fmtDate(r.date)}</p>
+      <p style="font-size:12px;color:var(--ink3);margin-top:8px">${ageLabel(r.age)} · ${r.secs ? `用时约 ${mins} 分钟` : fmtDate(r.date)}</p>
     </div>
 
     ${famous.length ? `<div class="sect" style="--soft:${f.soft}">
@@ -1739,7 +1739,7 @@ function drawPosterText(ctx, W, H, r, t, f){
   ctx.fillText(t.tag, W/2, 722);
   ctx.fillStyle = f.color;
   ctx.font = '700 23px "PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(f.name + ' · ' + ageLabel(r.age) + '题库', W/2, 762);
+  ctx.fillText(f.name + ' · ' + ageLabel(r.age), W/2, 762);
 
   const labels = [['外向','内向'],['实感','直觉'],['思考','情感'],['判断','知觉']];
   const keys = ['EI','SN','TF','JP'];
