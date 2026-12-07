@@ -286,6 +286,8 @@ h1.title .grad{
 .match b{display:block;font-size:14px;margin-bottom:2px}
 .match span{font-size:11.5px;color:var(--ink2)}
 .result-actions{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.share-top{position:fixed;top:10px;right:12px;z-index:30;color:var(--ink);
+  box-shadow:0 10px 26px -12px rgba(36,31,61,.55);border-color:transparent}
 .row2{display:flex;gap:10px}
 .row2 .btn{height:52px;font-size:15px;border-radius:18px}
 .btn--soft{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:800;box-shadow:0 10px 24px -22px rgba(36,31,61,.7)}
@@ -321,7 +323,7 @@ h1.title .grad{
 .sheet canvas{width:100%;height:auto;border-radius:16px;display:block;background:#f3f0ff}
 .sheet .row2{margin-top:12px}
 .sheet--long{max-width:520px}
-.sheet--long img{width:100%;height:auto;display:block;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.sheet--long img{width:100%;height:auto;display:block;border-radius:16px;background:#fff;border:1px solid var(--line);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .lg__load{
   display:flex;flex-direction:column;align-items:center;gap:12px;
   padding:60px 10px;font-size:13.5px;font-weight:700;color:var(--ink2);text-align:center;line-height:1.6;
@@ -335,9 +337,12 @@ h1.title .grad{
 .lg__load i:nth-child(3){width:64%;animation-delay:.3s}
 .lg__load span{margin-top:6px}
 @keyframes lgSweep{from{background-position:0 0}to{background-position:-200% 0}}
-.lg__hint{font-size:12px;color:var(--ink3);text-align:center;margin:0 0 10px}
-.sheet--long .row2{position:sticky;bottom:0;z-index:2;background:#fff;padding:10px 0 2px;margin-top:8px}
-.sheet--long .row2::before{content:'';position:absolute;left:0;right:0;top:-26px;height:26px;background:linear-gradient(to top,#fff,rgba(255,255,255,0));pointer-events:none}
+.lg__bar{display:flex;align-items:flex-start;gap:10px;min-height:30px;margin-bottom:10px}
+.lg__hint{flex:1;font-size:12px;line-height:1.5;color:var(--ink3);margin:0}
+.lg__x{flex:0 0 auto;width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:14px;line-height:1;display:grid;place-items:center}
+.lg__ops{position:sticky;bottom:0;z-index:2;background:#fff;padding:10px 0 2px;margin-top:8px;display:flex;flex-direction:column;gap:10px}
+.lg__ops::before{content:'';position:absolute;left:0;right:0;top:-26px;height:26px;background:linear-gradient(to top,#fff,rgba(255,255,255,0));pointer-events:none}
+.lg__ops .row2 .btn{text-decoration:none}
 .toast{
   position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));translate:-50% 0;z-index:60;
   background:rgba(30,26,50,.92);color:#fff;font-size:13px;font-weight:700;
@@ -496,12 +501,18 @@ h1.title .grad{
 
 <div class="modal" id="longModal">
   <div class="sheet sheet--long">
-    <p class="lg__hint" id="longHint" hidden>长按图片可保存到相册</p>
+    <div class="lg__bar">
+      <p class="lg__hint" id="longHint" hidden></p>
+      <button class="lg__x" id="btnCloseLong" aria-label="关闭">✕</button>
+    </div>
     <div class="lg__load" id="longLoad"><i></i><i></i><i></i><span>正在生成完整报告长图…</span></div>
     <img id="longImg" alt="人格小分队完整报告" hidden>
-    <div class="row2">
-      <button class="btn btn--soft" id="btnCloseLong">关闭</button>
+    <div class="lg__ops" id="longOps" hidden>
       <button class="btn btn--primary" id="btnSaveLong">保存图片</button>
+      <div class="row2">
+        <a class="btn btn--soft" id="btnOpenLong" target="_blank" rel="noopener">用浏览器打开</a>
+        <button class="btn btn--soft" id="btnCopyImg">复制图片</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1189,6 +1200,7 @@ function viewResult(r){
       <h2 style="font-size:16px">你的结果</h2>
       <div class="spacer"></div>
     </div>
+    <button class="icon-btn share-top" id="btnShareTop" aria-label="分享报告"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg></button>
     <div class="reveal" style="--soft:${f.soft};--tone:${t.family === 'SP' ? f.ink : f.color}">
       <div class="halo"></div>
       <div class="big">${mascotSVG(t.family)}</div>
@@ -1275,6 +1287,10 @@ function viewResult(r){
     });
   });
   $('#btnLong').addEventListener('click', ()=> openLong(r));
+  $('#btnShareTop').addEventListener('click', function(){
+    if (!longReady(r)) return toast('报告还在整理，稍等一下再分享');
+    openLong(r);
+  });
   $('#btnPoster').addEventListener('click', ()=> openPoster(r));
   $('#btnRetry').addEventListener('click', ()=>{ go('age'); });
   $('#btnCopy').addEventListener('click', ()=> copyResult(r));
@@ -2211,44 +2227,93 @@ async function drawLong(r){
     longDraw(ctx, b, y, r, t, f, im, qr);
     y += hs[i];
   });
-  return cv.toDataURL('image/png');
+  return cv;
+}
+
+function longName(){ return '人格小分队-' + (longCur ? longCur.type : '') + '-完整报告.png'; }
+function canShareImage(){
+  try {
+    const nav = navigator;
+    if (!nav.share || !nav.canShare) return false;
+    return nav.canShare({ files: [new File([new Blob([''], { type: 'image/png' })], 'x.png', { type: 'image/png' })] });
+  } catch(e){ return false; }
+}
+function releaseLong(){
+  if (longCur && longCur.url){ try { URL.revokeObjectURL(longCur.url); } catch(e){} }
+  longCur = null;
 }
 
 async function openLong(r){
-  const modal = $('#longModal'), img = $('#longImg'), load = $('#longLoad'), hint = $('#longHint');
+  const modal = $('#longModal'), img = $('#longImg'), load = $('#longLoad'),
+        hint = $('#longHint'), ops = $('#longOps'), open = $('#btnOpenLong'),
+        copy = $('#btnCopyImg');
   modal.classList.add('is-open');
+  modal.scrollTop = 0;
+  releaseLong();
   img.hidden = true;
   img.removeAttribute('src');
   hint.hidden = true;
+  ops.hidden = true;
+  open.removeAttribute('href');
+  copy.hidden = !(navigator.clipboard && window.ClipboardItem);
   load.hidden = false;
   load.innerHTML = '<i></i><i></i><i></i><span>正在生成完整报告长图…</span>';
+  const sheet = modal.querySelector('.sheet');
+  if (sheet) sheet.scrollTop = 0;
   if (!longReady(r)){
     load.innerHTML = '<span>报告还在整理，等四部分都出来后再点一次。</span>';
     return;
   }
   await new Promise(function(res){ setTimeout(res, 50); });
   try {
-    const url = await drawLong(r);
-    longCur = { type: r.type, url: url };
+    const cv = await drawLong(r);
+    const blob = await new Promise(function(res){ cv.toBlob(function(b){ res(b); }, 'image/png'); });
+    if (!blob) throw new Error('toBlob empty');
+    const url = URL.createObjectURL(blob);
+    longCur = { type: r.type, blob: blob, url: url };
     img.src = url;
     img.hidden = false;
     load.hidden = true;
+    hint.textContent = canShareImage()
+      ? '点「保存图片」会弹出系统面板，选「存储图像」，或直接发给微信。'
+      : '如果没存进相册，请点「用浏览器打开」，在新页面里长按图片保存。';
     hint.hidden = false;
+    open.href = url;
+    ops.hidden = false;
   } catch(e){
     load.innerHTML = '<span>长图没生成出来，关掉再点一次试试。</span>';
     if (window.console) console.warn('[long]', e);
   }
 }
 
-function saveLong(){
+async function saveLong(){
   if (!longCur) return toast('还没有生成长图');
+  const file = new File([longCur.blob], longName(), { type: 'image/png' });
+  const nav = navigator;
+  if (nav.share && nav.canShare && (function(){ try { return nav.canShare({ files: [file] }); } catch(e){ return false; } })()){
+    try {
+      await nav.share({ files: [file], title: '我的人格小分队报告' });
+      return;
+    } catch(err){
+      if (err && err.name === 'AbortError') return;
+    }
+  }
   try {
     const a = document.createElement('a');
     a.href = longCur.url;
-    a.download = '人格小分队-' + longCur.type + '-完整报告.png';
+    a.download = longName();
     document.body.appendChild(a); a.click(); a.remove();
-    toast('已保存，也可以长按图片保存');
-  } catch(e){ toast('保存失败，长按图片试试'); }
+    toast('已发起下载。相册里没有的话，请点「用浏览器打开」再保存');
+  } catch(e){ toast('没能下载，请点「用浏览器打开」再保存'); }
+}
+
+async function copyLong(){
+  if (!longCur) return toast('还没有生成长图');
+  if (!navigator.clipboard || !window.ClipboardItem) return toast('这个环境不支持复制图片');
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': longCur.blob })]);
+    toast('图片已复制，去聊天框粘贴就能发');
+  } catch(e){ toast('没能复制，请点「用浏览器打开」再保存'); }
 }
 
 /* ================= 视图片段 ================= */
@@ -2270,7 +2335,7 @@ function toast(msg){
   el.textContent = msg;
   el.classList.add('is-on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=> el.classList.remove('is-on'), 1900);
+  toastTimer = setTimeout(()=> el.classList.remove('is-on'), Math.max(1900, msg.length * 130));
 }
 function burst(el){
   const r = el.getBoundingClientRect();
@@ -2328,6 +2393,7 @@ $('#btnDownload').addEventListener('click', downloadPoster);
 $('#btnCloseLong').addEventListener('click', ()=> $('#longModal').classList.remove('is-open'));
 $('#longModal').addEventListener('click', e=>{ if (e.target === $('#longModal')) $('#longModal').classList.remove('is-open'); });
 $('#btnSaveLong').addEventListener('click', saveLong);
+$('#btnCopyImg').addEventListener('click', copyLong);
 document.addEventListener('keydown', e=>{
   if (state.view === 'quiz'){
     const k = e.key.toLowerCase();
