@@ -320,6 +320,24 @@ h1.title .grad{
 @keyframes sheetIn{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 .sheet canvas{width:100%;height:auto;border-radius:16px;display:block;background:#f3f0ff}
 .sheet .row2{margin-top:12px}
+.sheet--long{max-width:520px}
+.sheet--long img{width:100%;height:auto;display:block;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.lg__load{
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding:60px 10px;font-size:13.5px;font-weight:700;color:var(--ink2);text-align:center;line-height:1.6;
+}
+.lg__load i{
+  display:block;width:100%;height:10px;border-radius:6px;
+  background:linear-gradient(90deg,#efecff,#c9c2ff,#efecff);background-size:200% 100%;
+  animation:lgSweep 1.4s linear infinite;
+}
+.lg__load i:nth-child(2){width:82%;animation-delay:.15s}
+.lg__load i:nth-child(3){width:64%;animation-delay:.3s}
+.lg__load span{margin-top:6px}
+@keyframes lgSweep{from{background-position:0 0}to{background-position:-200% 0}}
+.lg__hint{font-size:12px;color:var(--ink3);text-align:center;margin:0 0 10px}
+.sheet--long .row2{position:sticky;bottom:0;z-index:2;background:#fff;padding:10px 0 2px;margin-top:8px}
+.sheet--long .row2::before{content:'';position:absolute;left:0;right:0;top:-26px;height:26px;background:linear-gradient(to top,#fff,rgba(255,255,255,0));pointer-events:none}
 .toast{
   position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));translate:-50% 0;z-index:60;
   background:rgba(30,26,50,.92);color:#fff;font-size:13px;font-weight:700;
@@ -472,6 +490,18 @@ h1.title .grad{
     <div class="row2">
       <button class="btn btn--soft" id="btnClosePoster">关闭</button>
       <button class="btn btn--primary" id="btnDownload">保存海报</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="longModal">
+  <div class="sheet sheet--long">
+    <p class="lg__hint" id="longHint" hidden>长按图片可保存到相册</p>
+    <div class="lg__load" id="longLoad"><i></i><i></i><i></i><span>正在生成完整报告长图…</span></div>
+    <img id="longImg" alt="人格小分队完整报告" hidden>
+    <div class="row2">
+      <button class="btn btn--soft" id="btnCloseLong">关闭</button>
+      <button class="btn btn--primary" id="btnSaveLong">保存图片</button>
     </div>
   </div>
 </div>
@@ -1225,11 +1255,12 @@ function viewResult(r){
     </div>` : ''}
 
     <div class="result-actions">
-      <button class="btn btn--primary" id="btnPoster">生成本次海报</button>
+      <button class="btn btn--primary" id="btnLong">生成完整报告长图</button>
       <div class="row2">
-        <button class="btn btn--soft" id="btnRetry">换个年龄再测</button>
-        <button class="btn btn--soft" id="btnCopy">复制结果文案</button>
+        <button class="btn btn--soft" id="btnPoster">生成摘要海报</button>
+        <button class="btn btn--soft" id="btnCopy">复制完整文案</button>
       </div>
+      <button class="btn btn--ghost" id="btnRetry">换个年龄再测</button>
     </div>
     <p class="note">结果是基于你这次选择的倾向，会随状态变化。<br>题目为原创中文情景题，未使用官方题库；不是官方 MBTI，也不构成任何诊断。</p>
   `;
@@ -1243,6 +1274,7 @@ function viewResult(r){
       rEl.style.width = (100 - l) + '%';
     });
   });
+  $('#btnLong').addEventListener('click', ()=> openLong(r));
   $('#btnPoster').addEventListener('click', ()=> openPoster(r));
   $('#btnRetry').addEventListener('click', ()=>{ go('age'); });
   $('#btnCopy').addEventListener('click', ()=> copyResult(r));
@@ -1269,9 +1301,30 @@ async function dxSections(r){
 }
 function copyResult(r){
   const t = TYPES[r.type];
-  const txt = `我的人格小分队结果：${r.type}-${r.identity} · ${t.name}\n${t.tag}\n${t.good.map(x=>'· '+x).join('\n')}\n（娱乐向测试，非官方 MBTI）`;
+  const k = longKey(r);
+  let txt = `我的人格小分队结果：${r.type}-${r.identity} · ${t.name}\n${t.tag}\n\n`;
+  const brief = dxCache.get(k);
+  if (brief) txt += '【人格说明书】\n' + brief + '\n\n';
+  else txt += t.good.map(function(x){ return '· ' + x; }).join('\n') + '\n\n';
+  [['work', '职业道路'], ['grow', '个人成长'], ['rel', '人际关系']].forEach(function(row){
+    const cfg = RP[row[0]];
+    const raw = dxCache.get(k + '|' + row[0]);
+    if (!raw) return;
+    const parsed = rpParse(raw, cfg);
+    txt += '【' + row[1] + '】\n';
+    (parsed['综述'] || []).forEach(function(p){ txt += p + '\n'; });
+    Object.keys(cfg.sub).forEach(function(key){
+      const items = parsed[key] || [];
+      if (!items.length) return;
+      txt += '\n' + cfg.sub[key] + '\n';
+      items.forEach(function(it){ txt += '· ' + (it.t ? it.t + '：' : '') + it.d + '\n'; });
+    });
+    txt += '\n';
+  });
+  txt += '—— 人格小分队 · ' + SHARE_HOME;
+  const done = function(){ toast(longReady(r) ? '完整报告已复制' : '已复制，报告还没整理完的是简要版'); };
   if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(()=> toast('文案已复制，去分享吧'), ()=> toast('复制失败，可长按选择'));
+    navigator.clipboard.writeText(txt).then(done, function(){ toast('复制失败，可长按选择'); });
   } else toast('这个浏览器不支持一键复制');
 }
 
@@ -1790,6 +1843,414 @@ function downloadPoster(){
   } catch(e){ toast('保存失败，可长按图片保存'); }
 }
 
+/* ================= 完整报告长图 ================= */
+const SHARE_HOME = 'bilibili.com/toy/persona-squad';
+const QR_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQgAAAEICAIAAAAslP2oAAAEbklEQVR42u3dQa7TQBBFUYK8ECZsg8WzDSbsxIwZfPQbVelVxeeMwbGdXDVy0+7Xfd9fgL99dQtAGCAMEAYIA4QBwgBhgDBAGCAMEAYIA4QBCAM+dp3+he/ffqy4sF+/fx6d/0d//vQ+VB2n6rpOj/O034MRA4QBwgBhgDBAGCAMGO2qOlDVc/FT3fMAH/351HxC6nrf9fdgxABhgDBAGCAMEAYIA0a7uj+g6rly6rl4lap5j9T9f9rvwYgBwgBhgDBAGCAMEAaMcD3tgk+fo1c9d++eT0ituzBigDBAGIAwQBggDBAGNLrcgv/TvZ9Gar4FIwYIA4QBwgBhgDBAGDBI+zzG094HVbWfRvd9S+0LvuX3YMQAYYAwQBggDBAGCANGKJvH2L4eoGqeoXteovt8trxHy4gBwgBhgDBAGCAMEAY8wvE8hn0Vsqa9h+pdfw9GDBAGCAOEAcIAYYAwYITjeYwt6w26Vd2H1LqO089N3efufUiMGCAMEAYIA4QBwgBhwGjt+2Oknsefns+0+ZnT43RLzSOlrteIAcIAYYAwQBggDBAGjLDmvVKpfamnnU9q3qN7PqF7vsiIAcIAYYAwQBggDBAGrNS+HmP78/vT86napyJ1vd3vuapaD9P9/RoxQBggDBAGCAOEAcKAEV73fR/9hS3zA93HT633SM0zpO5D1f0xYoAwQBggDBAGCAOEASuVrcdIPc9Ofe6p7nmGaetepu2nYZ9v8E8pEAYIA4QBwgBhwEpX6oNPnzdPW0cx7fy770P3/Mmp7nkSIwYIA4QBwgBhgDBAGDBCbB6j6v1IqfcmbXm/Vmp9RdX3VfU9GjFAGCAMEAYIA4QBwoCVjvfHqDLtPUupeYmq+1b1ud3zPKn1MEYMEAYIA4QBwgBhgDBgpbJ9vqueZ0/br3ra/g9VtqyLSK1LMWKAMEAYIAwQBggDhAEjrFmPseV9UKfnc3p/qq53yzqK1PkbMUAYIAwQBggDhAHCgBHa5zG2vK+p6rpS+1F037fUfuqp8zFigDBAGCAMEAYIA4QBIxzv8z1tPcO0fTaqrit1/Krvt3u+pXuex4gBwgBhgDBAGCAMEAaMcDyPkVr/UHU+qfcaTZNaX5GaLzJigDBAGCAMEAYIA4QBK61Zj3Eq9Vx82j4Y3abty27EAGGAMEAYIAwQBggD3spVdaBp+1R0n2fV53bPS2zZn2Tae8CMGCAMEAYIA4QBwgBhwAhX9wek9qU+PZ/TeYbT409bb5D6Hru/l6r5DSMGCAOEAcIAYYAwQBgwwvW0C07tg3F6nO37qW/ZB8OIAcIAYYAwQBggDBAGjHa5Bf+Wei9T9zxJ93xC9/4YRgwQBggDhAHCAGGAMOAR2ucxtvz/++55gNR7mVLHqTp+al9zIwYIA4QBwgBhgDBAGDBC2TzGtP9PX3Weqefo3es0ttznqvtmxABhgDBAGCAMEAYIA1Z63fftLoARA4QBwgBhgDBAGCAMEAYIA4QBwgBhgDAAYYAw4PP+AELmHjExcJwPAAAAAElFTkSuQmCC';
+const LW = 750, LPAD = 56, LCW = LW - LPAD * 2;
+let longCur = null;
+
+function fontOf(w, s){ return w + ' ' + s + 'px "PingFang SC","Microsoft YaHei",sans-serif'; }
+function longKey(r){ return [r.type, r.identity, r.age, r.secs, r.date].join('|'); }
+function longReady(r){
+  const k = longKey(r);
+  if (!dxCache.get(k)) return false;
+  return ['work','grow','rel'].every(function(s){ return !!dxCache.get(k + '|' + s); });
+}
+function loadImg(src){
+  return new Promise(function(res){
+    const im = new Image();
+    im.onload = function(){ res(im); };
+    im.onerror = function(){ res(null); };
+    im.src = src;
+  });
+}
+
+// 按字符流式排版，支持粗细混排，返回行数组
+const NO_HEAD = '。，、；：！？）」』】…·%"';
+function richLines(ctx, tokens, maxW){
+  const lines = []; let cur = [], curW = 0;
+  tokens.forEach(function(tk){
+    const size = tk.s || 25;
+    ctx.font = fontOf(tk.b ? 800 : 500, size);
+    const s = String(tk.t || '');
+    for (let i = 0; i < s.length; i++){
+      const ch = s[i];
+      if (ch === '\n'){ lines.push(cur); cur = []; curW = 0; continue; }
+      const w = ctx.measureText(ch).width;
+      if (curW + w > maxW && cur.length){
+        // 避头标点不另起一行，允许轻微溢出
+        if (NO_HEAD.indexOf(ch) >= 0){
+          const last = cur[cur.length - 1];
+          if (last && last.b === !!tk.b && last.s === size) last.t += ch;
+          else cur.push({ t: ch, b: !!tk.b, s: size });
+          curW += w;
+          continue;
+        }
+        lines.push(cur); cur = []; curW = 0;
+        if (ch === ' ') continue;
+      }
+      const last = cur[cur.length - 1];
+      if (last && last.b === !!tk.b && last.s === size) last.t += ch;
+      else cur.push({ t: ch, b: !!tk.b, s: size });
+      curW += w;
+    }
+  });
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+
+function drawRich(ctx, lines, x, y, lh, color, boldColor){
+  lines.forEach(function(line, li){
+    let cx = x;
+    const ly = y + li * lh;
+    line.forEach(function(seg){
+      ctx.font = fontOf(seg.b ? 800 : 500, seg.s);
+      ctx.fillStyle = seg.b ? boldColor : color;
+      ctx.textAlign = 'left';
+      ctx.fillText(seg.t, cx, ly);
+      cx += ctx.measureText(seg.t).width;
+    });
+  });
+}
+
+function splitPara(text){
+  const s = String(text || '').trim();
+  if (s.length <= 240) return [s];
+  const parts = s.match(/[^。！？]+[。！？]?/g) || [s];
+  const out = []; let buf = '';
+  parts.forEach(function(p){
+    if (buf.length + p.length > 210 && buf){ out.push(buf); buf = ''; }
+    buf += p;
+  });
+  if (buf) out.push(buf);
+  return out;
+}
+
+function longBlocks(r){
+  const t = TYPES[r.type], f = FAMILY[t.family], fk = longKey(r);
+  const blocks = [{ k:'top' }, { k:'type' }, { k:'axes' }];
+
+  function pushPara(text){
+    const s = String(text || '').trim();
+    if (!s) return;
+    if (/^[·•▪►-]\s*/.test(s)){
+      blocks.push({ k:'p', text: s.replace(/^[·•▪►-]\s*/, ''), bullet:true });
+      return;
+    }
+    splitPara(s).forEach(function(x){ blocks.push({ k:'p', text:x }); });
+  }
+
+  const brief = (dxCache.get(fk) || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
+  blocks.push({ k:'h', num:'1', text:'你的人格说明书' });
+  brief.forEach(pushPara);
+
+  [['work','2','你的职业道路'], ['grow','3','你的个人成长'], ['rel','4','你的人际关系']].forEach(function(row){
+    const sec = row[0], cfg = RP[sec];
+    const raw = dxCache.get(fk + '|' + sec) || '';
+    const parsed = raw ? rpParse(raw, cfg) : {};
+    blocks.push({ k:'h', num:row[1], text:row[2] });
+    (parsed['综述'] || []).forEach(pushPara);
+    Object.keys(cfg.sub).forEach(function(key){
+      const items = parsed[key] || [];
+      if (!items.length) return;
+      blocks.push({ k:'sub', text: cfg.sub[key].replace(/^\S+\s*/, ''), tone: f.color });
+      items.forEach(function(it, i){
+        blocks.push({ k:'it', n: (key === cfg.num && items.length > 6) ? String(i + 1) : '', title: it.t || '', desc: it.d || '', tone: f.color });
+      });
+    });
+  });
+
+  blocks.push({ k:'h', num:'5', text:'和你合拍的人' });
+  blocks.push({ k:'match', list: t.match, identity: r.identity });
+  const famous = FAMOUS[r.type] || [];
+  if (famous.length){
+    blocks.push({ k:'h', num:'6', text:'同类型的名人' });
+    blocks.push({ k:'fam', list: famous });
+  }
+  blocks.push({ k:'foot' });
+  return blocks;
+}
+
+function longHeight(ctx, b){
+  switch(b.k){
+    case 'top': return 92;
+    case 'type': return 460;
+    case 'axes': return 4 * 72 + 34;
+    case 'h': return 100;
+    case 'p': {
+      ctx.font = fontOf(500, 25);
+      const pw = b.bullet ? LCW - 26 : LCW;
+      return richLines(ctx, [{ t:b.text }], pw).length * 40 + (b.bullet ? 14 : 28);
+    }
+    case 'sub': return 64;
+    case 'it': {
+      const toks = [];
+      if (b.n) toks.push({ t: b.n + '  ', b: true, s: 21 });
+      if (b.title) toks.push({ t: b.title, b: true });
+      if (b.title && b.desc) toks.push({ t: '：' });
+      if (b.desc) toks.push({ t: b.desc });
+      return richLines(ctx, toks, LCW - 28).length * 38 + 14;
+    }
+    case 'match': return 296;
+    case 'fam': return Math.ceil(b.list.length / 2) * 76 + 16;
+    case 'foot': return 600;
+    default: return 0;
+  }
+}
+
+function longDraw(ctx, b, y, r, t, f, im, qr){
+  switch(b.k){
+    case 'top': {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(36,31,61,.5)';
+      ctx.font = fontOf(800, 24);
+      ctx.fillText('人格小分队 · 16 型人格', LPAD, y + 46);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(36,31,61,.26)';
+      ctx.font = fontOf(600, 21);
+      ctx.fillText('完整报告', LW - LPAD, y + 46);
+      break;
+    }
+    case 'type': {
+      if (im){ const S = 196; ctx.drawImage(im, LW / 2 - S / 2, y + 4, S, S); }
+      ctx.textAlign = 'center';
+      ctx.fillStyle = f.deep;
+      ctx.font = fontOf(900, 118);
+      const ty = y + 316;
+      ctx.fillText(r.type, LW / 2 - 14, ty);
+      const tw = ctx.measureText(r.type).width;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(36,31,61,.3)';
+      ctx.font = fontOf(900, 34);
+      ctx.fillText('-' + r.identity, LW / 2 - 14 + tw / 2 + 18, ty - 52);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#241f3d';
+      ctx.font = fontOf(900, 52);
+      ctx.fillText(t.name, LW / 2, y + 390);
+      ctx.fillStyle = 'rgba(36,31,61,.55)';
+      ctx.font = fontOf(500, 24);
+      ctx.fillText(t.tag, LW / 2, y + 432);
+      break;
+    }
+    case 'axes': {
+      const keys = ['EI', 'SN', 'TF', 'JP'];
+      const names = [['外向', '内向'], ['实感', '直觉'], ['思考', '情感'], ['判断', '知觉']];
+      let yy = y + 34;
+      keys.forEach(function(k, i){
+        const p = r.pct[k] || [50, 50];
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(36,31,61,.5)';
+        ctx.font = fontOf(600, 21);
+        ctx.fillText(names[i][0] + ' ' + p[0] + '%', LPAD, yy);
+        ctx.textAlign = 'right';
+        ctx.fillText(p[1] + '% ' + names[i][1], LW - LPAD, yy);
+        ctx.fillStyle = 'rgba(36,31,61,.07)';
+        roundRect(ctx, LPAD, yy + 14, LCW, 12, 6); ctx.fill();
+        ctx.fillStyle = f.color;
+        roundRect(ctx, LPAD, yy + 14, Math.max(8, LCW * p[0] / 100), 12, 6); ctx.fill();
+        yy += 72;
+      });
+      break;
+    }
+    case 'h': {
+      ctx.fillStyle = 'rgba(36,31,61,.07)';
+      ctx.fillRect(LPAD, y + 4, LCW, 1);
+      ctx.fillStyle = f.soft;
+      roundRect(ctx, LPAD, y + 30, 42, 42, 13); ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = f.ink;
+      ctx.font = fontOf(800, 22);
+      ctx.fillText(b.num, LPAD + 21, y + 58);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#241f3d';
+      ctx.font = fontOf(900, 32);
+      ctx.fillText(b.text, LPAD + 58, y + 60);
+      break;
+    }
+    case 'p': {
+      if (b.bullet){
+        ctx.fillStyle = f.color;
+        ctx.globalAlpha = .4;
+        ctx.beginPath(); ctx.arc(LPAD + 7, y + 23, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        const lines = richLines(ctx, [{ t: b.text }], LCW - 26);
+        drawRich(ctx, lines, LPAD + 26, y + 30, 40, 'rgba(36,31,61,.72)', 'rgba(36,31,61,.72)');
+      } else {
+        const lines = richLines(ctx, [{ t: b.text }], LCW);
+        drawRich(ctx, lines, LPAD, y + 28, 40, 'rgba(36,31,61,.78)', 'rgba(36,31,61,.78)');
+      }
+      break;
+    }
+    case 'sub': {
+      ctx.fillStyle = b.tone;
+      roundRect(ctx, LPAD, y + 22, 5, 24, 2.5); ctx.fill();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#241f3d';
+      ctx.font = fontOf(800, 26);
+      ctx.fillText(b.text, LPAD + 18, y + 44);
+      break;
+    }
+    case 'it': {
+      const toks = [];
+      if (b.n) toks.push({ t: b.n + '  ', b: true, s: 21 });
+      if (b.title) toks.push({ t: b.title, b: true });
+      if (b.title && b.desc) toks.push({ t: '：' });
+      if (b.desc) toks.push({ t: b.desc });
+      const lines = richLines(ctx, toks, LCW - 28);
+      if (!b.n){
+        ctx.fillStyle = b.tone;
+        ctx.globalAlpha = .45;
+        ctx.beginPath(); ctx.arc(LPAD + 7, y + 23, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      drawRich(ctx, lines, LPAD + 28, y + 32, 38, 'rgba(36,31,61,.75)', '#241f3d');
+      break;
+    }
+    case 'match': {
+      const gap = 16, cw = (LCW - gap) / 2;
+      b.list.forEach(function(m, i){
+        const mt = TYPES[m], mf = FAMILY[mt.family];
+        const x = LPAD + i * (cw + gap);
+        ctx.fillStyle = mf.soft;
+        roundRect(ctx, x, y + 12, cw, 116, 20); ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = mf.ink;
+        ctx.font = fontOf(900, 28);
+        ctx.fillText(m, x + 22, y + 52);
+        ctx.fillStyle = 'rgba(36,31,61,.6)';
+        ctx.font = fontOf(600, 19);
+        ctx.fillText(mt.name, x + 22, y + 94);
+      });
+      const idn = IDENTITY[b.identity];
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#241f3d';
+      ctx.font = fontOf(800, 25);
+      ctx.fillText('稳定度：' + idn.name + ' -' + b.identity, LPAD, y + 160);
+      const lines = richLines(ctx, [{ t: idn.text }], LCW);
+      drawRich(ctx, lines.slice(0, 3), LPAD, y + 198, 34, 'rgba(36,31,61,.6)', 'rgba(36,31,61,.6)');
+      break;
+    }
+    case 'fam': {
+      const gap = 16, cw = (LCW - gap) / 2;
+      b.list.forEach(function(x, i){
+        const col = i % 2, row = Math.floor(i / 2);
+        const px = LPAD + col * (cw + gap), py = y + row * 76;
+        ctx.fillStyle = '#f7f6fb';
+        roundRect(ctx, px, py, cw, 66, 16); ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#241f3d';
+        ctx.font = fontOf(800, 23);
+        ctx.fillText(x[0], px + 18, py + 33);
+        ctx.fillStyle = 'rgba(36,31,61,.5)';
+        ctx.font = fontOf(500, 18);
+        ctx.fillText(x[1], px + 18, py + 57);
+      });
+      break;
+    }
+    case 'foot': {
+      const cardY = y + 40, cardH = 470;
+      ctx.fillStyle = f.soft;
+      roundRect(ctx, LPAD, cardY, LCW, cardH, 30); ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = f.ink;
+      ctx.font = fontOf(900, 29);
+      ctx.fillText('想看看自己是哪一型？', LW / 2, cardY + 52);
+      ctx.fillStyle = f.deep;
+      ctx.font = fontOf(900, 28);
+      ctx.fillText(SHARE_HOME, LW / 2, cardY + 94);
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, LW / 2 - 148, cardY + 108, 296, 296, 24); ctx.fill();
+      if (qr) ctx.drawImage(qr, LW / 2 - 132, cardY + 124, 264, 264);
+      ctx.fillStyle = 'rgba(36,31,61,.55)';
+      ctx.font = fontOf(500, 21);
+      ctx.fillText('扫码或 B 站搜索「人格小分队」· 完全免费', LW / 2, cardY + 440);
+      ctx.fillStyle = 'rgba(36,31,61,.34)';
+      ctx.font = fontOf(500, 19);
+      ctx.fillText('娱乐向自我观察 · 不是官方 MBTI · 也不构成诊断', LW / 2, cardY + 500);
+      ctx.fillStyle = 'rgba(36,31,61,.25)';
+      ctx.font = fontOf(500, 18);
+      ctx.fillText('生成于 ' + new Date(r.date).toLocaleDateString('zh-CN'), LW / 2, cardY + 536);
+      break;
+    }
+  }
+}
+
+async function drawLong(r){
+  const t = TYPES[r.type], f = FAMILY[t.family];
+  const blocks = longBlocks(r);
+  const cv = document.createElement('canvas');
+  const ctx = cv.getContext('2d');
+
+  let total = 24;
+  const hs = blocks.map(function(b){ const h = longHeight(ctx, b); total += h; return h; });
+  total += 30;
+
+  cv.width = LW;
+  cv.height = Math.ceil(total);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, LW, cv.height);
+  const g = ctx.createLinearGradient(0, 0, LW * .65, 560);
+  g.addColorStop(0, f.soft);
+  g.addColorStop(1, '#ffffff');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, LW, 560);
+  ctx.save();
+  ctx.globalAlpha = .5;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(92, 38, 86, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(LW - 64, 478, 122, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mascotSVG(t.family)));
+  const qr = await loadImg(QR_SRC);
+
+  let y = 24;
+  blocks.forEach(function(b, i){
+    longDraw(ctx, b, y, r, t, f, im, qr);
+    y += hs[i];
+  });
+  return cv.toDataURL('image/png');
+}
+
+async function openLong(r){
+  const modal = $('#longModal'), img = $('#longImg'), load = $('#longLoad'), hint = $('#longHint');
+  modal.classList.add('is-open');
+  img.hidden = true;
+  img.removeAttribute('src');
+  hint.hidden = true;
+  load.hidden = false;
+  load.innerHTML = '<i></i><i></i><i></i><span>正在生成完整报告长图…</span>';
+  if (!longReady(r)){
+    load.innerHTML = '<span>报告还在整理，等四部分都出来后再点一次。</span>';
+    return;
+  }
+  await new Promise(function(res){ setTimeout(res, 50); });
+  try {
+    const url = await drawLong(r);
+    longCur = { type: r.type, url: url };
+    img.src = url;
+    img.hidden = false;
+    load.hidden = true;
+    hint.hidden = false;
+  } catch(e){
+    load.innerHTML = '<span>长图没生成出来，关掉再点一次试试。</span>';
+    if (window.console) console.warn('[long]', e);
+  }
+}
+
+function saveLong(){
+  if (!longCur) return toast('还没有生成长图');
+  try {
+    const a = document.createElement('a');
+    a.href = longCur.url;
+    a.download = '人格小分队-' + longCur.type + '-完整报告.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('已保存，也可以长按图片保存');
+  } catch(e){ toast('保存失败，长按图片试试'); }
+}
+
 /* ================= 视图片段 ================= */
 function go(view){
   state.view = view;
@@ -1864,6 +2325,9 @@ $('#btnClosePoster').addEventListener('click', ()=> $('#posterModal').classList.
 $('#posterModal').addEventListener('click', e=>{ if (e.target === $('#posterModal')) $('#posterModal').classList.remove('is-open'); });
 $('#typeModal').addEventListener('click', e=>{ if (e.target === $('#typeModal')) $('#typeModal').classList.remove('is-open'); });
 $('#btnDownload').addEventListener('click', downloadPoster);
+$('#btnCloseLong').addEventListener('click', ()=> $('#longModal').classList.remove('is-open'));
+$('#longModal').addEventListener('click', e=>{ if (e.target === $('#longModal')) $('#longModal').classList.remove('is-open'); });
+$('#btnSaveLong').addEventListener('click', saveLong);
 document.addEventListener('keydown', e=>{
   if (state.view === 'quiz'){
     const k = e.key.toLowerCase();
