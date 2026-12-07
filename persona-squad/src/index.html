@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#fbf6ee">
+<meta name="description" content="人格小分队：按年龄出题的 16 型人格小测试，20–30 题，四个颜色的小人，答完能生成分享海报。">
+<title>人格小分队 · 16 型人格测试</title>
+<style>
+:root{
+  --ink:#241f3d;
+  --ink2:#6a6383;
+  --ink3:#9b95ad;
+  --line:rgba(36,31,61,.08);
+  --bg:#fbf6ee;
+  --card:#ffffff;
+  --nt:#7b6cf6; --nt-soft:#efecff;
+  --nf:#2fbf85; --nf-soft:#e3f8ee;
+  --sj:#4b8bf5; --sj-soft:#e7f0ff;
+  --sp:#f6b32c; --sp-soft:#fef2d9;
+  --brand:#5b57e8;
+  --radius:28px;
+  --shadow:0 22px 48px -26px rgba(36,31,61,.45);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(900px 620px at 8% -6%, #ffe9d2 0%, transparent 62%),
+    radial-gradient(760px 560px at 100% 4%, #e6e2ff 0%, transparent 60%),
+    radial-gradient(680px 520px at 50% 108%, #d9f5e7 0%, transparent 62%),
+    var(--bg);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(rgba(36,31,61,.045) 1px, transparent 1px);
+  background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.5), transparent 55%);
+  mask-image:linear-gradient(180deg, rgba(0,0,0,.5), transparent 55%);
+}
+button{font-family:inherit;border:0;background:none;cursor:pointer;color:inherit}
+[hidden]{display:none !important}
+p{margin:0}
+.app{
+  position:relative;z-index:1;
+  width:100%;max-width:560px;margin:0 auto;
+  min-height:100vh;
+  min-height:100dvh;
+  padding:max(18px, env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;
+}
+/* ---------- views ---------- */
+.view{display:none;animation:viewIn .45s var(--ease)}
+.view.is-active{display:flex;flex-direction:column;flex:1}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ---------- home ---------- */
+.home{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:10px 0 6px}
+.mascots{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin-bottom:18px;position:relative}
+.mascot{width:86px;height:86px;position:relative;animation:bob 3.2s var(--ease) infinite}
+.mascot:nth-child(2){animation-delay:-.7s;transform:translateY(-10px)}
+.mascot:nth-child(3){animation-delay:-1.4s}
+.mascot:nth-child(4){animation-delay:-2.1s;transform:translateY(-6px)}
+.mascot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 16px rgba(36,31,61,.16))}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -9px}}
+.acc{
+  position:absolute;top:7px;right:-2px;font-size:20px;line-height:1;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.14));
+  animation:accPop 1.8s var(--ease) infinite;
+}
+@keyframes accPop{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;align-self:center;
+  font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--brand);
+  background:#fff;border:1px solid var(--line);border-radius:999px;
+  padding:7px 14px;margin-bottom:16px;box-shadow:0 8px 20px -14px rgba(36,31,61,.4);
+}
+.kicker i{width:6px;height:6px;border-radius:50%;background:var(--brand);display:block;animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+h1.title{
+  font-size:46px;line-height:1.08;font-weight:900;letter-spacing:-.02em;margin:0 0 6px;
+}
+h1.title .grad{
+  background:linear-gradient(96deg,#7b6cf6 0%,#4b8bf5 34%,#2fbf85 66%,#f6b32c 96%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.subtitle{font-size:15px;color:var(--ink2);line-height:1.7;margin:10px 0 0}
+.subtitle b{color:var(--ink);font-weight:800}
+.chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:20px 0 26px}
+.chip{
+  font-size:12.5px;font-weight:700;color:var(--ink2);background:rgba(255,255,255,.85);
+  border:1px solid var(--line);border-radius:999px;padding:8px 13px;
+  box-shadow:0 6px 16px -14px rgba(36,31,61,.5);
+}
+.chip b{color:var(--ink)}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;height:60px;border-radius:22px;font-size:17px;font-weight:800;
+  transition:transform .18s var(--ease), box-shadow .18s var(--ease), background .2s;
+}
+.btn:active{transform:scale(.97)}
+.btn--primary{
+  color:#fff;background:linear-gradient(120deg,#6a63f5,#8d63f7 46%,#4b8bf5);
+  box-shadow:0 18px 34px -16px rgba(91,87,232,.75), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.btn--ghost{
+  margin-top:10px;height:48px;font-size:14.5px;font-weight:700;color:var(--ink2);
+  background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:18px;
+}
+.tiny{font-size:11.5px;color:var(--ink3);line-height:1.6;margin-top:22px}
+.why{margin-top:22px;text-align:left;background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.why b{display:block;font-size:12.5px;font-weight:900;margin-bottom:5px}
+.why span{font-size:12px;line-height:1.7;color:var(--ink2);display:block}
+.history{margin-top:18px;text-align:left}
+.history__title{font-size:12px;font-weight:800;color:var(--ink3);letter-spacing:.08em;margin-bottom:8px}
+.hitem{
+  display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);
+  border-radius:16px;padding:10px 12px;margin-bottom:8px;
+}
+.hitem i{width:34px;height:34px;border-radius:12px;display:block;flex:0 0 auto}
+.hitem div{flex:1;min-width:0}
+.hitem b{display:block;font-size:14px}
+.hitem span{font-size:11.5px;color:var(--ink3)}
+
+/* ---------- shared header ---------- */
+.viewhead{display:flex;align-items:center;gap:12px;padding:6px 0 18px}
+.icon-btn{
+  width:42px;height:42px;border-radius:14px;background:#fff;border:1px solid var(--line);
+  display:grid;place-items:center;font-size:20px;color:var(--ink2);flex:0 0 auto;
+  box-shadow:0 8px 18px -14px rgba(36,31,61,.5);
+}
+.icon-btn:active{transform:scale(.94)}
+.viewhead h2{font-size:20px;font-weight:900;margin:0;letter-spacing:-.01em}
+.viewhead .spacer{flex:1}
+.lead{font-size:14px;color:var(--ink2);line-height:1.6;margin:-6px 0 16px}
+
+/* ---------- age ---------- */
+.ages{display:flex;flex-direction:column;gap:12px}
+.age{
+  position:relative;display:flex;align-items:flex-start;gap:14px;
+  background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px 16px;
+  text-align:left;box-shadow:var(--shadow);overflow:hidden;
+  transition:transform .18s var(--ease), box-shadow .18s var(--ease);
+  animation:viewIn .4s var(--ease) both;
+}
+.age:nth-child(2){animation-delay:.05s}
+.age:nth-child(3){animation-delay:.1s}
+.age:nth-child(4){animation-delay:.15s}
+.age:active{transform:scale(.975)}
+.age::after{
+  content:"";position:absolute;right:-32px;bottom:-46px;width:104px;height:104px;border-radius:50%;
+  background:var(--soft);opacity:.8;
+}
+.age .ico{
+  width:52px;height:52px;border-radius:16px;flex:0 0 auto;display:grid;place-items:center;
+  font-size:25px;background:var(--soft);position:relative;z-index:1;
+}
+.age .txt{position:relative;z-index:1;flex:1;min-width:0}
+.age .txt b{display:block;font-size:17px;font-weight:900;margin-bottom:2px;letter-spacing:-.01em}
+.age .txt b em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink3);margin-left:7px;letter-spacing:0}
+.age .txt .desc{font-size:12.5px;color:var(--ink2);line-height:1.55;display:block;margin:3px 0 9px}
+.age .meta{display:inline-block;font-size:11px;font-weight:800;color:var(--tone);background:var(--soft);padding:4px 9px;border-radius:8px;position:relative;z-index:1}
+
+/* ---------- quiz ---------- */
+.quiz{flex:1;display:flex;flex-direction:column}
+.qhead{display:flex;align-items:center;gap:12px;padding:2px 0 4px}
+.qhead .icon-btn{width:38px;height:38px;border-radius:13px;font-size:17px}
+.bar{flex:1;height:10px;border-radius:999px;background:rgba(36,31,61,.08);overflow:hidden}
+.bar i{
+  display:block;height:100%;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,#7b6cf6,#4b8bf5 55%,#2fbf85);
+  transition:width .5s var(--ease);
+}
+.count{font-size:12.5px;font-weight:800;color:var(--ink3);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.count b{color:var(--ink);font-size:15px}
+.qbody{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 0 6px}
+.qcard{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px 22px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  animation:cardIn .38s var(--ease);
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.qcard::before{
+  content:"";position:absolute;inset:-1px -1px auto -1px;height:5px;
+  background:linear-gradient(90deg,#7b6cf6,#4b8bf5 55%,#2fbf85);
+}
+.qtag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--ink3);background:#f6f4fb;border-radius:999px;padding:5px 10px;margin-bottom:14px}
+.qemoji{font-size:38px;line-height:1;margin-bottom:10px}
+.qscene{font-size:20px;line-height:1.55;font-weight:800;letter-spacing:-.01em;margin-bottom:22px;min-height:62px}
+.opts{display:flex;flex-direction:column;gap:11px}
+.opt{
+  display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+  background:#faf9fe;border:1.5px solid rgba(36,31,61,.07);border-radius:20px;
+  padding:15px 15px;transition:transform .16s var(--ease), border-color .2s, background .2s, box-shadow .2s;
+}
+.opt:hover{border-color:rgba(91,87,232,.35);background:#fff;box-shadow:0 12px 26px -20px rgba(36,31,61,.6)}
+.opt:active{transform:scale(.98)}
+.opt .key{
+  width:34px;height:34px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+  background:#efecff;color:#5b57e8;font-weight:900;font-size:14px;transition:background .2s,color .2s;
+}
+.opt .label{font-size:15px;line-height:1.5;font-weight:600;color:var(--ink)}
+.opt.picked{background:#efeaff;border-color:#6a63f5;box-shadow:0 0 0 4px rgba(106,99,245,.12)}
+.opt.picked .key{background:#6a63f5;color:#fff}
+.qfoot{display:flex;justify-content:center;padding-top:8px}
+.buddy{
+  display:flex;align-items:center;gap:9px;justify-content:center;
+  font-size:12.5px;color:var(--ink3);padding:6px 0 0;min-height:30px;
+}
+.buddy span:first-child{font-size:17px;animation:bob 2.4s var(--ease) infinite}
+
+/* ---------- result ---------- */
+.result{padding:4px 0 10px}
+.reveal{text-align:center;position:relative;padding:10px 0 4px}
+.reveal .halo{
+  position:absolute;left:50%;top:6px;translate:-50% 0;width:210px;height:210px;border-radius:50%;
+  background:radial-gradient(circle, var(--soft) 0%, transparent 68%);filter:blur(2px);
+}
+.reveal .big{width:150px;height:150px;margin:0 auto 6px;position:relative;animation:pop .6s var(--ease) both}
+.reveal .big svg{width:100%;height:100%;filter:drop-shadow(0 20px 24px rgba(36,31,61,.18))}
+@keyframes pop{from{opacity:0;transform:scale(.7) rotate(-6deg)}to{opacity:1;transform:none}}
+.code{
+  font-size:54px;font-weight:900;letter-spacing:.02em;line-height:1;margin:2px 0 8px;
+  color:var(--tone);text-align:center;
+}
+.code small{font-size:20px;font-weight:900;color:var(--ink3);letter-spacing:0;position:relative;top:-26px;margin-left:3px}
+.tname{font-size:24px;font-weight:900;letter-spacing:-.01em;margin-bottom:6px}
+.ttag{font-size:13.5px;color:var(--ink2);line-height:1.6}
+.sect{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px 18px;box-shadow:0 16px 36px -30px rgba(36,31,61,.6)}
+.sect h3{font-size:13.5px;font-weight:900;letter-spacing:.04em;margin:0 0 12px;display:flex;align-items:center;gap:7px}
+.sect h3 em{font-style:normal;font-size:15px}
+.axes{display:flex;flex-direction:column;gap:14px}
+.axis .top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:800;color:var(--ink2);margin-bottom:6px}
+.axis .top span:nth-child(2){font-size:10px;font-weight:600;color:var(--ink3);letter-spacing:.02em}
+.axis .top b{color:var(--ink);font-variant-numeric:tabular-nums}
+.axis .track{height:9px;border-radius:999px;background:#f1eff8;overflow:hidden;display:flex}
+.axis .track i{display:block;height:100%;width:0;transition:width .9s var(--ease)}
+.axis .track i.l{background:var(--tone);border-radius:999px 0 0 999px}
+.axis .track i.r{background:#dcd8ee;border-radius:0 999px 999px 0}
+.axis .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3);margin-top:5px}
+.axis .ends .win{color:var(--ink);font-weight:800}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{font-size:12px;font-weight:700;color:var(--ink2);background:#f7f5fc;border-radius:999px;padding:6px 11px}
+.ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.ul li{position:relative;padding-left:20px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.ul li::before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--tone);opacity:.85}
+.ul.warn li::before{background:#f0a12e}
+.matches{display:flex;gap:8px;flex-wrap:wrap}
+.match{
+  flex:1;min-width:120px;background:var(--soft);border-radius:16px;padding:11px 12px;
+}
+.match b{display:block;font-size:14px;margin-bottom:2px}
+.match span{font-size:11.5px;color:var(--ink2)}
+.result-actions{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.row2{display:flex;gap:10px}
+.row2 .btn{height:52px;font-size:15px;border-radius:18px}
+.btn--soft{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:800;box-shadow:0 10px 24px -22px rgba(36,31,61,.7)}
+.note{font-size:11px;color:var(--ink3);line-height:1.7;text-align:center;margin-top:14px}
+
+/* ---------- 人格说明书 ---------- */
+.dx__load{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink3);line-height:1.7}
+.dx__load i{width:6px;height:6px;border-radius:50%;background:var(--tone);opacity:.3;animation:dxdot 1s infinite}
+.dx__load i:nth-child(2){animation-delay:.15s}
+.dx__load i:nth-child(3){animation-delay:.3s}
+@keyframes dxdot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.dx__out{font-size:13.5px;line-height:1.85;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
+.dx__out.is-live::after{content:"";display:inline-block;width:6px;height:13px;background:var(--tone);margin-left:3px;vertical-align:-2px;animation:dxcur .9s steps(2) infinite}
+@keyframes dxcur{0%,49%{opacity:1}50%,100%{opacity:0}}
+.dx__foot{margin-top:12px}
+.dx__foot .btn{height:44px;font-size:13.5px;border-radius:14px}
+.dx__err{font-size:12.5px;color:#c4472f;line-height:1.75}
+.dx__meta{font-size:10.5px;color:var(--ink3);line-height:1.65;margin:10px 0 0}
+
+/* ---------- modal / toast ---------- */
+.modal{
+  position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:22px;
+  background:rgba(24,20,43,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.modal.is-open{display:grid;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{
+  width:100%;max-width:420px;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:#fff;border-radius:26px;padding:16px;
+  box-shadow:0 30px 70px -30px rgba(0,0,0,.6);animation:sheetIn .35s var(--ease);
+}
+@keyframes sheetIn{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.sheet canvas{width:100%;height:auto;border-radius:16px;display:block;background:#f3f0ff}
+.sheet .row2{margin-top:12px}
+.toast{
+  position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));translate:-50% 0;z-index:60;
+  background:rgba(30,26,50,.92);color:#fff;font-size:13px;font-weight:700;
+  padding:12px 18px;border-radius:999px;box-shadow:0 18px 40px -20px rgba(0,0,0,.7);
+  opacity:0;pointer-events:none;transition:opacity .3s, translate .3s var(--ease);
+  max-width:86vw;text-align:center;
+}
+.toast.is-on{opacity:1;translate:-50% -6px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.spark{position:fixed;z-index:70;pointer-events:none;font-size:16px;line-height:1;animation:sparkFly .62s var(--ease) forwards}
+@keyframes sparkFly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.35) rotate(var(--sr))}}
+.confetti i{position:absolute;width:8px;height:8px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate3d(var(--dx),105vh,0) rotate(var(--rot));opacity:.1}}
+
+
+/* ---------- gallery ---------- */
+.groups{display:flex;flex-direction:column;gap:18px;padding-bottom:8px}
+.group__head{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12.5px;font-weight:900;color:var(--tone)}
+.group__head i{width:9px;height:9px;border-radius:50%;background:var(--tone);display:block}
+.group__head span{color:var(--ink3);font-weight:700;font-size:11px}
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gcard{
+  position:relative;text-align:left;background:#fff;border:1px solid var(--line);border-radius:20px;
+  padding:12px 12px 14px;box-shadow:0 14px 30px -26px rgba(36,31,61,.7);
+  transition:transform .16s var(--ease), box-shadow .2s;
+}
+.gcard:active{transform:scale(.97)}
+.gcard .gm{width:64px;height:64px;margin:0 auto 6px;position:relative}
+.gcard .gm svg{width:100%;height:100%}
+.gcard .gm .gacc{position:absolute;top:-4px;right:-6px;font-size:17px}
+.gcard b{display:block;text-align:center;font-size:15px;font-weight:900;letter-spacing:.02em;color:var(--tone)}
+.gcard span{display:block;text-align:center;font-size:12.5px;font-weight:800;margin-top:1px}
+.gcard em{display:block;text-align:center;font-size:10.5px;line-height:1.45;color:var(--ink3);font-style:normal;margin-top:5px;min-height:28px}
+.gcard--soft{background:linear-gradient(180deg,#fff, var(--soft))}
+.linkbtn{display:block;margin:14px auto 0;font-size:13px;font-weight:800;color:var(--ink2);padding:6px 10px}
+.linkbtn:active{opacity:.6}
+.sheet__close{width:100%;margin-top:12px;height:48px;border-radius:16px;background:#f7f5fc;font-weight:800;font-size:14px;color:var(--ink2)}
+.typedetail{text-align:center}
+.typedetail .dm{width:104px;height:104px;margin:2px auto 6px;position:relative}
+.typedetail .dm svg{width:100%;height:100%}
+.typedetail .dm .gacc{position:absolute;top:-6px;right:-10px;font-size:26px}
+.typedetail h3{font-size:13px;font-weight:900;letter-spacing:.04em;margin:0 0 8px;text-align:left}
+.typedetail .dcode{font-size:34px;font-weight:900;color:var(--tone);line-height:1}
+.typedetail .dname{font-size:20px;font-weight:900;margin:4px 0 4px}
+.typedetail .dtag{font-size:12.5px;color:var(--ink2);line-height:1.6}
+.typedetail .ddesc{font-size:12px;color:var(--ink2);line-height:1.7;text-align:left;margin-top:10px;padding:0 2px}
+.typedetail .dsect{text-align:left;margin-top:14px;background:#faf9fe;border-radius:16px;padding:12px 14px}
+
+
+@media (min-width:620px){
+  .app{padding-left:26px;padding-right:26px}
+  h1.title{font-size:54px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== 首页 ===== -->
+  <section class="view is-active" id="v-home">
+    <div class="home">
+      <div class="mascots" id="homeMascots"></div>
+      <div class="kicker"><i></i>16 型人格 · 分年龄出题</div>
+      <h1 class="title">人格<span class="grad">小分队</span></h1>
+      <p class="subtitle">四个颜色的小人，<b>16 种人格</b><br>题目按你的年龄来，读着不费劲</p>
+      <div class="chips">
+        <span class="chip"><b>4</b> 档年龄</span>
+        <span class="chip"><b>20–30</b> 题</span>
+        <span class="chip"><b>3–5</b> 分钟</span>
+        <span class="chip">答完能<b>存海报</b></span>
+      </div>
+      <button class="btn btn--primary" id="btnStart">开始测试 <span>→</span></button>
+      <button class="btn btn--ghost" id="btnResume" hidden>继续上次没答完的</button>
+      <button class="linkbtn" id="btnGallery">先看看 16 个小人 →</button>
+      <div class="history" id="historyBox" hidden>
+        <div class="history__title">最近的结果</div>
+        <div id="historyList"></div>
+      </div>
+      <div class="why">
+        <b>为什么先选年龄？</b>
+        <span>同一道题，小学生需要具体场景，成年人更容易理解生活里的比喻。四套题库共用一套计分方式，结果可以互相对照。</span>
+      </div>
+      <p class="tiny">娱乐向的自我观察小工具，不是官方 MBTI，也不用于任何诊断或评价。</p>
+    </div>
+  </section>
+
+  <!-- ===== 选年龄 ===== -->
+  <section class="view" id="v-age">
+    <div class="viewhead">
+      <button class="icon-btn" data-go="home">←</button>
+      <h2>先选你的年龄段</h2>
+      <div class="spacer"></div>
+    </div>
+    <p class="lead">不同年龄的题目不一样：小学生用学校里的场景，成年人多一点生活和工作的比喻。</p>
+    <div class="ages" id="ageList"></div>
+    <p class="tiny" style="text-align:center">题目没有对错，选更像「平时那个你」的就好。</p>
+  </section>
+
+  <!-- ===== 答题 ===== -->
+  <section class="view" id="v-quiz">
+    <div class="quiz">
+      <div class="qhead">
+        <button class="icon-btn" id="btnQuit">×</button>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="count"><b id="qNow">1</b>/<span id="qAll">20</span></div>
+      </div>
+      <div class="qbody">
+        <div class="qcard" id="qCard">
+          <div class="qtag" id="qTag">关于「能量从哪来」</div>
+          <div class="qemoji" id="qEmoji">🔔</div>
+          <p class="qscene" id="qScene"></p>
+          <div class="opts" id="qOpts"></div>
+        </div>
+      </div>
+      <div class="qfoot">
+        <div class="buddy"><span id="buddyFace">🐣</span><span id="buddyText">按第一感觉选就好，没有对错</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 图鉴 ===== -->
+  <section class="view" id="v-gallery">
+    <div class="viewhead">
+      <button class="icon-btn" data-go="home">←</button>
+      <h2>16 个小人图鉴</h2>
+      <div class="spacer"></div>
+    </div>
+    <p class="lead">四个颜色，四种活法。点一个小人，看看他的脾气和长处。</p>
+    <div class="groups" id="galleryList"></div>
+    <p class="tiny" style="text-align:center">图鉴是性格倾向的通俗描述，不是给任何人贴标签。</p>
+  </section>
+
+  <!-- ===== 类型详情弹层 ===== -->
+  <div class="modal" id="typeModal">
+    <div class="sheet" id="typeSheet"></div>
+  </div>
+
+  <!-- ===== 结果 ===== -->
+  <section class="view" id="v-result">
+    <div class="result" id="resultBody"></div>
+  </section>
+</div>
+
+<div class="modal" id="posterModal">
+  <div class="sheet">
+    <canvas id="posterCanvas" width="750" height="1280"></canvas>
+    <div class="row2">
+      <button class="btn btn--soft" id="btnClosePoster">关闭</button>
+      <button class="btn btn--primary" id="btnDownload">保存海报</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+/* ================= 数据：四色阵营 ================= */
+const FAMILY = {
+  NT:{ key:'NT', name:'紫队 · 分析家', color:'#7b6cf6', deep:'#5b4be0', soft:'#efecff', ink:'#3b2fa8', emoji:'🔮' },
+  NF:{ key:'NF', name:'绿队 · 外交家', color:'#2fbf85', deep:'#189a68', soft:'#e3f8ee', ink:'#0f6b49', emoji:'🌿' },
+  SJ:{ key:'SJ', name:'蓝队 · 守护者', color:'#4b8bf5', deep:'#2f6ed6', soft:'#e7f0ff', ink:'#1c4c9e', emoji:'🛡️' },
+  SP:{ key:'SP', name:'黄队 · 探险家', color:'#f6b32c', deep:'#d9920a', soft:'#fef2d9', ink:'#8a5a05', emoji:'🎈' }
+};
+const TYPE_KEYS = ['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
+
+/* ================= 数据：16 型人格 ================= */
+const TYPES = {
+  INTJ:{ name:'建筑师', family:'NT', acc:'👑', tag:'先在脑子里画好蓝图，再动手。',
+    desc:'你习惯把事情推演到很远的以后，做事有自己的体系，也不太爱解释。别人看你在发呆，其实你已经把三条路都走了一遍。',
+    good:['长线规划很强，能看到别人看不到的几步','独立思考，不轻易被带节奏','定了目标就能一直推下去'],
+    watch:['太相信自己的判断，容易听不进意见','看起来有点冷淡，其实只是懒得寒暄'],
+    match:['ENFP','ENTP'] },
+  INTP:{ name:'逻辑学家', family:'NT', acc:'💡', tag:'先把原理拆开看看。',
+    desc:'你好奇心重，喜欢把复杂的东西拆成零件，再按自己的理解拼回去。对你来说，「为什么」比「是什么」有意思得多。',
+    good:['分析力强，能抓住问题的骨架','看事情比较客观，不太被情绪带跑','脑洞深，常有别人想不到的角度'],
+    watch:['想得多、动得少，容易拖到最后一刻','规则太多会烦，但太自由又容易散'],
+    match:['ENTJ','ENFJ'] },
+  ENTJ:{ name:'指挥官', family:'NT', acc:'🚩', tag:'把想法变成进度条。',
+    desc:'你目标感强，敢拍板也敢担责。看到低效和含糊，会忍不住想动手把它理顺。',
+    good:['统筹能力强，能把人和事排明白','决断快，关键时刻不拖','抗压，越难越来劲'],
+    watch:['太强势，容易压到别人','有时会忽略情绪，只看结果'],
+    match:['INTP','INFP'] },
+  ENTP:{ name:'辩论家', family:'NT', acc:'⚡', tag:'先抬个杠，再一起想办法。',
+    desc:'你点子多、反应快，喜欢在观点碰撞里找新可能。最怕的不是吵架，是一成不变。',
+    good:['创意多，能快速找到新解法','应变强，临场不慌','会说服人，也带得动气氛'],
+    watch:['三分钟热度，开头猛后面散','容易为了辩而辩，忘了目的'],
+    match:['INFJ','INTJ'] },
+  INFJ:{ name:'提倡者', family:'NF', acc:'🌿', tag:'安静地坚持很在意的事。',
+    desc:'你能读到别人没说出口的情绪，也有自己不肯让步的原则。看起来温和，其实心里有一条很硬的线。',
+    good:['洞察力强，能看懂人和关系的走向','共情但不滥情，知道该拉一把还是该放手','能长期坚持一件对的事'],
+    watch:['想太多，容易内耗','不太会说自己的需要，习惯自己扛'],
+    match:['ENFP','ENTP'] },
+  INFP:{ name:'调停者', family:'NF', acc:'🦋', tag:'心里住着一整个宇宙。',
+    desc:'你重视真实的感受，对喜欢的事很投入，也希望这个世界温柔一点。别人觉得你安静，其实你心里很热闹。',
+    good:['想象力丰富，有自己的审美和世界','真诚，不做作','很会共情，能接住别人的情绪'],
+    watch:['容易逃避冲突，把话憋回去','情绪起伏大，状态好和不好差别明显'],
+    match:['ENFJ','ENTJ'] },
+  ENFJ:{ name:'主人公', family:'NF', acc:'🌟', tag:'把大家带到更好的地方。',
+    desc:'你天然会照顾场子，能看见每个人的状态，也愿意为集体扛事。你一开口，气氛就不一样。',
+    good:['感染力强，能把人聚起来','会协调，照顾到不同人的感受','责任感重，答应的事会做到'],
+    watch:['过度付出，容易把自己耗空','太在意别人好不好，忽略自己'],
+    match:['INFP','ISFP'] },
+  ENFP:{ name:'竞选者', family:'NF', acc:'✨', tag:'快乐是会传染的。',
+    desc:'你热情、好奇，话题能从宇宙聊到晚饭。你很容易把气氛点起来，也很容易被新东西点亮。',
+    good:['感染力强，走到哪都热闹','创意多，想法一个接一个','共情快，能迅速和人熟起来'],
+    watch:['容易分心，手上同时开很多坑','开头很猛，收尾要靠意志力'],
+    match:['INFJ','INTJ'] },
+  ISTJ:{ name:'物流师', family:'SJ', acc:'📋', tag:'答应的事，就把它做完。',
+    desc:'你靠谱、重细节、守时守约，不喜欢临时变来变去。别人可能没注意，但事情能顺利，多半是因为你在。',
+    good:['执行力强，交给你就放心','严谨，细节不容易出错','稳定，情绪和节奏都不太飘'],
+    watch:['不太愿意变通，计划一改就难受','容易把自己绷太紧，什么都自己扛'],
+    match:['ESFP','ESTP'] },
+  ISFJ:{ name:'守卫者', family:'SJ', acc:'💗', tag:'把关心藏在细节里。',
+    desc:'你记得住别人的喜好，不声不响就把事情做好。你不一定说很多，但你在的地方，大家会踏实。',
+    good:['体贴，能照顾到很细的地方','有耐心，愿意慢慢把事情做好','责任心强，答应的事不放鸽子'],
+    watch:['不擅拒绝，容易委屈自己','常把自己放最后，累了也不说'],
+    match:['ESTP','ESFP'] },
+  ESTJ:{ name:'总经理', family:'SJ', acc:'📏', tag:'把规则讲清楚，把事推进去。',
+    desc:'你组织力强、讲效率，喜欢事情有明确的分工和节点。混乱的场面交给你，很快就能排出顺序。',
+    good:['统筹强，能同时盯住好几件事','执行快，说了就会推进','有原则，标准清楚'],
+    watch:['说话太直接，容易让人下不来台','控制欲有点强，不太放心别人做'],
+    match:['ISFP','ISTP'] },
+  ESFJ:{ name:'执政官', family:'SJ', acc:'🌸', tag:'让每个人都待得舒服。',
+    desc:'你是天生的气氛担当，重视关系，也愿意为大家张罗。谁被冷落了，你总是第一个发现。',
+    good:['亲和，第一次见面就能聊起来','会照顾人，记得住别人的小事','擅长组织，聚会活动都能安排'],
+    watch:['太在意别人的评价，容易累','怕冲突，有时把不舒服咽下去'],
+    match:['ISFP','ISTP'] },
+  ISTP:{ name:'鉴赏家', family:'SP', acc:'⚙️', tag:'别废话，先上手试试。',
+    desc:'你动手能力强、遇事冷静，喜欢自己把东西研究明白。别人还在讨论，你已经拆开看过了。',
+    good:['实操强，工具和手都很听你的','冷静，出状况时反而不慌','解决问题干脆，不绕弯子'],
+    watch:['不太爱表达，别人猜不透你','忽冷忽热，需要空间时不太解释'],
+    match:['ESFJ','ESTJ'] },
+  ISFP:{ name:'探险家', family:'SP', acc:'🖌️', tag:'用感受记录世界。',
+    desc:'你审美在线、活在当下，对喜欢的人和事很温柔。你不爱争，但你有自己很坚定的喜欢。',
+    good:['审美和感受力好，能发现细小的美','真诚，不装也不端','灵活，能顺着当下调整'],
+    watch:['回避冲突，不舒服也先忍着','计划性弱一点，容易被当下带走'],
+    match:['ENFJ','ESFJ'] },
+  ESTP:{ name:'企业家', family:'SP', acc:'😎', tag:'机会来了，先冲上去。',
+    desc:'你反应快、敢试，现场感特别好。比起开会讨论，你更愿意先做一版出来看看。',
+    good:['行动力强，说做就做','应变快，临场能接住','会来事，社交场合不吃亏'],
+    watch:['容易冲动，先做了再想','耐心不足，重复的事坐不住'],
+    match:['ISFJ','ISTJ'] },
+  ESFP:{ name:'表演者', family:'SP', acc:'🎵', tag:'把当下过成一场派对。',
+    desc:'你热情爱玩，情绪写在脸上，也很会带动身边的人。有你在，普通的一天也能变得有点意思。',
+    good:['氛围感强，能把快乐放大','表达力好，台上台下都不怯','乐观，恢复得快'],
+    watch:['三分钟热度，喜欢新鲜不喜欢收尾','不爱做计划，容易临时抓瞎'],
+    match:['ISFJ','ISTJ'] }
+};
+
+const AXES = [
+  { key:'EI', left:'E', leftName:'外向', right:'I', rightName:'内向', hint:'能量从哪来' },
+  { key:'SN', left:'S', leftName:'实感', right:'N', rightName:'直觉', hint:'怎么接收信息' },
+  { key:'TF', left:'T', leftName:'思考', right:'F', rightName:'情感', hint:'怎么做决定' },
+  { key:'JP', left:'J', leftName:'判断', right:'P', rightName:'知觉', hint:'怎么安排生活' },
+  { key:'AT', left:'A', leftName:'坚定', right:'T', rightName:'谨慎', hint:'内心稳不稳' }
+];
+
+const IDENTITY = {
+  A:{ key:'A', name:'坚定型', text:'你对自己的判断比较有底，做完决定不太回头，情绪恢复也快。' },
+  T:{ key:'T', name:'谨慎型', text:'你对细节和别人的评价更敏感，会反复确认，也因此常把事情打磨得更好。' }
+};
+
+/* ================= 数据：年龄段 ================= */
+const AGES = [
+  { key:'kid', label:'小学生', range:'8–12 岁', emoji:'🎒', tone:'#e09a12', soft:'#fef2d9',
+    desc:'用学校里的小事出题：下课、手工课、和同学闹别扭。', q:'20 题 · 约 3 分钟' },
+  { key:'teen', label:'中学生', range:'13–18 岁', emoji:'🏫', tone:'#2f6ed6', soft:'#e7f0ff',
+    desc:'考试、社团、朋友和家里人，都是你熟悉的情节。', q:'25 题 · 约 4 分钟' },
+  { key:'young', label:'青年', range:'19–25 岁', emoji:'🎧', tone:'#189a68', soft:'#e3f8ee',
+    desc:'大学、刚工作、社交和独处，句子更像日常聊天。', q:'30 题 · 约 4 分钟' },
+  { key:'adult', label:'成年', range:'26 岁以上', emoji:'☕', tone:'#5b4be0', soft:'#efecff',
+    desc:'工作、家庭、钱和选择，多用生活里的比喻。', q:'30 题 · 约 4 分钟' }
+];
+
+/* ================= 数据：题库 ================= */
+const BANK = {
+  kid:{ qs:[
+    { d:'EI', e:'🔔', s:'下课铃一响，你更想——',
+      a:['冲到操场找人玩','E'], b:['留在座位上做自己的事','I'] },
+    { d:'EI', e:'🙋', s:'班里来了新同学，你会——',
+      a:['先看看他喜欢什么','I'], b:['主动过去打个招呼','E'] },
+    { d:'EI', e:'🏖️', s:'周末最开心的是——',
+      a:['约小伙伴一起玩','E'], b:['在家安静玩自己的','I'] },
+    { d:'EI', e:'📢', s:'上课被老师点名回答，你——',
+      a:['先在脑子里过一遍再说','I'], b:['想到什么就说什么','E'] },
+
+    { d:'SN', e:'🧱', s:'拼积木的时候，你更像——',
+      a:['照着图纸一步一步搭','S'], b:['自己想着搭个新东西','N'] },
+    { d:'SN', e:'📖', s:'听故事时，你更在意——',
+      a:['后来可能会发生什么','N'], b:['事情到底是怎么发生的','S'] },
+    { d:'SN', e:'☁️', s:'抬头看见一朵云，你先想到——',
+      a:['它有多白、飘得多快','S'], b:['它像什么、要去哪里','N'] },
+    { d:'SN', e:'✂️', s:'手工课作业，你更喜欢——',
+      a:['自己加点新点子','N'], b:['照着老师给的样子做','S'] },
+
+    { d:'TF', e:'🩹', s:'好朋友摔倒了，你先——',
+      a:['扶他起来，看看有没有伤','T'], b:['先安慰他别哭','F'] },
+    { d:'TF', e:'🧮', s:'小组做题，两个人答案不一样——',
+      a:['先别吵，慢慢说','F'], b:['看谁算得对','T'] },
+    { d:'TF', e:'🎨', s:'家里让你选兴趣班，你更看重——',
+      a:['哪个对我更有用','T'], b:['哪个我更喜欢','F'] },
+    { d:'TF', e:'🖍️', s:'同学不小心弄湿了你的画——',
+      a:['先看他是不是也很难过','F'], b:['提醒他下次小心点','T'] },
+
+    { d:'JP', e:'📝', s:'写作业的时候，你通常——',
+      a:['先列个小计划再写','J'], b:['想起哪科写哪科','P'] },
+    { d:'JP', e:'🎒', s:'明天要出去玩，今晚你——',
+      a:['出门前再收拾也来得及','P'], b:['把东西都收拾好','J'] },
+    { d:'JP', e:'📅', s:'老师布置了一周的作业——',
+      a:['每天写一点','J'], b:['最后两天一起写','P'] },
+    { d:'JP', e:'🎮', s:'玩游戏时，你更喜欢——',
+      a:['随便玩，玩出新花样','P'], b:['按规则一关一关过','J'] },
+
+    { d:'AT', e:'📉', s:'考试没考好，你会——',
+      a:['下次再努力就行','A'], b:['想很久，是不是自己不行','T'] },
+    { d:'AT', e:'🎤', s:'上台表演前，你——',
+      a:['总担心会出错','T'], b:['觉得自己能行','A'] },
+    { d:'AT', e:'🖼️', s:'同学说你画得不好——',
+      a:['我觉得还行呀','A'], b:['会难过一阵子','T'] },
+    { d:'AT', e:'😔', s:'做错事被批评了——',
+      a:['会反复想很久','T'], b:['改了就过去了','A'] }
+  ]},
+
+  teen:{ qs:[
+    { d:'EI', e:'🏫', s:'开学第一天走进新班，你更可能——',
+      a:['主动找旁边的同学搭话','E'], b:['先看看谁比较合得来','I'] },
+    { d:'EI', e:'📅', s:'周末两天，你更想——',
+      a:['留一天自己待着','I'], b:['排满和朋友的活动','E'] },
+    { d:'EI', e:'💬', s:'群里讨论作业，你——',
+      a:['边想边发消息','E'], b:['看完大家说什么再发言','I'] },
+    { d:'EI', e:'🗳️', s:'班干部竞选，你——',
+      a:['更想做事，不太想露脸','I'], b:['愿意上台讲两句','E'] },
+    { d:'EI', e:'🌧️', s:'心情不好的时候，你——',
+      a:['找个人说一说','E'], b:['自己慢慢消化','I'] },
+
+    { d:'SN', e:'🧪', s:'实验课上，你更想——',
+      a:['按步骤做，把数据记清楚','S'], b:['改一个条件，看看会怎样','N'] },
+    { d:'SN', e:'📚', s:'看小说时，你更记得住——',
+      a:['故事想表达什么','N'], b:['情节里的具体细节','S'] },
+    { d:'SN', e:'✏️', s:'学新知识，你习惯——',
+      a:['先记公式和例题','S'], b:['先搞懂背后的道理','N'] },
+    { d:'SN', e:'🔭', s:'想到未来，你更多是——',
+      a:['想象很多种可能','N'], b:['想具体要做什么工作','S'] },
+    { d:'SN', e:'👂', s:'别人跟你讲一件事，你更关心——',
+      a:['到底发生了什么','S'], b:['为什么会这样','N'] },
+
+    { d:'TF', e:'🤝', s:'朋友说他被误会了，你先——',
+      a:['帮他分析该怎么办','T'], b:['先说一句「我懂你」','F'] },
+    { d:'TF', e:'📋', s:'小组里有人偷懒，你——',
+      a:['先顾他的面子，委婉提','F'], b:['直接把分工说清楚','T'] },
+    { d:'TF', e:'🎭', s:'选社团时，你更看重——',
+      a:['对未来有没有用','T'], b:['自己喜不喜欢','F'] },
+    { d:'TF', e:'🏠', s:'和爸妈意见不合，你——',
+      a:['更在意别把气氛闹僵','F'], b:['更想把道理讲明白','T'] },
+    { d:'TF', e:'🏅', s:'评三好学生，你更看重——',
+      a:['成绩和表现','T'], b:['人缘和努力','F'] },
+
+    { d:'JP', e:'📔', s:'假期作业，你通常——',
+      a:['做个计划表，按天推进','J'], b:['随缘推进，最后冲刺','P'] },
+    { d:'JP', e:'🧭', s:'出门旅行，你——',
+      a:['到了再说，随便逛','P'], b:['提前查好路线和时间','J'] },
+    { d:'JP', e:'🖼️', s:'手机相册，你——',
+      a:['分类整理得清清楚楚','J'], b:['一堆照片放着','P'] },
+    { d:'JP', e:'📖', s:'复习的时候，你——',
+      a:['哪科急就先看哪科','P'], b:['按计划一科一科来','J'] },
+    { d:'JP', e:'🌀', s:'计划突然被打乱，你——',
+      a:['有点烦，得重新排','J'], b:['还挺好玩，走一步看一步','P'] },
+
+    { d:'AT', e:'📝', s:'考完试对答案，你——',
+      a:['错了就错了，翻篇','A'], b:['会一直回想那道题','T'] },
+    { d:'AT', e:'📱', s:'发了动态之后，你——',
+      a:['会反复看有没有人点赞','T'], b:['发完就不管了','A'] },
+    { d:'AT', e:'😳', s:'被老师当众点名，你——',
+      a:['说清楚就行，不太在意','A'], b:['会脸红很久','T'] },
+    { d:'AT', e:'🏃', s:'比赛前，你——',
+      a:['总担心自己发挥不好','T'], b:['相信准备得差不多了','A'] },
+    { d:'AT', e:'🔁', s:'做了个不太好的决定，你——',
+      a:['接受它，然后往前看','A'], b:['反复想「如果当初」','T'] }
+  ]},
+
+  young:{ qs:[
+    { d:'EI', e:'🎉', s:'聚会结束，你通常——',
+      a:['还想再约下一场','E'], b:['只想赶紧回家躺着','I'] },
+    { d:'EI', e:'🚪', s:'刚进新公司或新学校，你——',
+      a:['先跟一两个人熟起来','I'], b:['主动去认识更多人','E'] },
+    { d:'EI', e:'🗣️', s:'开会讨论时，你——',
+      a:['边聊边把思路理清','E'], b:['先想清楚再发言','I'] },
+    { d:'EI', e:'🍜', s:'一个人吃饭，你——',
+      a:['挺享受的','I'], b:['有点无聊，想找人一起','E'] },
+    { d:'EI', e:'🌙', s:'心里有事的时候，你——',
+      a:['找人聊聊会好受些','E'], b:['写下来或者自己待着','I'] },
+    { d:'EI', e:'🫂', s:'你更喜欢哪种社交——',
+      a:['人越多越热闹','E'], b:['少而深更舒服','I'] },
+
+    { d:'SN', e:'📊', s:'接到一个新项目，你先——',
+      a:['看需求和以往案例','S'], b:['想有没有新玩法','N'] },
+    { d:'SN', e:'🎯', s:'学新技能时，你——',
+      a:['先跳着试，再回头补基础','N'], b:['跟着教程一步步来','S'] },
+    { d:'SN', e:'☕', s:'聊天时你更常聊——',
+      a:['具体发生的事','S'], b:['想法和可能性','N'] },
+    { d:'SN', e:'🛒', s:'买东西时，你更看——',
+      a:['感觉和想象','N'], b:['参数和评价','S'] },
+    { d:'SN', e:'📷', s:'回忆过去，你记得更清楚的是——',
+      a:['具体的场景和细节','S'], b:['当时的整体感觉','N'] },
+    { d:'SN', e:'💡', s:'做方案时，你倾向——',
+      a:['参考成熟做法','S'], b:['想颠覆一下','N'] },
+
+    { d:'TF', e:'🧾', s:'同事方案有明显问题，你——',
+      a:['直接指出来','T'], b:['先肯定，再提建议','F'] },
+    { d:'TF', e:'💼', s:'朋友说要辞职，你——',
+      a:['先问他开不开心','F'], b:['帮他算算现实账','T'] },
+    { d:'TF', e:'🏢', s:'选工作，你更看重——',
+      a:['薪资和前景','T'], b:['团队氛围','F'] },
+    { d:'TF', e:'⚔️', s:'和人起冲突时，你——',
+      a:['先顾关系，别撕破脸','F'], b:['就事论事','T'] },
+    { d:'TF', e:'🔍', s:'评价一个人，你更看——',
+      a:['他做出来的结果','T'], b:['他有没有用心','F'] },
+    { d:'TF', e:'🤲', s:'别人来找你帮忙，你首先——',
+      a:['给解决方案','T'], b:['先陪着，听他说完','F'] },
+
+    { d:'JP', e:'🗒️', s:'你的一天更像——',
+      a:['有清单，按条打勾','J'], b:['随机应变，看状态','P'] },
+    { d:'JP', e:'✈️', s:'旅行前，你——',
+      a:['走到哪算哪','P'], b:['攻略做得满满当当','J'] },
+    { d:'JP', e:'⏰', s:'工作节奏上，你——',
+      a:['提前做完更安心','J'], b:['截止日前效率最高','P'] },
+    { d:'JP', e:'✅', s:'待办清单没清空，你——',
+      a:['留到明天也行','P'], b:['必须清空才踏实','J'] },
+    { d:'JP', e:'🧩', s:'做决定时，你——',
+      a:['尽快定下来','J'], b:['想多留几个选项','P'] },
+    { d:'JP', e:'🪑', s:'你的房间或桌面——',
+      a:['东西都有固定位置','J'], b:['顺手一放，能找到就行','P'] },
+
+    { d:'AT', e:'🎬', s:'汇报完，你——',
+      a:['过了就过了','A'], b:['反复回想哪里没讲好','T'] },
+    { d:'AT', e:'🫠', s:'被人否定时，你——',
+      a:['会怀疑是不是自己不行','T'], b:['正常，继续做','A'] },
+    { d:'AT', e:'🔀', s:'做完决定，你——',
+      a:['定了就不回头','A'], b:['总想还有没有更好的','T'] },
+    { d:'AT', e:'🌊', s:'压力大的时候，你——',
+      a:['容易睡不着','T'], b:['相信自己能扛过去','A'] },
+    { d:'AT', e:'📩', s:'发消息对方没回，你——',
+      a:['大概在忙吧','A'], b:['会想是不是自己说错了','T'] },
+    { d:'AT', e:'🪞', s:'照镜子时，你——',
+      a:['还挺喜欢自己的','A'], b:['总能挑出点毛病','T'] }
+  ]},
+
+  adult:{ qs:[
+    { d:'EI', e:'🧳', s:'出差遇到同行，你——',
+      a:['主动交换联系方式','E'], b:['客气两句就撤','I'] },
+    { d:'EI', e:'🪫', s:'一整天会议之后，你——',
+      a:['只想安静待会儿','I'], b:['还有精力聊两句','E'] },
+    { d:'EI', e:'📘', s:'学新东西，你更喜欢——',
+      a:['有人一起讨论','E'], b:['自己闷头研究','I'] },
+    { d:'EI', e:'🛋️', s:'周末，你更想——',
+      a:['在家充电','I'], b:['约人吃饭','E'] },
+    { d:'EI', e:'🧠', s:'遇到难题，你——',
+      a:['找人商量','E'], b:['先自己琢磨','I'] },
+    { d:'EI', e:'📲', s:'朋友圈里，你——',
+      a:['常发也常聊','E'], b:['很少发，看看就好','I'] },
+
+    { d:'SN', e:'🏠', s:'装修房子，你更关注——',
+      a:['数据和参数','S'], b:['想过的生活方式','N'] },
+    { d:'SN', e:'🧸', s:'带孩子，你更倾向——',
+      a:['试试新方法','N'], b:['按经验一步步来','S'] },
+    { d:'SN', e:'📰', s:'看新闻，你更关注——',
+      a:['到底发生了什么','S'], b:['背后意味着什么','N'] },
+    { d:'SN', e:'🛠️', s:'学新工具，你——',
+      a:['先想它能改造什么','N'], b:['按文档用起来','S'] },
+    { d:'SN', e:'🍽️', s:'点菜时，你——',
+      a:['常点熟悉的那几样','S'], b:['爱尝试没吃过的','N'] },
+    { d:'SN', e:'🗂️', s:'讲一件事，你习惯——',
+      a:['按时间顺序说细节','S'], b:['先给结论和判断','N'] },
+
+    { d:'TF', e:'📉', s:'同事出了错，你——',
+      a:['先指出问题在哪','T'], b:['先照顾情绪，再谈问题','F'] },
+    { d:'TF', e:'🏡', s:'家里有矛盾，你——',
+      a:['先让气氛缓和','F'], b:['把道理讲清楚','T'] },
+    { d:'TF', e:'🤝', s:'选合作方，你更看——',
+      a:['能力和条款','T'], b:['聊不聊得来','F'] },
+    { d:'TF', e:'🙅', s:'要拒绝别人时，你——',
+      a:['委婉绕一下','F'], b:['直接说不方便','T'] },
+    { d:'TF', e:'⚖️', s:'评价一件事，你更看——',
+      a:['是否合理','T'], b:['是否伤人','F'] },
+    { d:'TF', e:'💰', s:'做预算，你——',
+      a:['按数字来','T'], b:['留点弹性给感受','F'] },
+
+    { d:'JP', e:'🗓️', s:'你的工作节奏——',
+      a:['计划排得比较满','J'], b:['留白应对变化','P'] },
+    { d:'JP', e:'🧹', s:'做家务，你——',
+      a:['看心情，想起来就做','P'], b:['固定时间做','J'] },
+    { d:'JP', e:'🧳', s:'旅行时，你——',
+      a:['有张行程表','J'], b:['随性一点','P'] },
+    { d:'JP', e:'🛍️', s:'购物时，你——',
+      a:['逛到哪买到哪','P'], b:['提前列清单','J'] },
+    { d:'JP', e:'📈', s:'做项目，你——',
+      a:['阶段目标很清楚','J'], b:['边做边调整','P'] },
+    { d:'JP', e:'📱', s:'手机桌面——',
+      a:['分类整齐','J'], b:['一堆图标，能找到就行','P'] },
+
+    { d:'AT', e:'🧯', s:'项目失败了，你——',
+      a:['复盘完就放下','A'], b:['会自责很久','T'] },
+    { d:'AT', e:'🫥', s:'别人怎么评价你——',
+      a:['很在意','T'], b:['参考一下就好','A'] },
+    { d:'AT', e:'🧭', s:'做重大决定时，你——',
+      a:['相信自己的判断','A'], b:['反复求证才安心','T'] },
+    { d:'AT', e:'🌪️', s:'生活突然有变化，你——',
+      a:['容易焦虑不确定','T'], b:['走一步看一步','A'] },
+    { d:'AT', e:'🩺', s:'身体有点不舒服，你——',
+      a:['先观察一下','A'], b:['立刻查资料','T'] },
+    { d:'AT', e:'🕰️', s:'回看过去，你——',
+      a:['大多不后悔','A'], b:['常想「如果当初」','T'] }
+  ]}
+};
+
+/* ================= 工具 ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const LS_PROG = 'p16.progress.v2';
+const LS_HIST = 'p16.history.v1';
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const state = { age:null, idx:0, answers:[], flip:[], startedAt:0, view:'home' };
+
+/* ================= 小人 ================= */
+function mascotSVG(fam){
+  const f = FAMILY[fam];
+  const shapes = {
+    NT:`<rect x="42" y="46" width="116" height="112" rx="32" fill="${f.color}"/>`,
+    NF:`<circle cx="100" cy="104" r="60" fill="${f.color}"/>`,
+    SJ:`<rect x="38" y="44" width="124" height="116" rx="50" fill="${f.color}"/>`,
+    SP:`<path d="M100 40c36 0 60 24 60 60 0 40-26 64-60 64s-60-24-60-64c0-36 24-60 60-60z" fill="${f.color}"/>`
+  };
+  return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <ellipse cx="100" cy="172" rx="44" ry="6" fill="rgba(36,31,61,.09)"/>
+    ${shapes[fam]}
+    <ellipse cx="74" cy="68" rx="24" ry="14" fill="#fff" opacity=".12" transform="rotate(-18 74 68)"/>
+    <circle cx="76" cy="102" r="16" fill="#fff"/>
+    <circle cx="124" cy="102" r="16" fill="#fff"/>
+    <circle cx="78" cy="104" r="7.5" fill="#241f3d"/>
+    <circle cx="126" cy="104" r="7.5" fill="#241f3d"/>
+    <circle cx="80.5" cy="100.5" r="2.6" fill="#fff"/>
+    <circle cx="128.5" cy="100.5" r="2.6" fill="#fff"/>
+    <circle cx="61" cy="124" r="9" fill="#ff9db1" opacity=".4"/>
+    <circle cx="139" cy="124" r="9" fill="#ff9db1" opacity=".4"/>
+    <path d="M86 128q14 13 28 0" stroke="#241f3d" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+function mascotBox(fam, acc, cls = ''){
+  return `<div class="mascot ${cls}">${mascotSVG(fam)}${acc ? `<span class="acc">${acc}</span>` : ''}</div>`;
+}
+
+/* ================= 首页 ================= */
+function renderHome(){
+  $('#homeMascots').innerHTML =
+    mascotBox('NT','👑') + mascotBox('NF','🌿') + mascotBox('SJ','🛡️') + mascotBox('SP','🎈');
+  const hist = store.get(LS_HIST, []);
+  const box = $('#historyBox');
+  if (hist.length){
+    box.hidden = false;
+    $('#historyList').innerHTML = hist.slice(0,3).map((h,i)=>{
+      const t = TYPES[h.type], f = FAMILY[t.family];
+      return `<div class="hitem" data-i="${i}">
+        <i style="background:${f.soft};display:grid;place-items:center;font-size:15px">${t.acc}</i>
+        <div><b>${h.type}${h.identity ? '-' + h.identity : ''} · ${t.name}</b>
+        <span>${ageLabel(h.age)} · ${fmtDate(h.date)}</span></div>
+      </div>`;
+    }).join('');
+    $$('#historyList .hitem').forEach(el=>{
+      el.addEventListener('click', ()=> viewResult(hist[+el.dataset.i]));
+    });
+  } else box.hidden = true;
+
+  const prog = store.get(LS_PROG, null);
+  const btn = $('#btnResume');
+  if (prog && prog.answers && prog.answers.some(a=>a) && prog.idx < BANK[prog.age].qs.length){
+    btn.hidden = false;
+    btn.textContent = `继续上次：${ageLabel(prog.age)} · 第 ${prog.idx + 1} 题`;
+  } else btn.hidden = true;
+}
+
+/* ================= 选年龄 ================= */
+function renderAges(){
+  $('#ageList').innerHTML = AGES.map(a=>`
+    <button class="age" data-age="${a.key}" style="--soft:${a.soft};--tone:${a.tone}">
+      <span class="ico">${a.emoji}</span>
+      <span class="txt">
+        <b>${a.label}<em>${a.range}</em></b>
+        <span class="desc">${a.desc}</span>
+        <span class="meta">${a.q}</span>
+      </span>
+    </button>`).join('');
+  $$('#ageList .age').forEach(el=>{
+    el.addEventListener('click', ()=> startAge(el.dataset.age));
+  });
+}
+
+/* ================= 图鉴 ================= */
+function renderGallery(){
+  $('#galleryList').innerHTML = ['NT','NF','SJ','SP'].map(k=>{
+    const f = FAMILY[k];
+    const list = TYPE_KEYS.filter(t=> TYPES[t].family === k);
+    return `<div class="group" style="--tone:${f.color};--soft:${f.soft}">
+      <div class="group__head"><i></i>${f.name}<span>${f.emoji} 4 型</span></div>
+      <div class="ggrid">${list.map(t=>{
+        const ty = TYPES[t];
+        return `<button class="gcard gcard--soft" data-type="${t}">
+          <div class="gm">${mascotSVG(k)}<span class="gacc">${ty.acc}</span></div>
+          <b>${t}</b><span>${ty.name}</span><em>${ty.tag}</em>
+        </button>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
+  $$('#galleryList .gcard').forEach(el=> el.addEventListener('click', ()=> openType(el.dataset.type)));
+}
+function openType(key){
+  const t = TYPES[key], f = FAMILY[t.family];
+  $('#typeSheet').innerHTML = `
+    <div class="typedetail" style="--tone:${f.ink}">
+      <div class="dm">${mascotSVG(t.family)}<span class="gacc">${t.acc}</span></div>
+      <div class="dcode">${key}</div>
+      <div class="dname">${t.name}</div>
+      <p class="dtag">${t.tag}</p>
+      <p class="ddesc">${t.desc}</p>
+      <div class="dsect"><h3>✨ 三个长处</h3><ul class="ul">${t.good.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div class="dsect"><h3>🪄 小心这几个坑</h3><ul class="ul warn">${t.watch.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div class="dsect"><h3>🫶 合拍的人</h3><div class="matches" style="margin-top:2px">${t.match.map(m=>{
+        const mt = TYPES[m], mf = FAMILY[mt.family];
+        return `<div class="match" style="background:${mf.soft};padding:9px 10px">
+          <b style="color:${mf.ink};font-size:13px">${m} · ${mt.name}</b></div>`;
+      }).join('')}</div></div>
+      <p class="dtag" style="margin-top:12px;color:var(--ink3);font-size:11px">${f.name} · 娱乐向的性格描述</p>
+    </div>
+    <button class="sheet__close" id="btnTypeClose">看完了</button>`;
+  $('#typeModal').classList.add('is-open');
+  $('#btnTypeClose').addEventListener('click', ()=> $('#typeModal').classList.remove('is-open'));
+}
+
+/* ================= 答题 ================= */
+const BUDDY = ['按第一感觉选就好，没有对错','选更像平时那个你，不是更想成为的那个','不纠结，第一反应通常最准','已经进入状态了，继续保持','有点长？深呼吸，还剩一小段','最后几题，马上就能看到你的小人'];
+function ageLabel(k){ const a = AGES.find(x=>x.key===k); return a ? a.label : ''; }
+
+function startAge(key){
+  state.age = key;
+  state.idx = 0;
+  state.answers = new Array(BANK[key].qs.length).fill(null);
+  state.flip = BANK[key].qs.map(()=> Math.random() < .5);
+  state.startedAt = Date.now();
+  persist();
+  renderQ();
+  go('quiz');
+}
+function resume(){
+  const p = store.get(LS_PROG, null);
+  if (!p) return;
+  state.age = p.age; state.idx = p.idx; state.answers = p.answers; state.startedAt = p.startedAt || Date.now();
+  state.flip = (p.flip && p.flip.length === p.answers.length) ? p.flip : p.answers.map(()=> false);
+  renderQ(); go('quiz');
+}
+function persist(){
+  store.set(LS_PROG, { age:state.age, idx:state.idx, answers:state.answers, flip:state.flip, startedAt:state.startedAt });
+}
+function renderQ(){
+  const qs = BANK[state.age].qs;
+  const i = state.idx;
+  const q = qs[i];
+  const A = state.flip[i] ? q.b : q.a;
+  const B = state.flip[i] ? q.a : q.b;
+  const picked = state.answers[i];
+  const axis = AXES.find(a=> a.key === q.d);
+  $('#qNow').textContent = i + 1;
+  $('#qAll').textContent = qs.length;
+  $('#progBar').style.width = ((i + 1) / qs.length * 100) + '%';
+  $('#qTag').textContent = '关于「' + (axis ? axis.hint : '你的选择') + '」';
+  $('#qEmoji').textContent = q.e || '💭';
+  $('#qScene').textContent = q.s;
+  $('#qOpts').innerHTML = [['A',A,'a'],['B',B,'b']].map(([key,item,side])=>`
+    <button class="opt ${picked === item[1] ? 'picked' : ''}" data-side="${side}">
+      <span class="key">${key}</span>
+      <span class="label">${item[0]}</span>
+    </button>`).join('') + (i > 0 ? `<button class="opt" id="btnPrev" style="background:transparent;border-style:dashed;justify-content:center;color:var(--ink3);font-size:13px;padding:10px">
+      ← 上一题</button>` : '');
+  $$('#qOpts .opt[data-side]').forEach(el=>{
+    el.addEventListener('click', ()=> choose(el.dataset.side, el));
+  });
+  const prev = $('#btnPrev');
+  if (prev) prev.addEventListener('click', ()=>{ state.idx = Math.max(0, state.idx - 1); renderQ(); });
+  $('#buddyFace').textContent = ['🐣','🐥','🐤','🌟','🍀'][i % 5];
+  $('#buddyText').textContent = BUDDY[Math.min(BUDDY.length - 1, Math.floor(i / Math.max(1, qs.length / BUDDY.length)))];
+  $('#qCard').style.animation = 'none';
+  void $('#qCard').offsetWidth;
+  $('#qCard').style.animation = '';
+}
+function choose(side, el){
+  const q = BANK[state.age].qs[state.idx];
+  const A = state.flip[state.idx] ? q.b : q.a;
+  const B = state.flip[state.idx] ? q.a : q.b;
+  const pole = side === 'a' ? A[1] : B[1];
+  if (state.answers[state.idx] === pole) return;
+  state.answers[state.idx] = pole;
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch(e){} }
+  if (el) burst(el);
+  $$('#qOpts .opt[data-side]').forEach(el=>{
+    const p = el.dataset.side === 'a' ? A[1] : B[1];
+    el.classList.toggle('picked', p === pole);
+  });
+  const qs = BANK[state.age].qs;
+  persist();
+  const total = qs.length;
+  const next = state.idx + 1;
+  if (next % 5 === 0 && next < total) toast(next === Math.round(total/2) ? '过半啦，继续 👏' : `已完成 ${next}/${total} 题`);
+  setTimeout(()=>{
+    if (next >= total){ finish(); return; }
+    state.idx = next;
+    renderQ();
+  }, 210);
+}
+
+/* ================= 计分 ================= */
+function bucket(d, pole){
+  if (d === 'AT') return pole === 'A' ? 'As' : 'Tu';
+  if (d === 'TF') return pole === 'T' ? 'Th' : 'Fe';
+  return pole;
+}
+function computeResult(){
+  const qs = BANK[state.age].qs;
+  const c = { E:0, I:0, S:0, N:0, Th:0, Fe:0, J:0, P:0, As:0, Tu:0 };
+  // 每条轴的总分凑成奇数，避免 50/50 平局只能靠默认值
+  const counts = {};
+  qs.forEach(q=> counts[q.d] = (counts[q.d] || 0) + 1);
+  const boosted = {};
+  state.answers.forEach((pole, i)=>{
+    if (!pole) return;
+    const q = qs[i];
+    let w = 1;
+    if (counts[q.d] % 2 === 0 && !boosted[q.d]) { w = 2; boosted[q.d] = true; }
+    c[bucket(q.d, pole)] += w;
+  });
+  const pctOf = (l, r)=>{
+    const sum = l + r || 1;
+    return [Math.round(l / sum * 100), 100 - Math.round(l / sum * 100)];
+  };
+  const pct = {
+    EI: pctOf(c.E, c.I),
+    SN: pctOf(c.S, c.N),
+    TF: pctOf(c.Th, c.Fe),
+    JP: pctOf(c.J, c.P),
+    AT: pctOf(c.As, c.Tu)
+  };
+  const letters = [
+    c.E >= c.I ? 'E' : 'I',
+    c.S >= c.N ? 'S' : 'N',
+    c.Th >= c.Fe ? 'T' : 'F',
+    c.J >= c.P ? 'J' : 'P'
+  ];
+  const type = letters.join('');
+  const identity = c.As >= c.Tu ? 'A' : 'T';
+  const margins = [
+    ['EI', Math.abs(pct.EI[0] - pct.EI[1])],
+    ['SN', Math.abs(pct.SN[0] - pct.SN[1])],
+    ['TF', Math.abs(pct.TF[0] - pct.TF[1])],
+    ['JP', Math.abs(pct.JP[0] - pct.JP[1])]
+  ].sort((a,b)=> a[1] - b[1]);
+  let alt = null;
+  if (margins[0][1] <= 14){
+    const axis = margins[0][0];
+    const flip = { EI:{E:'I',I:'E'}, SN:{S:'N',N:'S'}, TF:{T:'F',F:'T'}, JP:{J:'P',P:'J'} };
+    const arr = type.split('');
+    const pos = { EI:0, SN:1, TF:2, JP:3 }[axis];
+    arr[pos] = flip[axis][arr[pos]];
+    alt = arr.join('');
+  }
+  return {
+    type, identity, alt, pct,
+    age: state.age,
+    date: Date.now(),
+    secs: Math.max(1, Math.round((Date.now() - (state.startedAt || Date.now())) / 1000)),
+    raw: c
+  };
+}
+
+/* ================= 结果页 ================= */
+function viewResult(r){
+  const t = TYPES[r.type];
+  const f = FAMILY[t.family];
+  const id = IDENTITY[r.identity];
+  const alt = r.alt && TYPES[r.alt] ? r.alt : null;
+  const axisRows = AXES.map(a=>{
+    const p = r.pct[a.key] || [50,50];
+    return `<div class="axis">
+      <div class="top"><span>${a.leftName} ${a.left}</span><span>${a.hint}</span><span>${a.right} ${a.rightName}</span></div>
+      <div class="track" data-l="${p[0]}"><i class="l" style="width:0%"></i><i class="r" style="width:100%"></i></div>
+      <div class="ends"><span class="${p[0] >= p[1] ? 'win' : ''}">${p[0]}%</span><span class="${p[1] > p[0] ? 'win' : ''}">${p[1]}%</span></div>
+    </div>`;
+  }).join('');
+  const mins = Math.max(1, Math.round((r.secs || 60) / 60));
+  $('#resultBody').innerHTML = `
+    <div class="viewhead" style="padding-bottom:6px">
+      <button class="icon-btn" data-go="home">←</button>
+      <h2 style="font-size:16px">你的结果</h2>
+      <div class="spacer"></div>
+    </div>
+    <div class="reveal" style="--soft:${f.soft};--tone:${t.family === 'SP' ? f.ink : f.color}">
+      <div class="halo"></div>
+      <div class="big">${mascotSVG(t.family)}</div>
+      <div class="code" style="color:${f.ink}">${r.type}<small>-${r.identity}</small></div>
+      <div class="tname" style="color:${f.ink}">${t.name}</div>
+      <p class="ttag">${t.tag}</p>
+      <p class="ttag" style="font-size:11.5px;color:${f.color};margin-top:3px">${f.name}</p>
+      ${alt ? `<p class="ttag" style="font-size:12.5px;margin-top:4px"><span style="color:${f.color}">也很像：${alt} · ${TYPES[alt].name}</span></p>` : ''}
+    </div>
+
+    <div class="sect" style="--tone:${f.color}">
+      <h3><em>🧬</em>你的维度分布</h3>
+      <div class="axes">${axisRows}</div>
+    </div>
+
+    <div class="sect" style="--tone:${f.color}">
+      <h3><em>✨</em>你的三个长处</h3>
+      <ul class="ul">${t.good.map(x=>`<li>${x}</li>`).join('')}</ul>
+    </div>
+
+    <div class="sect" style="--tone:#f0a12e">
+      <h3><em>🪄</em>小心这几个坑</h3>
+      <ul class="ul warn">${t.watch.map(x=>`<li>${x}</li>`).join('')}</ul>
+    </div>
+
+    <div class="sect" style="--tone:${f.color}">
+      <h3><em>🫶</em>和你合拍的人</h3>
+      <div class="matches">${t.match.map(m=>{
+        const mt = TYPES[m], mf = FAMILY[mt.family];
+        return `<div class="match" style="background:${mf.soft}">
+          <b style="color:${mf.ink}">${m} · ${mt.name}</b>
+          <span>${mt.tag}</span></div>`;
+      }).join('')}</div>
+    </div>
+
+    <div class="sect" style="--tone:${f.color}">
+      <h3><em>🎚️</em>你的稳定度：${id.name} -${r.identity}</h3>
+      <p style="font-size:13.5px;line-height:1.7;color:var(--ink2)">${id.text}</p>
+      <p style="font-size:11.5px;color:var(--ink3);line-height:1.6;margin-top:6px">第 5 个字母 A/T 看的是稳定度，不改变前面四个字母。</p>
+      <p style="font-size:12px;color:var(--ink3);margin-top:8px">${ageLabel(r.age)}题目 · ${r.secs ? `用时约 ${mins} 分钟` : fmtDate(r.date)}</p>
+    </div>
+
+    <div class="sect">
+      <h3><em>💬</em>一句话认识 ${t.name}</h3>
+      <p style="font-size:13.5px;line-height:1.75;color:var(--ink2)">${t.desc}</p>
+    </div>
+
+    <div class="sect" style="--tone:${f.color}" id="dxSect">
+      <h3><em>📖</em>你的人格说明书</h3>
+      <div class="dx__load" id="dxLoad"><i></i><i></i><i></i><span id="dxLoadTxt">正在为你整理…</span></div>
+      <div class="dx__out is-live" id="dxOut" hidden></div>
+      <div class="dx__foot" id="dxFoot" hidden><button class="btn btn--soft" id="btnReread">换个说法再整理一次</button></div>
+      <p class="dx__meta">按你这次的选择整理，仅供参考，不是诊断。</p>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn--primary" id="btnPoster">生成本次海报</button>
+      <div class="row2">
+        <button class="btn btn--soft" id="btnRetry">换个年龄再测</button>
+        <button class="btn btn--soft" id="btnCopy">复制结果文案</button>
+      </div>
+    </div>
+    <p class="note">结果是基于你这次选择的倾向，会随状态变化。<br>题目为原创中文情景题，未使用官方题库；不是官方 MBTI，也不构成任何诊断。</p>
+  `;
+  go('result');
+  window.scrollTo({ top:0, behavior:'smooth' });
+  requestAnimationFrame(()=>{
+    $$('#resultBody .axis .track').forEach(tr=>{
+      const l = +tr.dataset.l;
+      const lEl = tr.querySelector('.l'), rEl = tr.querySelector('.r');
+      lEl.style.width = l + '%';
+      rEl.style.width = (100 - l) + '%';
+    });
+  });
+  $('#btnPoster').addEventListener('click', ()=> openPoster(r));
+  $('#btnRetry').addEventListener('click', ()=>{ go('age'); });
+  $('#btnCopy').addEventListener('click', ()=> copyResult(r));
+  if ($('#btnReread')) $('#btnReread').addEventListener('click', ()=> dxRead(dxCurrent || r, true));
+  confetti(f.color);
+  dxRead(r);
+}
+function copyResult(r){
+  const t = TYPES[r.type];
+  const txt = `我的人格小分队结果：${r.type}-${r.identity} · ${t.name}\n${t.tag}\n${t.good.map(x=>'· '+x).join('\n')}\n（娱乐向测试，非官方 MBTI）`;
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=> toast('文案已复制，去分享吧'), ()=> toast('复制失败，可长按选择'));
+  } else toast('这个浏览器不支持一键复制');
+}
+
+/* ================= 人格说明书 ================= */
+const DX = (function(){
+  const u = function(b){ try { return atob(b); } catch(e){ return ''; } };
+  return {
+    ep: u('aHR0cHM6Ly9hcGkuYWduZXMtYWkuY24vdjEvY2hhdC9jb21wbGV0aW9ucw=='),
+    md: u('YWduZXMtMy4wLWZsYXNo'),
+    tk: u('c2staTY3ejhra0FaT3Vob3JSZEhaV0Q3ZVNhTEJ4SEFjTDN2N0VkVGRuWHRicGpEWW5W')
+  };
+})();
+
+const DX_SYS = '你是一位很会看人的写作者，读者刚做完一份性格倾向小测试，你要把结果写成一段他能对上号、能马上用的文字。\n' +
+  '要求：\n' +
+  '1. 说人话，不解释理论，不堆术语，不用「作为 INTJ 的你」这类句式。\n' +
+  '2. 具体到场景：学习或做事、和同伴、和家人、遇到压力时分别是什么样，给例子而不是形容词清单。\n' +
+  '3. 不评判、不贴死标签，允许「有时候」。不做心理诊断，不预测命运。\n' +
+  '4. 按年龄段调整：小学生写给家长老师能上手的做法；中学生写学业、同伴、自我认同；青年写专业方向、初入职场、独立生活；成年人写协作、家庭角色、精力分配。\n' +
+  '5. 纯文本，分 5 段，段间空一行，不要标题、不要星号、不要编号。每段 2–3 句，全文 450–550 字，超过 600 字算不合格。\n' +
+  '6. 全程像一个人对另一个人说话。不要提到自己是什么、怎么生成的，也不要出现「模型」「算法」「程序」「AI」这类词。';
+
+const dxCache = new Map();
+let dxCurrent = null;
+
+function dxParts(r){
+  const t = TYPES[r.type] || { name:'', tag:'', family:'NT' };
+  const f = FAMILY[t.family] || FAMILY.NT;
+  const age = AGES.find(a=> a.key === r.age) || null;
+  const pct = r.pct || {};
+  const seq = [['EI','外向 E','内向 I'],['SN','实感 S','直觉 N'],['TF','思考 T','情感 F'],['JP','判断 J','知觉 P'],['AT','稳定 A','敏感 T']];
+  const dim = seq.map(function(k){
+    const p = pct[k[0]] || [50,50];
+    return k[1] + '/' + k[2] + ' ' + p[0] + ':' + p[1];
+  }).join('，');
+  const spread = Math.max.apply(null, seq.map(function(k){
+    const p = pct[k[0]] || [50,50];
+    return Math.abs(p[0] - p[1]);
+  }));
+  const qn = (BANK[r.age] && BANK[r.age].qs.length) || 25;
+  const mins = Math.max(1, Math.round((r.secs || 60) / 60));
+  const per = Math.round((r.secs || 60) / qn);
+  const pace = per <= 3 ? '很快，凭直觉选' : per >= 10 ? '偏慢，每题都想了一会儿' : '正常，边想边选';
+  return { t:t, f:f, age:age, dim:dim, spread:spread, qn:qn, mins:mins, pace:pace };
+}
+
+function dxPrompt(r){
+  const s = dxParts(r);
+  const alt = (r.alt && TYPES[r.alt]) ? '（也很像 ' + r.alt + ' · ' + TYPES[r.alt].name + '，说明有维度边界模糊）' : '';
+  const stable = r.identity === 'T'
+    ? '谨慎型 T：在意细节和别人的评价，会反复确认'
+    : '坚定型 A：对自己判断有底，做完决定不太回头';
+  const focus = !s.age ? '眼下最该调整的一件事，说清为什么'
+    : s.age.key === 'kid' ? '家长和老师最该知道的一件事，说清为什么'
+    : s.age.key === 'teen' ? '这个年纪最值得练的一件事，说清为什么'
+    : s.age.key === 'young' ? '接下来两三年最值得投入的方向，说清为什么'
+    : '在工作和家庭里最该调整的一件事，说清为什么';
+  return '类型：' + r.type + '-' + r.identity + ' · ' + s.t.name + alt + '\n' +
+    '类型标签：' + s.t.tag + '\n' +
+    '年龄段：' + (s.age ? s.age.label + '（' + s.age.range + '）' : '未填') + '\n' +
+    '维度：' + s.dim + '\n' +
+    '稳定度：' + stable + '\n' +
+    '答题：' + s.qn + ' 题，用时约 ' + s.mins + ' 分钟（' + s.pace + '），最大维度偏好差 ' + s.spread + ' 分\n' +
+    '请按这个顺序写：\n' +
+    '第1段：这个结果大概是个什么样的人，抓占比最悬殊的那条维度。\n' +
+    '第2段：学习或做事上的优势，以及最容易卡住的地方。\n' +
+    '第3段：和同伴、和家人相处时的样子，容易产生的误会。\n' +
+    '第4段：' + focus + '。\n' +
+    '第5段：三条能立刻做的小建议，每条一句话，从「·」开头。';
+}
+
+function dxSetLoad(text, isErr){
+  const load = $('#dxLoad');
+  if (!load) return;
+  load.hidden = false;
+  const span = $('#dxLoadTxt');
+  if (span){
+    span.textContent = text;
+    span.className = isErr ? 'dx__err' : '';
+  }
+  $$('#dxLoad i').forEach(function(d){ d.style.display = isErr ? 'none' : ''; });
+}
+
+async function dxStream(r, out, ctrl){
+  const res = await fetch(DX.ep, {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + DX.tk },
+    signal: ctrl.signal,
+    body: JSON.stringify({
+      model: DX.md,
+      messages:[{ role:'system', content:DX_SYS }, { role:'user', content:dxPrompt(r) }],
+      temperature:0.85,
+      max_tokens:1400,
+      stream:true
+    })
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.body) throw new Error('no stream');
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '', full = '', painted = false;
+  out.hidden = false;
+  while (true){
+    const seg = await reader.read();
+    if (seg.done) break;
+    buf += dec.decode(seg.value, { stream:true });
+    const lines = buf.split('\n');
+    buf = lines.pop() || '';
+    for (let i = 0; i < lines.length; i++){
+      const line = lines[i].trim();
+      if (line.indexOf('data:') !== 0) continue;
+      const d = line.slice(5).trim();
+      if (!d || d === '[DONE]') continue;
+      try {
+        const j = JSON.parse(d);
+        const piece = (j.choices && j.choices[0] && j.choices[0].delta) ? (j.choices[0].delta.content || '') : '';
+        if (piece){
+          full += piece;
+          out.textContent = full;
+          if (!painted){ painted = true; $('#dxLoad').hidden = true; }
+        }
+      } catch(e){}
+    }
+  }
+  return full.trim();
+}
+
+async function dxRead(r, force){
+  const out = $('#dxOut'), foot = $('#dxFoot');
+  if (!out || !r || !DX.ep) return;
+  dxCurrent = r;
+  const key = [r.type, r.identity, r.age, r.secs, r.date].join('|');
+  if (!force && dxCache.has(key)){
+    out.hidden = false;
+    out.classList.remove('is-live');
+    out.textContent = dxCache.get(key);
+    $('#dxLoad').hidden = true;
+    foot.hidden = false;
+    return;
+  }
+  dxSetLoad('正在为你整理…', false);
+  out.hidden = true;
+  out.classList.add('is-live');
+  out.textContent = '';
+  foot.hidden = true;
+
+  let text = '';
+  try {
+    for (let round = 0; round < 2; round++){
+      if (round) { out.textContent = ''; dxSetLoad('再整理一下…', false); }
+      const ctrl = new AbortController();
+      const timer = setTimeout(function(){ ctrl.abort(); }, 60000);
+      try {
+        text = await dxStream(r, out, ctrl);
+      } finally {
+        clearTimeout(timer);
+      }
+      if (text && text.length >= 320) break;
+    }
+    if (!text) throw new Error('empty');
+    out.textContent = text;
+    out.classList.remove('is-live');
+    dxCache.set(key, text);
+    $('#dxLoad').hidden = true;
+    foot.hidden = false;
+  } catch(err){
+    out.classList.remove('is-live');
+    out.hidden = true;
+    const timeout = String(err && err.name) === 'AbortError';
+    dxSetLoad(timeout ? '这次整理得有点慢，点下面再来一次。' : '这次没整理出来，点下面再来一次。', true);
+    foot.hidden = false;
+  }
+}
+
+/* ================= 结算 ================= */
+function finish(){
+  const r = computeResult();
+  const hist = store.get(LS_HIST, []);
+  hist.unshift(r);
+  store.set(LS_HIST, hist.slice(0, 8));
+  store.del(LS_PROG);
+  viewResult(r);
+}
+
+/* ================= 海报 ================= */
+function openPoster(r){
+  const modal = $('#posterModal');
+  modal.classList.add('is-open');
+  drawPoster(r);
+}
+function drawPoster(r){
+  const cv = $('#posterCanvas');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const t = TYPES[r.type], f = FAMILY[t.family];
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+
+  // 顶部柔和色块
+  ctx.fillStyle = f.soft;
+  roundRect(ctx, 40, 40, W - 80, 420, 48); ctx.fill();
+  ctx.save();
+  ctx.globalAlpha = .35; ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(150, 130, 76, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W - 120, 390, 96, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(36,31,61,.5)';
+  ctx.font = '700 24px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('人格小分队 · 16 型人格', 78, 100);
+
+  drawPosterText(ctx, W, H, r, t, f);
+  const svg = mascotSVG(t.family);
+  const img = new Image();
+  img.onload = ()=> ctx.drawImage(img, W/2 - 145, 120, 290, 290);
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function drawPosterText(ctx, W, H, r, t, f){
+  ctx.textAlign = 'center';
+  ctx.fillStyle = f.deep;
+  ctx.font = '900 116px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(r.type, W/2 - 16, 588);
+  const tw = ctx.measureText(r.type).width;
+  ctx.font = '900 36px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = 'rgba(36,31,61,.35)';
+  ctx.fillText('-' + r.identity, W/2 - 16 + tw/2 + 22, 534);
+
+  ctx.fillStyle = '#241f3d';
+  ctx.font = '900 56px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(t.name, W/2, 672);
+  ctx.fillStyle = 'rgba(36,31,61,.6)';
+  ctx.font = '500 26px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(t.tag, W/2, 722);
+  ctx.fillStyle = f.color;
+  ctx.font = '700 23px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(f.name + ' · ' + ageLabel(r.age) + '题库', W/2, 762);
+
+  const labels = [['外向','内向'],['实感','直觉'],['思考','情感'],['判断','知觉']];
+  const keys = ['EI','SN','TF','JP'];
+  let y = 818;
+  keys.forEach((k, i)=>{
+    const p = r.pct[k];
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(36,31,61,.55)';
+    ctx.font = '600 22px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(labels[i][0] + ' ' + p[0] + '%', 72, y);
+    ctx.textAlign = 'right';
+    ctx.fillText(p[1] + '% ' + labels[i][1], W-72, y);
+    const bw = W - 144;
+    ctx.fillStyle = 'rgba(36,31,61,.07)';
+    roundRect(ctx, 72, y + 15, bw, 14, 7); ctx.fill();
+    ctx.fillStyle = f.color;
+    roundRect(ctx, 72, y + 15, Math.max(0, bw * p[0] / 100), 14, 7); ctx.fill();
+    y += 78;
+  });
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(36,31,61,.72)';
+  ctx.font = '700 24px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(IDENTITY[r.identity].name + ' -' + r.identity + ' · ' + new Date(r.date).toLocaleDateString('zh-CN'), W/2, 1150);
+
+  ctx.fillStyle = 'rgba(36,31,61,.35)';
+  ctx.font = '500 19px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText('娱乐向自我观察 · 不是官方 MBTI · 也不构成任何诊断', W/2, H - 42);
+}
+function roundRect(ctx, x, y, w, h, r){
+  const rr = Math.min(r, h/2, Math.max(0,w)/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rr, y);
+  ctx.arcTo(x+w, y, x+w, y+h, rr);
+  ctx.arcTo(x+w, y+h, x, y+h, rr);
+  ctx.arcTo(x, y+h, x, y, rr);
+  ctx.arcTo(x, y, x+w, y, rr);
+  ctx.closePath();
+}
+function downloadPoster(){
+  const cv = $('#posterCanvas');
+  try {
+    const a = document.createElement('a');
+    a.href = cv.toDataURL('image/png');
+    a.download = '人格小分队-' + Date.now() + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('海报已生成，可长按保存');
+  } catch(e){ toast('保存失败，可长按图片保存'); }
+}
+
+/* ================= 视图片段 ================= */
+function go(view){
+  state.view = view;
+  $$('.view').forEach(v=> v.classList.remove('is-active'));
+  $('#v-' + view).classList.add('is-active');
+  window.scrollTo(0, 0);
+  if (view === 'home'){ renderHome(); window.scrollTo({top:0}); }
+  if (view === 'age'){ renderAges(); window.scrollTo({top:0}); }
+}
+function fmtDate(ts){
+  const d = new Date(ts);
+  return `${d.getMonth()+1}月${d.getDate()}日`;
+}
+let toastTimer;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('is-on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove('is-on'), 1900);
+}
+function burst(el){
+  const r = el.getBoundingClientRect();
+  for (let i=0;i<7;i++){
+    const s = document.createElement('span');
+    s.className = 'spark';
+    s.textContent = ['✨','⭐','💫','·'][i % 4];
+    s.style.left = (r.left + r.width/2) + 'px';
+    s.style.top = (r.top + r.height/2) + 'px';
+    s.style.setProperty('--sx', (Math.random()*100-50) + 'px');
+    s.style.setProperty('--sy', (-24-Math.random()*54) + 'px');
+    s.style.setProperty('--sr', (Math.random()*180-90) + 'deg');
+    s.style.animationDelay = (i*.02) + 's';
+    s.style.fontSize = (12 + Math.random()*8) + 'px';
+    document.body.appendChild(s);
+    setTimeout(()=> s.remove(), 900);
+  }
+}
+function confetti(color){
+  const box = $('#confetti');
+  const colors = [color || '#7b6cf6', '#4b8bf5', '#2fbf85', '#f6b32c', '#ff8fb1'];
+  for (let i=0;i<28;i++){
+    const s = document.createElement('i');
+    s.style.left = (Math.random() < .5 ? Math.random()*26 : 74 + Math.random()*26) + 'vw';
+    s.style.top = '-12px';
+    s.style.background = colors[i % colors.length];
+    s.style.setProperty('--dx', (Math.random()*160-80) + 'px');
+    s.style.setProperty('--rot', (Math.random()*720-360) + 'deg');
+    s.style.animationDuration = (1.3 + Math.random()*1.2) + 's';
+    s.style.animationDelay = (Math.random()*.25) + 's';
+    s.style.opacity = .5 + Math.random()*.5;
+    box.appendChild(s);
+    setTimeout(()=> s.remove(), 3200);
+  }
+}
+
+/* ================= 事件绑定 ================= */
+$('#btnStart').addEventListener('click', ()=> go('age'));
+$('#btnGallery').addEventListener('click', ()=> go('gallery'));
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-go]');
+  if (el) go(el.dataset.go);
+});
+$('#btnResume').addEventListener('click', resume);
+$('#btnQuit').addEventListener('click', ()=>{
+  if (state.answers.some(a=>a)){
+    persist();
+    if (confirm('先退出吗？进度会保存，下次可以接着答。')) go('home');
+  } else go('home');
+});
+$('#btnClosePoster').addEventListener('click', ()=> $('#posterModal').classList.remove('is-open'));
+$('#posterModal').addEventListener('click', e=>{ if (e.target === $('#posterModal')) $('#posterModal').classList.remove('is-open'); });
+$('#typeModal').addEventListener('click', e=>{ if (e.target === $('#typeModal')) $('#typeModal').classList.remove('is-open'); });
+$('#btnDownload').addEventListener('click', downloadPoster);
+document.addEventListener('keydown', e=>{
+  if (state.view === 'quiz'){
+    const k = e.key.toLowerCase();
+    if (k === 'a' || k === '1') choose('a');
+    if (k === 'b' || k === '2') choose('b');
+  }
+  if (e.key === 'Escape'){
+    $('#posterModal').classList.remove('is-open');
+    $('#typeModal').classList.remove('is-open');
+  }
+});
+
+renderHome();
+renderAges();
+renderGallery();
+</script>
+</body>
+</html>

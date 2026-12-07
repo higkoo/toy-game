@@ -24,3 +24,7 @@ abyssbeacon/深蓝信标.html
 *.aac
 *.flac
 *.ogg
+
+# persona-squad 发布时由 SVG 导出的位图，不入库
+persona-squad/src/img/poster.jpg
+persona-squad/src/img/icon.png
