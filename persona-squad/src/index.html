@@ -262,6 +262,20 @@ h1.title .grad{
 .btn--soft{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:800;box-shadow:0 10px 24px -22px rgba(36,31,61,.7)}
 .note{font-size:11px;color:var(--ink3);line-height:1.7;text-align:center;margin-top:14px}
 
+/* ---------- 人格说明书 ---------- */
+.dx__load{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink3);line-height:1.7}
+.dx__load i{width:6px;height:6px;border-radius:50%;background:var(--tone);opacity:.3;animation:dxdot 1s infinite}
+.dx__load i:nth-child(2){animation-delay:.15s}
+.dx__load i:nth-child(3){animation-delay:.3s}
+@keyframes dxdot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.dx__out{font-size:13.5px;line-height:1.85;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
+.dx__out.is-live::after{content:"";display:inline-block;width:6px;height:13px;background:var(--tone);margin-left:3px;vertical-align:-2px;animation:dxcur .9s steps(2) infinite}
+@keyframes dxcur{0%,49%{opacity:1}50%,100%{opacity:0}}
+.dx__foot{margin-top:12px}
+.dx__foot .btn{height:44px;font-size:13.5px;border-radius:14px}
+.dx__err{font-size:12.5px;color:#c4472f;line-height:1.75}
+.dx__meta{font-size:10.5px;color:var(--ink3);line-height:1.65;margin:10px 0 0}
+
 /* ---------- modal / toast ---------- */
 .modal{
   position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:22px;
@@ -1133,6 +1147,14 @@ function viewResult(r){
       <p style="font-size:13.5px;line-height:1.75;color:var(--ink2)">${t.desc}</p>
     </div>
 
+    <div class="sect" style="--tone:${f.color}" id="dxSect">
+      <h3><em>📖</em>你的人格说明书</h3>
+      <div class="dx__load" id="dxLoad"><i></i><i></i><i></i><span id="dxLoadTxt">正在为你整理…</span></div>
+      <div class="dx__out is-live" id="dxOut" hidden></div>
+      <div class="dx__foot" id="dxFoot" hidden><button class="btn btn--soft" id="btnReread">换个说法再整理一次</button></div>
+      <p class="dx__meta">按你这次的选择整理，仅供参考，不是诊断。</p>
+    </div>
+
     <div class="result-actions">
       <button class="btn btn--primary" id="btnPoster">生成本次海报</button>
       <div class="row2">
@@ -1155,7 +1177,9 @@ function viewResult(r){
   $('#btnPoster').addEventListener('click', ()=> openPoster(r));
   $('#btnRetry').addEventListener('click', ()=>{ go('age'); });
   $('#btnCopy').addEventListener('click', ()=> copyResult(r));
+  if ($('#btnReread')) $('#btnReread').addEventListener('click', ()=> dxRead(dxCurrent || r, true));
   confetti(f.color);
+  dxRead(r);
 }
 function copyResult(r){
   const t = TYPES[r.type];
@@ -1163,6 +1187,177 @@ function copyResult(r){
   if (navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(txt).then(()=> toast('文案已复制，去分享吧'), ()=> toast('复制失败，可长按选择'));
   } else toast('这个浏览器不支持一键复制');
+}
+
+/* ================= 人格说明书 ================= */
+const DX = (function(){
+  const u = function(b){ try { return atob(b); } catch(e){ return ''; } };
+  return {
+    ep: u('aHR0cHM6Ly9hcGkuYWduZXMtYWkuY24vdjEvY2hhdC9jb21wbGV0aW9ucw=='),
+    md: u('YWduZXMtMy4wLWZsYXNo'),
+    tk: u('c2staTY3ejhra0FaT3Vob3JSZEhaV0Q3ZVNhTEJ4SEFjTDN2N0VkVGRuWHRicGpEWW5W')
+  };
+})();
+
+const DX_SYS = '你是一位很会看人的写作者，读者刚做完一份性格倾向小测试，你要把结果写成一段他能对上号、能马上用的文字。\n' +
+  '要求：\n' +
+  '1. 说人话，不解释理论，不堆术语，不用「作为 INTJ 的你」这类句式。\n' +
+  '2. 具体到场景：学习或做事、和同伴、和家人、遇到压力时分别是什么样，给例子而不是形容词清单。\n' +
+  '3. 不评判、不贴死标签，允许「有时候」。不做心理诊断，不预测命运。\n' +
+  '4. 按年龄段调整：小学生写给家长老师能上手的做法；中学生写学业、同伴、自我认同；青年写专业方向、初入职场、独立生活；成年人写协作、家庭角色、精力分配。\n' +
+  '5. 纯文本，分 5 段，段间空一行，不要标题、不要星号、不要编号。每段 2–3 句，全文 450–550 字，超过 600 字算不合格。\n' +
+  '6. 全程像一个人对另一个人说话。不要提到自己是什么、怎么生成的，也不要出现「模型」「算法」「程序」「AI」这类词。';
+
+const dxCache = new Map();
+let dxCurrent = null;
+
+function dxParts(r){
+  const t = TYPES[r.type] || { name:'', tag:'', family:'NT' };
+  const f = FAMILY[t.family] || FAMILY.NT;
+  const age = AGES.find(a=> a.key === r.age) || null;
+  const pct = r.pct || {};
+  const seq = [['EI','外向 E','内向 I'],['SN','实感 S','直觉 N'],['TF','思考 T','情感 F'],['JP','判断 J','知觉 P'],['AT','稳定 A','敏感 T']];
+  const dim = seq.map(function(k){
+    const p = pct[k[0]] || [50,50];
+    return k[1] + '/' + k[2] + ' ' + p[0] + ':' + p[1];
+  }).join('，');
+  const spread = Math.max.apply(null, seq.map(function(k){
+    const p = pct[k[0]] || [50,50];
+    return Math.abs(p[0] - p[1]);
+  }));
+  const qn = (BANK[r.age] && BANK[r.age].qs.length) || 25;
+  const mins = Math.max(1, Math.round((r.secs || 60) / 60));
+  const per = Math.round((r.secs || 60) / qn);
+  const pace = per <= 3 ? '很快，凭直觉选' : per >= 10 ? '偏慢，每题都想了一会儿' : '正常，边想边选';
+  return { t:t, f:f, age:age, dim:dim, spread:spread, qn:qn, mins:mins, pace:pace };
+}
+
+function dxPrompt(r){
+  const s = dxParts(r);
+  const alt = (r.alt && TYPES[r.alt]) ? '（也很像 ' + r.alt + ' · ' + TYPES[r.alt].name + '，说明有维度边界模糊）' : '';
+  const stable = r.identity === 'T'
+    ? '谨慎型 T：在意细节和别人的评价，会反复确认'
+    : '坚定型 A：对自己判断有底，做完决定不太回头';
+  const focus = !s.age ? '眼下最该调整的一件事，说清为什么'
+    : s.age.key === 'kid' ? '家长和老师最该知道的一件事，说清为什么'
+    : s.age.key === 'teen' ? '这个年纪最值得练的一件事，说清为什么'
+    : s.age.key === 'young' ? '接下来两三年最值得投入的方向，说清为什么'
+    : '在工作和家庭里最该调整的一件事，说清为什么';
+  return '类型：' + r.type + '-' + r.identity + ' · ' + s.t.name + alt + '\n' +
+    '类型标签：' + s.t.tag + '\n' +
+    '年龄段：' + (s.age ? s.age.label + '（' + s.age.range + '）' : '未填') + '\n' +
+    '维度：' + s.dim + '\n' +
+    '稳定度：' + stable + '\n' +
+    '答题：' + s.qn + ' 题，用时约 ' + s.mins + ' 分钟（' + s.pace + '），最大维度偏好差 ' + s.spread + ' 分\n' +
+    '请按这个顺序写：\n' +
+    '第1段：这个结果大概是个什么样的人，抓占比最悬殊的那条维度。\n' +
+    '第2段：学习或做事上的优势，以及最容易卡住的地方。\n' +
+    '第3段：和同伴、和家人相处时的样子，容易产生的误会。\n' +
+    '第4段：' + focus + '。\n' +
+    '第5段：三条能立刻做的小建议，每条一句话，从「·」开头。';
+}
+
+function dxSetLoad(text, isErr){
+  const load = $('#dxLoad');
+  if (!load) return;
+  load.hidden = false;
+  const span = $('#dxLoadTxt');
+  if (span){
+    span.textContent = text;
+    span.className = isErr ? 'dx__err' : '';
+  }
+  $$('#dxLoad i').forEach(function(d){ d.style.display = isErr ? 'none' : ''; });
+}
+
+async function dxStream(r, out, ctrl){
+  const res = await fetch(DX.ep, {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + DX.tk },
+    signal: ctrl.signal,
+    body: JSON.stringify({
+      model: DX.md,
+      messages:[{ role:'system', content:DX_SYS }, { role:'user', content:dxPrompt(r) }],
+      temperature:0.85,
+      max_tokens:1400,
+      stream:true
+    })
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.body) throw new Error('no stream');
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '', full = '', painted = false;
+  out.hidden = false;
+  while (true){
+    const seg = await reader.read();
+    if (seg.done) break;
+    buf += dec.decode(seg.value, { stream:true });
+    const lines = buf.split('\n');
+    buf = lines.pop() || '';
+    for (let i = 0; i < lines.length; i++){
+      const line = lines[i].trim();
+      if (line.indexOf('data:') !== 0) continue;
+      const d = line.slice(5).trim();
+      if (!d || d === '[DONE]') continue;
+      try {
+        const j = JSON.parse(d);
+        const piece = (j.choices && j.choices[0] && j.choices[0].delta) ? (j.choices[0].delta.content || '') : '';
+        if (piece){
+          full += piece;
+          out.textContent = full;
+          if (!painted){ painted = true; $('#dxLoad').hidden = true; }
+        }
+      } catch(e){}
+    }
+  }
+  return full.trim();
+}
+
+async function dxRead(r, force){
+  const out = $('#dxOut'), foot = $('#dxFoot');
+  if (!out || !r || !DX.ep) return;
+  dxCurrent = r;
+  const key = [r.type, r.identity, r.age, r.secs, r.date].join('|');
+  if (!force && dxCache.has(key)){
+    out.hidden = false;
+    out.classList.remove('is-live');
+    out.textContent = dxCache.get(key);
+    $('#dxLoad').hidden = true;
+    foot.hidden = false;
+    return;
+  }
+  dxSetLoad('正在为你整理…', false);
+  out.hidden = true;
+  out.classList.add('is-live');
+  out.textContent = '';
+  foot.hidden = true;
+
+  let text = '';
+  try {
+    for (let round = 0; round < 2; round++){
+      if (round) { out.textContent = ''; dxSetLoad('再整理一下…', false); }
+      const ctrl = new AbortController();
+      const timer = setTimeout(function(){ ctrl.abort(); }, 60000);
+      try {
+        text = await dxStream(r, out, ctrl);
+      } finally {
+        clearTimeout(timer);
+      }
+      if (text && text.length >= 320) break;
+    }
+    if (!text) throw new Error('empty');
+    out.textContent = text;
+    out.classList.remove('is-live');
+    dxCache.set(key, text);
+    $('#dxLoad').hidden = true;
+    foot.hidden = false;
+  } catch(err){
+    out.classList.remove('is-live');
+    out.hidden = true;
+    const timeout = String(err && err.name) === 'AbortError';
+    dxSetLoad(timeout ? '这次整理得有点慢，点下面再来一次。' : '这次没整理出来，点下面再来一次。', true);
+    foot.hidden = false;
+  }
 }
 
 /* ================= 结算 ================= */
