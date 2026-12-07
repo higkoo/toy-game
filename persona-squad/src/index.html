@@ -244,6 +244,35 @@ h1.title .grad{
 .axis .track i.r{background:#dcd8ee;border-radius:0 999px 999px 0}
 .axis .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3);margin-top:5px}
 .axis .ends .win{color:var(--ink);font-weight:800}
+.axis{position:relative}
+.axq{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink3);font-size:10px;font-weight:800;line-height:14px;padding:0;margin-left:5px;vertical-align:middle;cursor:pointer}
+.axq.on{background:var(--tone);border-color:var(--tone);color:#fff}
+.axtip{display:none;margin-top:7px;padding:9px 11px;border-radius:12px;background:var(--soft,#f7f5fc);font-size:11.5px;line-height:1.65;color:var(--ink2)}
+.axis.open .axtip{display:block}
+.axmid{display:none;margin-top:5px;font-size:11px;color:var(--ink3);line-height:1.5}
+.axis.mid .axmid{display:block}
+.rp__num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--tone);color:#fff;font-size:12px;font-weight:900;margin-right:2px}
+.rp__load{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink3);line-height:1.7}
+.rp__load i{width:6px;height:6px;border-radius:50%;background:var(--tone);opacity:.3;animation:dxdot 1s infinite}
+.rp__load i:nth-child(2){animation-delay:.15s}
+.rp__load i:nth-child(3){animation-delay:.3s}
+.rp__err{font-size:12.5px;color:#c4472f;line-height:1.75}
+.rp__body{display:flex;flex-direction:column;gap:14px}
+.rp__para{font-size:13.5px;line-height:1.8;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
+.rp__para.is-live::after{content:"";display:inline-block;width:6px;height:13px;background:var(--tone);margin-left:3px;vertical-align:-2px;animation:dxcur .9s steps(2) infinite}
+.rp__sub{font-size:12px;font-weight:900;letter-spacing:.04em;color:var(--ink);display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.rp__sub em{font-style:normal;font-size:13px}
+.rp__list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rp__list li{position:relative;padding-left:18px;font-size:13px;line-height:1.6;color:var(--ink2)}
+.rp__list li::before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--tone);opacity:.85}
+.rp__list.warn li::before{background:#f0a12e}
+.rp__list b{color:var(--ink);font-weight:800}
+.rp__list .num{color:var(--ink3);font-weight:800;margin-right:4px}
+.rp__retry{margin-top:4px;height:38px;font-size:12.5px;border-radius:12px}
+.famous{display:flex;gap:10px;flex-wrap:wrap}
+.famous .fx{flex:1;min-width:130px;background:var(--soft,#f7f5fc);border-radius:16px;padding:12px;text-align:center}
+.famous .fx b{display:block;font-size:14px;color:var(--ink)}
+.famous .fx span{display:block;font-size:11px;color:var(--ink3);margin-top:3px;line-height:1.5}
 .tags{display:flex;flex-wrap:wrap;gap:7px}
 .tag{font-size:12px;font-weight:700;color:var(--ink2);background:#f7f5fc;border-radius:999px;padding:6px 11px}
 .ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
@@ -544,12 +573,37 @@ const TYPES = {
     match:['ISFJ','ISTJ'] }
 };
 
+/* 同类型名人：网络流传归类，仅供娱乐 */
+const FAMOUS = {
+  INTJ:[['史蒂夫·乔布斯','Apple 创始人'],['戈登·拉姆齐','厨师、主持人']],
+  INTP:[['比尔·盖茨','微软创始人'],['阿尔伯特·爱因斯坦','物理学家']],
+  ENTJ:[['玛格丽特·撒切尔','英国前首相'],['杰克·韦尔奇','通用电气前 CEO']],
+  ENTP:[['托马斯·爱迪生','发明家'],['马克·吐温','作家']],
+  INFJ:[['特蕾莎修女','慈善工作者'],['马丁·路德·金','民权运动领袖']],
+  INFP:[['威廉·莎士比亚','剧作家'],['J.R.R.托尔金','《魔戒》作者']],
+  ENFJ:[['奥普拉·温弗瑞','主持人'],['约翰·济慈','诗人']],
+  ENFP:[['罗宾·威廉姆斯','演员'],['沃尔特·迪士尼','迪士尼创始人']],
+  ISTJ:[['乔治·华盛顿','美国首任总统'],['沃伦·巴菲特','投资人']],
+  ISFJ:[['凯特·米德尔顿','英国王妃'],['罗莎·帕克斯','民权活动家']],
+  ESTJ:[['亨利·福特','福特创始人'],['米歇尔·奥巴马','美国前第一夫人']],
+  ESFJ:[['泰勒·斯威夫特','歌手'],['詹妮弗·加纳','演员']],
+  ISTP:[['克林特·伊斯特伍德','演员、导演'],['迈克尔·乔丹','篮球运动员']],
+  ISFP:[['鲍勃·迪伦','歌手'],['迈克尔·杰克逊','歌手']],
+  ESTP:[['欧内斯特·海明威','作家'],['麦当娜','歌手']],
+  ESFP:[['埃尔维斯·普雷斯利','猫王'],['玛丽莲·梦露','演员']]
+};
+
 const AXES = [
-  { key:'EI', left:'E', leftName:'外向', right:'I', rightName:'内向', hint:'能量从哪来' },
-  { key:'SN', left:'S', leftName:'实感', right:'N', rightName:'直觉', hint:'怎么接收信息' },
-  { key:'TF', left:'T', leftName:'思考', right:'F', rightName:'情感', hint:'怎么做决定' },
-  { key:'JP', left:'J', leftName:'判断', right:'P', rightName:'知觉', hint:'怎么安排生活' },
-  { key:'AT', left:'A', leftName:'坚定', right:'T', rightName:'谨慎', hint:'内心稳不稳' }
+  { key:'EI', left:'E', leftName:'外向', right:'I', rightName:'内向', hint:'能量从哪来',
+    tip:'外向不是话多，是跟人待着就能回血；内向不是害羞，是独处一会儿才回血。两边的分数是「更常用哪一边」，越高代表越明显，不是好坏。' },
+  { key:'SN', left:'S', leftName:'实感', right:'N', rightName:'直觉', hint:'怎么接收信息',
+    tip:'实感是先看眼前具体的事实和步骤；直觉是先看整体、联想和背后的可能性。两边都会用，只是哪个先启动。' },
+  { key:'TF', left:'T', leftName:'思考', right:'F', rightName:'情感', hint:'怎么做决定',
+    tip:'思考型先问「哪个更合理」；情感型先问「大家能不能接受」。两边都不是冷血或心软，只是排序不同。' },
+  { key:'JP', left:'J', leftName:'判断', right:'P', rightName:'知觉', hint:'怎么安排生活',
+    tip:'判断型喜欢早点定下来、按计划走；知觉型喜欢留点余地、临场再定。差别在「什么时候想要确定」，不是有没有责任心。' },
+  { key:'AT', left:'A', leftName:'坚定', right:'T', rightName:'谨慎', hint:'内心稳不稳',
+    tip:'这一条不影响前四个字母。坚定型做完决定不太回头看；谨慎型更在意细节和别人的评价，会反复确认。' }
 ];
 
 const IDENTITY = {
@@ -811,6 +865,7 @@ const BANK = {
 };
 
 /* ================= 工具 ================= */
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;' }[c]));
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const LS_PROG = 'p16.progress.v2';
@@ -1087,12 +1142,16 @@ function viewResult(r){
   const alt = r.alt && TYPES[r.alt] ? r.alt : null;
   const axisRows = AXES.map(a=>{
     const p = r.pct[a.key] || [50,50];
-    return `<div class="axis">
-      <div class="top"><span>${a.leftName} ${a.left}</span><span>${a.hint}</span><span>${a.right} ${a.rightName}</span></div>
+    const mid = Math.abs(p[0] - p[1]) <= 20;
+    return `<div class="axis${mid ? ' mid' : ''}">
+      <div class="top"><span>${a.leftName} ${a.left}</span><span>${a.hint}<button class="axq" data-tip="${a.key}" aria-label="说明">?</button></span><span>${a.right} ${a.rightName}</span></div>
       <div class="track" data-l="${p[0]}"><i class="l" style="width:0%"></i><i class="r" style="width:100%"></i></div>
       <div class="ends"><span class="${p[0] >= p[1] ? 'win' : ''}">${p[0]}%</span><span class="${p[1] > p[0] ? 'win' : ''}">${p[1]}%</span></div>
+      ${mid ? `<p class="axmid">这条你两边都用得挺多，${a.leftName}和${a.rightName}的状态在你身上都可能出现。</p>` : ''}
+      <div class="axtip" style="--soft:${f.soft}">${a.tip}</div>
     </div>`;
   }).join('');
+  const famous = FAMOUS[r.type] || [];
   const mins = Math.max(1, Math.round((r.secs || 60) / 60));
   $('#resultBody').innerHTML = `
     <div class="viewhead" style="padding-bottom:6px">
@@ -1110,22 +1169,42 @@ function viewResult(r){
       ${alt ? `<p class="ttag" style="font-size:12.5px;margin-top:4px"><span style="color:${f.color}">也很像：${alt} · ${TYPES[alt].name}</span></p>` : ''}
     </div>
 
-    <div class="sect" style="--tone:${f.color}">
+    <div class="sect" style="--tone:${f.color};--soft:${f.soft}">
       <h3><em>🧬</em>你的维度分布</h3>
       <div class="axes">${axisRows}</div>
     </div>
 
-    <div class="sect" style="--tone:${f.color}">
-      <h3><em>✨</em>你的三个长处</h3>
-      <ul class="ul">${t.good.map(x=>`<li>${x}</li>`).join('')}</ul>
+    <div class="sect" style="--tone:${f.color}" id="dxSect">
+      <h3><span class="rp__num">1</span>你的人格说明书</h3>
+      <p class="rp__para" id="dxBrief" style="margin:0 0 10px">${t.desc}</p>
+      <div class="dx__load" id="dxLoad"><i></i><i></i><i></i><span id="dxLoadTxt">正在为你整理…</span></div>
+      <div class="dx__out is-live" id="dxOut" hidden></div>
+      <div class="dx__foot" id="dxFoot" hidden><button class="btn btn--soft" id="btnReread">换个说法再整理一次</button></div>
+      <p class="dx__meta">按你这次的选择整理，仅供参考，不是诊断。</p>
     </div>
 
-    <div class="sect" style="--tone:#f0a12e">
-      <h3><em>🪄</em>小心这几个坑</h3>
-      <ul class="ul warn">${t.watch.map(x=>`<li>${x}</li>`).join('')}</ul>
+    <div class="sect" style="--tone:${f.color}" id="rpWork">
+      <h3><span class="rp__num">2</span>你的职业道路</h3>
+      <div class="rp__body" id="rpWorkBody"></div>
+      <div class="rp__load" id="rpWorkLoad"><i></i><i></i><i></i><span id="rpWorkTxt">接下来整理职业部分…</span></div>
+      <button class="btn btn--soft rp__retry" id="rpWorkRetry" hidden>这一段没整理出来，再来一次</button>
     </div>
 
-    <div class="sect" style="--tone:${f.color}">
+    <div class="sect" style="--tone:${f.color}" id="rpGrow">
+      <h3><span class="rp__num">3</span>你的个人成长</h3>
+      <div class="rp__body" id="rpGrowBody"></div>
+      <div class="rp__load" id="rpGrowLoad"><i></i><i></i><i></i><span id="rpGrowTxt">接下来整理成长部分…</span></div>
+      <button class="btn btn--soft rp__retry" id="rpGrowRetry" hidden>这一段没整理出来，再来一次</button>
+    </div>
+
+    <div class="sect" style="--tone:${f.color}" id="rpRel">
+      <h3><span class="rp__num">4</span>你的人际关系</h3>
+      <div class="rp__body" id="rpRelBody"></div>
+      <div class="rp__load" id="rpRelLoad"><i></i><i></i><i></i><span id="rpRelTxt">接下来整理人际部分…</span></div>
+      <button class="btn btn--soft rp__retry" id="rpRelRetry" hidden>这一段没整理出来，再来一次</button>
+    </div>
+
+    <div class="sect" style="--tone:${f.color};--soft:${f.soft}">
       <h3><em>🫶</em>和你合拍的人</h3>
       <div class="matches">${t.match.map(m=>{
         const mt = TYPES[m], mf = FAMILY[mt.family];
@@ -1133,27 +1212,17 @@ function viewResult(r){
           <b style="color:${mf.ink}">${m} · ${mt.name}</b>
           <span>${mt.tag}</span></div>`;
       }).join('')}</div>
-    </div>
-
-    <div class="sect" style="--tone:${f.color}">
-      <h3><em>🎚️</em>你的稳定度：${id.name} -${r.identity}</h3>
-      <p style="font-size:13.5px;line-height:1.7;color:var(--ink2)">${id.text}</p>
+      <p style="font-size:12.5px;font-weight:900;color:var(--ink);margin:16px 0 4px">你的稳定度：${id.name} -${r.identity}</p>
+      <p style="font-size:13px;line-height:1.7;color:var(--ink2)">${id.text}</p>
       <p style="font-size:11.5px;color:var(--ink3);line-height:1.6;margin-top:6px">第 5 个字母 A/T 看的是稳定度，不改变前面四个字母。</p>
       <p style="font-size:12px;color:var(--ink3);margin-top:8px">${ageLabel(r.age)}题目 · ${r.secs ? `用时约 ${mins} 分钟` : fmtDate(r.date)}</p>
     </div>
 
-    <div class="sect">
-      <h3><em>💬</em>一句话认识 ${t.name}</h3>
-      <p style="font-size:13.5px;line-height:1.75;color:var(--ink2)">${t.desc}</p>
-    </div>
-
-    <div class="sect" style="--tone:${f.color}" id="dxSect">
-      <h3><em>📖</em>你的人格说明书</h3>
-      <div class="dx__load" id="dxLoad"><i></i><i></i><i></i><span id="dxLoadTxt">正在为你整理…</span></div>
-      <div class="dx__out is-live" id="dxOut" hidden></div>
-      <div class="dx__foot" id="dxFoot" hidden><button class="btn btn--soft" id="btnReread">换个说法再整理一次</button></div>
-      <p class="dx__meta">按你这次的选择整理，仅供参考，不是诊断。</p>
-    </div>
+    ${famous.length ? `<div class="sect" style="--soft:${f.soft}">
+      <h3><em>⭐</em>同类型的名人</h3>
+      <div class="famous">${famous.map(x=>`<div class="fx"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
+      <p class="dx__meta">归类来自网络流传的说法，仅供娱乐。</p>
+    </div>` : ''}
 
     <div class="result-actions">
       <button class="btn btn--primary" id="btnPoster">生成本次海报</button>
@@ -1178,8 +1247,25 @@ function viewResult(r){
   $('#btnRetry').addEventListener('click', ()=>{ go('age'); });
   $('#btnCopy').addEventListener('click', ()=> copyResult(r));
   if ($('#btnReread')) $('#btnReread').addEventListener('click', ()=> dxRead(dxCurrent || r, true));
+  $$('#resultBody .axq').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      const ax = b.closest('.axis'), on = !ax.classList.contains('open');
+      $$('#resultBody .axis.open').forEach(function(x){ x.classList.remove('open'); x.querySelector('.axq').classList.remove('on'); });
+      if (on){ ax.classList.add('open'); b.classList.add('on'); }
+    });
+  });
+  [['Work','work'],['Grow','grow'],['Rel','rel']].forEach(function(p){
+    const btn = $('#rp' + p[0] + 'Retry');
+    if (btn) btn.addEventListener('click', function(){ dxSection(r, p[1], true); });
+  });
   confetti(f.color);
-  dxRead(r);
+  dxRead(r).then(function(){ dxSections(r); });
+}
+async function dxSections(r){
+  for (const s of ['work','grow','rel']){
+    try { await dxSection(r, s, false); } catch(e){}
+  }
 }
 function copyResult(r){
   const t = TYPES[r.type];
@@ -1305,7 +1391,7 @@ async function dxStream(r, out, ctrl){
         if (piece){
           full += piece;
           out.textContent = full;
-          if (!painted){ painted = true; $('#dxLoad').hidden = true; }
+          if (!painted){ painted = true; $('#dxLoad').hidden = true; if ($('#dxBrief')) $('#dxBrief').hidden = true; }
         }
       } catch(e){}
     }
@@ -1323,10 +1409,12 @@ async function dxRead(r, force){
     out.classList.remove('is-live');
     out.textContent = dxCache.get(key);
     $('#dxLoad').hidden = true;
+    if ($('#dxBrief')) $('#dxBrief').hidden = true;
     foot.hidden = false;
     return;
   }
   dxSetLoad('正在为你整理…', false);
+  if ($('#dxBrief')) $('#dxBrief').hidden = false;
   out.hidden = true;
   out.classList.add('is-live');
   out.textContent = '';
@@ -1357,6 +1445,236 @@ async function dxRead(r, force){
     const timeout = String(err && err.name) === 'AbortError';
     dxSetLoad(timeout ? '这次整理得有点慢，点下面再来一次。' : '这次没整理出来，点下面再来一次。', true);
     foot.hidden = false;
+  }
+}
+
+/* ================= 完整报告：职业 / 成长 / 人际 ================= */
+const RP = {
+  work:{ box:'rpWork',   name:'职业道路', load:'接下来整理职业部分…',
+    brief:'下面是「职业道路」部分。' +
+      '【综述】两段，每段 2–3 句，段间空一行。第一段：做事或学习里最出色的地方，用具体场景说明；第二段：最容易卡住你的地方，以及它会怎样影响你选方向。' +
+      '【强项】6 条，格式「- 四到六字标题：一句话说明」，写工作或学习里最靠得住的能力。' +
+      '【短板】6 条，同上格式，写最容易拖累你的习惯，语气客观不评判。' +
+      '【方向】10 条，格式「- 方向名称：为什么适合你」，按适合程度从高到低排列。' +
+      '【风格】6 条，格式「- 四到六字标题：一句话说明」，写你在什么样的环境和做事节奏下发挥最好。',
+    ageNote:{
+      kid:'读者是小学生：综述用孩子能听懂的话；【方向】写成「长大以后可能喜欢的方向」，用孩子知道的职业叫法，并说明为什么和他现在的喜好对得上。',
+      teen:'读者是中学生：【方向】写成以后选专业和职业时可以重点考虑的方向，说明理由时结合他的年龄。',
+      young:'读者是青年：【方向】结合大学专业或刚入职场头几年可以尝试的岗位来说。',
+      adult:'读者是成年人：【方向】结合他可能已有的工作经验，写换方向或深耕时可以重点考虑的。'
+    },
+    want:{'强项':6,'短板':6,'方向':10,'风格':6},
+    sub:{ '强项':'✨ 你的强项','短板':'🪄 小心这几个坑','方向':'🧭 可能适合你的方向','风格':'🪑 适合你的工作风格' },
+    num:'方向' },
+  grow:{ box:'rpGrow',  name:'个人成长', load:'接下来整理成长部分…',
+    brief:'下面是「个人成长」部分。' +
+      '【综述】两段，每段 2–3 句，段间空一行。第一段：你靠什么方式进步最快，用具体场景说明；第二段：最容易让你原地打转的地方，以及它会怎样影响你的成长。' +
+      '【强项】6 条，格式「- 四到六字标题：一句话说明」，写你在成长里最靠得住的习惯。' +
+      '【短板】6 条，同上格式，写最容易拖住你的习惯，语气客观不评判。' +
+      '【活力】6 条，格式「- 四到六字标题：一句话说明」，写做什么事会让你更有劲、恢复得更快。' +
+      '【疲惫】6 条，格式「- 四到六字标题：一句话说明」，写什么样的处境最消耗你。',
+    ageNote:{
+      kid:'读者是小学生：用孩子能听懂的话，【活力】【疲惫】结合学校、家里、和同学玩这些场景。',
+      teen:'读者是中学生：结合学业、同伴关系、自我认同这些场景。',
+      young:'读者是青年：结合独立生活、学专业、刚入职场这些场景。',
+      adult:'读者是成年人：结合工作、家庭角色、精力分配这些场景。'
+    },
+    want:{'强项':6,'短板':6,'活力':6,'疲惫':6},
+    sub:{ '强项':'✨ 你的强项','短板':'🪄 小心这几个坑','活力':'⚡ 什么让你更有活力','疲惫':'🪫 什么让你感到疲惫' },
+    num:'' },
+  rel:{ box:'rpRel',   name:'人际关系', load:'接下来整理人际部分…',
+    brief:'下面是「人际关系」部分。' +
+      '【综述】两段，每段 2–3 句，段间空一行。第一段：你和同伴、家人相处时是什么样子，用具体场景说明；第二段：别人最容易对你产生什么误会，误会是怎么来的。' +
+      '【强项】6 条，格式「- 四到六字标题：一句话说明」，写你在关系里最靠得住的能力。' +
+      '【短板】6 条，同上格式，写在关系里最容易让别人不舒服的习惯，语气客观不评判。' +
+      '【优势】6 条，格式「- 四到六字标题：一句话说明」，写你能给身边的人带来什么。' +
+      '【风险】6 条，格式「- 四到六字标题：一句话说明」，写你在关系里最容易遇到的问题。',
+    ageNote:{
+      kid:'读者是小学生：用孩子能听懂的话，场景用同学、老师、家里人。',
+      teen:'读者是中学生：场景用同学、朋友、老师、家里人。',
+      young:'读者是青年：场景用同学、室友、朋友、同事、家里人。',
+      adult:'读者是成年人：场景用同事、伴侣、孩子、父母、朋友。'
+    },
+    want:{'强项':6,'短板':6,'优势':6,'风险':6},
+    sub:{ '强项':'✨ 你的强项','短板':'🪄 小心这几个坑','优势':'💞 你在关系里的优势','风险':'⚠️ 关系里容易出问题的地方' },
+    num:'' }
+};
+
+const DX_SYS_RPT = DX_SYS.split('\n').filter(l => !l.startsWith('5. ')).join('\n') +
+  '\n7. 本次必须严格按用户给出的「【标记】」格式输出：标记单独占一行，每条一行，以「- 」开头，标题和说明之间用中文冒号「：」分隔。不要输出格式之外的任何文字，不要星号、不要加粗、不要编号。每个【标记】都不能省略，必须先写标记行，再写该标记下的条目。';
+
+function dxHead(r){
+  const s = dxParts(r);
+  const alt = (r.alt && TYPES[r.alt]) ? '（也很像 ' + r.alt + ' · ' + TYPES[r.alt].name + '，说明有维度边界模糊）' : '';
+  const stable = r.identity === 'T' ? '谨慎型 T：在意细节和别人的评价，会反复确认' : '坚定型 A：对自己判断有底，做完决定不太回头';
+  return '类型：' + r.type + '-' + r.identity + ' · ' + s.t.name + alt + '\n' +
+    '类型标签：' + s.t.tag + '\n' +
+    '年龄段：' + (s.age ? s.age.label + '（' + s.age.range + '）' : '未填') + '\n' +
+    '维度：' + s.dim + '\n' +
+    '稳定度：' + stable + '\n' +
+    '答题：' + s.qn + ' 题，用时约 ' + s.mins + ' 分钟（' + s.pace + '），最大维度偏好差 ' + s.spread + ' 分\n';
+}
+
+function rpParse(text, cfg){
+  const out = {}; let cur = '';
+  const orphan = [];
+  const isItemLine = function(t){ return /^[-*·•▪►]\s*\S/.test(t) || /^\d+[.、)）]\s*\S/.test(t); };
+  const KEYS = ['综述','强项','短板','方向','风格','活力','疲惫','优势','风险'];
+  String(text || '').replace(/\r/g, '').split('\n').forEach(function(line){
+    const m = line.match(/^\s*(?:\*\*|#+)?\s*[【\[（(]\s*([^】\]）)]{1,6}?)\s*[】\]）)](?:\*\*)?\s*(.*)$/);
+    let rest = null;
+    if (m && KEYS.indexOf(m[1]) >= 0){ cur = m[1]; if (!(cur in out)) out[cur] = []; rest = m[2]; }
+    else {
+      const h = line.match(/^\s*(?:\*\*|#+)?\s*(综述|强项|短板|方向|风格|活力|疲惫|优势|风险)\s*[：:]?\s*(?:\*\*)?\s*(.*)$/);
+      if (h){ cur = h[1]; if (!(cur in out)) out[cur] = []; rest = h[2]; }
+    }
+    const t = (rest === null ? line : rest).trim();
+    if (!t){ if (cur === '综述' && out['综述']) out['综述'].push({ t:'', d:'' }); return; }
+    if (!cur || (cur === '综述' && isItemLine(t))){
+      if (isItemLine(t)) orphan.push(t);
+      else if (cur === '综述') out['综述'].push({ t:'', d:t });
+      return;
+    }
+    if (cur === '综述'){ out[cur].push({ t:'', d:t }); return; }
+    const body = t.replace(/^[-*·•▪►]?\s*/, '').replace(/^\d+[.、)）]\s*/, '').replace(/\*\*/g, '').trim();
+    if (!body) return;
+    const i = body.search(/[：:]/);
+    if (i > 0 && i <= 16) out[cur].push({ t:body.slice(0, i).trim(), d:body.slice(i + 1).trim() });
+    else out[cur].push({ t:'', d:body });
+  });
+  // 兜底：模型漏写小标题时，按期望顺序和条数把无归属的条目切开
+  if (cfg && cfg.want && orphan.length){
+    let idx = 0;
+    Object.keys(cfg.want).forEach(function(k){
+      const need = cfg.want[k];
+      if ((!out[k] || !out[k].length) && orphan.length - idx >= need - 1){
+        out[k] = orphan.slice(idx, idx + need).map(function(t){
+          const body = t.replace(/^[-*·•▪►]?\s*/, '').replace(/^\d+[.、)）]\s*/, '').replace(/\*\*/g, '').trim();
+          const i = body.search(/[：:]/);
+          return (i > 0 && i <= 16) ? { t:body.slice(0, i).trim(), d:body.slice(i + 1).trim() } : { t:'', d:body };
+        });
+        idx += need;
+      }
+    });
+  }
+  const res = {};
+  Object.keys(out).forEach(function(k){
+    const items = out[k];
+    if (k === '综述'){
+      const paras = []; let buf = [];
+      items.forEach(function(it){
+        if (it.d === ''){ if (buf.length){ paras.push(buf.join('')); buf = []; } }
+        else buf.push(it.d);
+      });
+      if (buf.length) paras.push(buf.join(''));
+      res[k] = paras.filter(function(x){ return x.trim(); });
+    } else res[k] = items;
+  });
+  return res;
+}
+
+function rpRender(sec, parsed, live){
+  const cfg = RP[sec], body = $('#' + cfg.box + 'Body');
+  if (!body) return;
+  let html = '';
+  const ps = parsed['综述'] || [];
+  if (ps.length) html += '<div class="rp__para">' + ps.map(esc).join('</div><div class="rp__para">') + '</div>';
+  Object.keys(cfg.sub).forEach(function(k){
+    const items = parsed[k] || [];
+    if (!items.length) return;
+    const warn = k === '短板' || k === '风险' || k === '疲惫';
+    html += '<div><p class="rp__sub"><em>' + esc(cfg.sub[k].split(/\s+/)[0]) + '</em> ' + esc(cfg.sub[k].split(/\s+/).slice(1).join(' ')) + '</p><ul class="rp__list' + (warn ? ' warn' : '') + '">' +
+      items.map(function(it, i){
+        const n = (k === cfg.num && items.length > 6) ? '<span class="num">' + (i + 1) + '</span>' : '';
+        return '<li>' + n + (it.t ? '<b>' + esc(it.t) + '</b>' + (it.d ? '：' + esc(it.d) : '') : esc(it.d)) + '</li>';
+      }).join('') + '</ul></div>';
+  });
+  body.innerHTML = html;
+  if (live){
+    const last = body.querySelector('.rp__para:last-of-type, .rp__list li:last-child');
+    if (last) last.classList.add('is-live');
+  }
+}
+
+async function dxSSE(messages, maxTokens, ctrl, onPiece){
+  const res = await fetch(DX.ep, {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + DX.tk },
+    signal: ctrl.signal,
+    body: JSON.stringify({ model:DX.md, messages:messages, temperature:0.6, max_tokens:maxTokens, stream:true })
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.body) throw new Error('no stream');
+  const reader = res.body.getReader(); const dec = new TextDecoder();
+  let buf = '', full = '';
+  while (true){
+    const seg = await reader.read(); if (seg.done) break;
+    buf += dec.decode(seg.value, { stream:true });
+    const lines = buf.split('\n'); buf = lines.pop() || '';
+    for (let i = 0; i < lines.length; i++){
+      const line = lines[i].trim();
+      if (line.indexOf('data:') !== 0) continue;
+      const d = line.slice(5).trim(); if (!d || d === '[DONE]') continue;
+      try {
+        const j = JSON.parse(d);
+        const piece = (j.choices && j.choices[0] && j.choices[0].delta) ? (j.choices[0].delta.content || '') : '';
+        if (piece){ full += piece; onPiece(full); }
+      } catch(e){}
+    }
+  }
+  return full.trim();
+}
+
+async function dxSection(r, sec, force){
+  const cfg = RP[sec]; if (!cfg || !r || !DX.ep) return;
+  const body = $('#' + cfg.box + 'Body'), load = $('#' + cfg.box + 'Load'),
+        txt = $('#' + cfg.box + 'Txt'), btn = $('#' + cfg.box + 'Retry');
+  if (!body) return;
+  const key = [r.type, r.identity, r.age, r.secs, r.date, sec].join('|');
+  const show = function(parsed){ body.hidden = false; rpRender(sec, parsed, false); load.hidden = true; btn.hidden = true; };
+  if (!force && dxCache.has(key)){ show(rpParse(dxCache.get(key), cfg)); return; }
+  body.hidden = true; body.innerHTML = ''; load.hidden = false; btn.hidden = true;
+  if (txt) txt.textContent = cfg.load;
+  const ageKey = r.age || 'adult';
+  const user = dxHead(r) + cfg.brief + '\n' + (cfg.ageNote[ageKey] || '');
+  const fail = function(msg){
+    body.hidden = true; body.innerHTML = '';
+    if (txt){ txt.textContent = msg; txt.className = 'rp__err'; }
+    $$('#' + cfg.box + 'Load i').forEach(function(d){ d.style.display = 'none'; });
+    load.hidden = false; btn.hidden = false;
+  };
+  let text = '';
+  try {
+  for (let round = 0; round < 2; round++){
+    if (round && txt) txt.textContent = '再整理一下这一段…';
+    const ctrl = new AbortController();
+    const timer = setTimeout(function(){ ctrl.abort(); }, 90000);
+    try {
+      text = await dxSSE([{ role:'system', content:DX_SYS_RPT }, { role:'user', content:user }], 4000, ctrl, function(full){
+        const parsed = rpParse(full, cfg);
+        if (Object.keys(parsed).length){ body.hidden = false; load.hidden = true; rpRender(sec, parsed, true); }
+      });
+    } finally { clearTimeout(timer); }
+    const parsed = rpParse(text, cfg);
+    const n = Object.keys(parsed).reduce(function(a, k){ return a + parsed[k].length; }, 0);
+    if (text.length >= 500 && n >= 20) break;
+  }
+  if (!text) throw new Error('empty');
+  const parsed = rpParse(text, cfg);
+  const n = Object.keys(parsed).reduce(function(a, k){ return a + parsed[k].length; }, 0);
+  if (n < 12){
+    if (window.console && console.warn) console.warn('[rp] 格式异常', sec, text);
+    fail('这一段没整理出来，点下面再来一次。');
+    return;
+  }
+  dxCache.set(key, text);
+  if (txt) txt.className = '';
+  $$('#' + cfg.box + 'Load i').forEach(function(d){ d.style.display = ''; });
+  show(parsed);
+  } catch(err){
+    if (window.console && console.warn) console.warn('[rp] 失败', sec, err && (err.name + ': ' + err.message));
+    const timeout = String(err && err.name) === 'AbortError';
+    fail(timeout ? '这一段整理得有点慢，点下面再来一次。' : '这一段没整理出来，点下面再来一次。');
   }
 }
 
