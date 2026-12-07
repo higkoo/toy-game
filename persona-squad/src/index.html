@@ -2286,11 +2286,58 @@ function drawPoster(r){
   ctx.textAlign = 'left';
   ctx.fillText('人格小分队 · 16 型人格', 78, 100);
 
+  drawMascot(ctx, t.family, W/2, 272, 320);
   drawPosterText(ctx, W, H, r, t, f);
-  const svg = mascotSVG(t.family);
-  const img = new Image();
-  img.onload = ()=> ctx.drawImage(img, W/2 - 145, 120, 290, 290);
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+/* 海报里的吉祥物直接画在 canvas 上：SVG 转 Image 是异步的，
+   导出时常常还没解码完，存下来就是一张空白卡 */
+function drawMascot(ctx, fam, cx, cy, size){
+  const f = FAMILY[fam], s = size / 200;
+  ctx.save();
+  ctx.translate(cx - size/2, cy - size/2);
+  ctx.scale(s, s);
+
+  ctx.fillStyle = 'rgba(36,31,61,.09)';
+  ctx.beginPath(); ctx.ellipse(100, 172, 44, 6, 0, 0, Math.PI*2); ctx.fill();
+
+  ctx.fillStyle = f.color;
+  ctx.beginPath();
+  if (fam === 'NT'){ roundRect(ctx, 42, 46, 116, 112, 32); }
+  else if (fam === 'NF'){ ctx.arc(100, 104, 60, 0, Math.PI*2); }
+  else if (fam === 'SJ'){ roundRect(ctx, 38, 44, 124, 116, 50); }
+  else {
+    ctx.moveTo(100, 40);
+    ctx.bezierCurveTo(136, 40, 160, 64, 160, 100);
+    ctx.bezierCurveTo(160, 140, 134, 164, 100, 164);
+    ctx.bezierCurveTo(66, 164, 40, 140, 40, 100);
+    ctx.bezierCurveTo(40, 64, 64, 40, 100, 40);
+    ctx.closePath();
+  }
+  ctx.fill();
+
+  ctx.save();
+  ctx.globalAlpha = .12; ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.ellipse(74, 68, 24, 14, -18*Math.PI/180, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  [[76,102],[124,102]].forEach(function(p){
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(p[0], p[1], 16, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#241f3d';
+    ctx.beginPath(); ctx.arc(p[0]+2, p[1]+2, 7.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(p[0]+4.5, p[1]-1.5, 2.6, 0, Math.PI*2); ctx.fill();
+  });
+
+  ctx.fillStyle = 'rgba(255,157,177,.4)';
+  [[61,124],[139,124]].forEach(function(p){
+    ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, Math.PI*2); ctx.fill();
+  });
+
+  ctx.strokeStyle = '#241f3d'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(86, 128); ctx.quadraticCurveTo(100, 141, 114, 128); ctx.stroke();
+
+  ctx.restore();
 }
 function drawPosterText(ctx, W, H, r, t, f){
   ctx.textAlign = 'center';
