@@ -1,4 +1,4 @@
-# 阳羽 · Aureate
+# 小太阳 · Aureate
 
 一只小太阳鹦鹉穿过云海与落日的飞行。穿过十二道天门，拾起散落的光羽，回到太阳的故乡。
 
@@ -21,7 +21,7 @@ cd src && python3 -m http.server 8000
 
 - 单文件 HTML，无外部资源依赖（Three.js r180 与后处理链全部内嵌）
 - WebGL2 / CSM 级联阴影 / Raymarching 体积光 / SSAO / Bloom / FXAA
-- 程序化建模 + 顶点着色的小太阳鹦鹉（金羽、绿翅尖、蓝尾梢）
+- 程序化建模 + 顶点着色的小太阳鹦鹉（绿身、深褐头顶、白眼圈、蓝飞羽、红尾）
 - WebAudio 程序化音效，无音频文件
 - 移动端触控与自适应分辨率缩放
 
@@ -40,7 +40,7 @@ yangyu/
 封面在 `assets/poster.jpg`（1200×900，4:3）。`--visibility public` 必须带 `--poster`，否则提交审核报 `307009`：
 
 ```bash
-toy create src --title "阳羽 · Aureate" --slug yangyu \
+toy create src --title "小太阳 · Aureate" --slug yangyu \
   --category GAME --theme dark --visibility public \
   --poster assets/poster.jpg --json
 ```
