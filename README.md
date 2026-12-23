@@ -19,7 +19,7 @@ B 站 Toy 容器中运行的静态小游戏与学习页面合集。页面本身�
 | [abyssbeacon](abyssbeacon/README.md) | [深蓝信标](https://www.bilibili.com/toy/abyssbeacon/index.html) | 生物荧光深海 3D 探索，收集光囊点亮三座远古灯塔 |
 | [xingzhao](xingzhao/README.md) | [星召群英](https://www.bilibili.com/toy/xingzhao/index.html) | 5v5 MOBA，1 名玩家 + 9 名 AI 操控历代英杰，推塔打野摧毁对方水晶 |
 | [skybreaker](skybreaker/README.md) | [铁翼破云](https://www.bilibili.com/toy/skybreaker/index.html) | F-14B 空战，鼠标驾驶六武器编队，截击波次、击破巨型空中堡垒 |
-| [yangyu](yangyu/README.md) | [阳羽](https://www.bilibili.com/toy/yangyu/index.html) | 3D 飞行收集，穿过天门环累积光羽 |
+| [yangyu](yangyu/README.md) | [小太阳](https://www.bilibili.com/toy/yangyu/index.html) | 3D 飞行收集，穿过天门环累积光羽 |
 | [qihuang](qihuang/README.md) | [岐黄典籍故事](https://www.bilibili.com/toy/qihuang/index.html) | 中医典籍科普，按卷次阅读原文与注解 |
 | [jingluo](jingluo/README.md) | [经络图谱 · 3D](https://www.bilibili.com/toy/jingluo-3d/index.html) | 3D 人体十四经脉，旋转缩放、筛选循行、点穴查看定位与主治 |
 | [airliner-flight-sim](airliner-flight-sim/README.md) | [客机飞行模拟](https://www.bilibili.com/toy/airliner-flight-sim/index.html) | 3 机型、16 机场的写实客机飞行沙盒 |
@@ -66,7 +66,7 @@ abyssbeacon/
 
 - **深蓝信标**：源码在 `abyssbeacon/source/`（`01_style`、`02_scene`、`03_game` 等分片），拼接后输出到 `dist/`。改 `source` 之后必须重新生成 `dist`，否则线上还是旧的。
 - **岐黄典籍故事**：`qihuang` 下的 `build_home.py`、`gen_kb.py`、`volumes_extra*.py` 负责生成 `src/index.html` 与卷次内容。直接改 `src` 里的产物，下次生成会被覆盖。
-- **阳羽 / 铁翼破云**：入口 `index.html` 只保留标记，three.js 与游戏逻辑已拆成同目录 `.js` 文件，改代码改 `.js`，不要再塞回 HTML。
+- **小太阳 / 铁翼破云**：入口 `index.html` 只保留标记，three.js 与游戏逻辑已拆成同目录 `.js` 文件，改代码改 `.js`，不要再塞回 HTML。
 
 ## 本地运行
 
@@ -113,7 +113,7 @@ toy create <项目>/src --title "<标题>" --slug <slug> \
 
 《铁翼破云》拆成 `src/index.html` + `src/three.global.js`（three.js，挂 `window.TH`）+ `src/game.js`（游戏逻辑）+ `src/assets.js`（内嵌资源包，挂 `window.__FLIGHT_ASSETS__`），四个文件同目录上传。
 
-《阳羽》原本把 three.js 和游戏逻辑一起内联在入口里（657 KB），现在拆成 `src/index.html` + `src/game.js` 两个文件，入口只留标记和样式。
+《小太阳》原本把 three.js 和游戏逻辑一起内联在入口里（657 KB），现在拆成 `src/index.html` + `src/game.js` 两个文件，入口只留标记和样式。
 
 ## 联机说明
 

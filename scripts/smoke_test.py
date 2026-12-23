@@ -68,6 +68,20 @@ def main() -> int:
             )
         for rel in ENTRIES:
             page = browser.new_page(viewport={"width": 390, "height": 844})
+            # 联机中继 ntfy.sh 会封禁云机房 IP（返回无 CORS 头的 403，浏览器必报 console.error）。
+            # 冒烟测试只验证本地页面脚本，mock 第三方推送服务以隔离外部限流干扰。
+            def _mock_ntfy(route):
+                sse = route.request.url.endswith("/sse")
+                route.fulfill(
+                    status=200,
+                    headers={
+                        "Access-Control-Allow-Origin": "*",
+                        "Content-Type": "text/event-stream" if sse else "application/x-ndjson",
+                    },
+                    body=": ok\n\n" if sse else "",
+                )
+
+            page.route("https://ntfy.sh/**", _mock_ntfy)
             errors: list[str] = []
             page.on("pageerror", lambda exc, errors=errors: errors.append(str(exc)))
             page.on(
