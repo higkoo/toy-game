@@ -2389,11 +2389,12 @@ function makeBuildingTexture() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const matBody = new THREE.MeshStandardMaterial({ color: 0xf2f5f9, roughness: 0.5, metalness: 0.18, side: THREE.DoubleSide });
-const matBlue = new THREE.MeshStandardMaterial({ color: 0x1f6fd6, roughness: 0.45, metalness: 0.18, side: THREE.DoubleSide });
-const matDark = new THREE.MeshStandardMaterial({ color: 0x232a33, roughness: 0.45, metalness: 0.5 });
+const matBody = new THREE.MeshStandardMaterial({ color: 0xf0f3f8, roughness: 0.5, metalness: 0.16, side: THREE.DoubleSide });
+const matBlue = new THREE.MeshStandardMaterial({ color: 0x1f6fd6, roughness: 0.42, metalness: 0.2, side: THREE.DoubleSide });
+const matDark = new THREE.MeshStandardMaterial({ color: 0x22282f, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide });
 const matGlass = new THREE.MeshStandardMaterial({ color: 0x0a1018, roughness: 0.12, metalness: 0.4, side: THREE.DoubleSide });
 const matEngine = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.3, metalness: 0.8, side: THREE.DoubleSide });
+const matSkin = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.46, metalness: 0.12, side: THREE.DoubleSide });
 const matGrass = new THREE.MeshStandardMaterial({ color: 0x5a8a44, roughness: 1.0, metalness: 0.0, map: makeGroundTexture() });
 const matRunway = new THREE.MeshStandardMaterial({ color: 0x33373d, roughness: 0.95 });
 const matConcrete = new THREE.MeshStandardMaterial({ color: 0xb9bfc6, roughness: 0.9 });
@@ -2410,7 +2411,10 @@ ground.receiveShadow = true;
 scene.add(ground);
 
 // ===================== 客机模型 =====================
-// ===================== 客机模型（流线型 + 翼型升力面 + 合并降 draw call） =====================
+// 2026-12 重做：参照 A320 真实比例与外观重建（A220 / A350 共用同一套写实骨架，按 scale 区分体量）。
+// 机身 = 参数化回转体 + Canvas 涂装贴图（驾驶舱风挡 / 客舱舷窗 / 舱门 / 货舱门 / 雷达罩 / 航司名）；
+// 机翼 = 后掠上反梯形翼 + 鲨鳍小翼 + 襟翼滑轨整流罩；发动机 = 短舱 + 金属唇口 + 风扇叶 + 尾锥；
+// 尾翼 = 后掠垂尾 + 上反平尾；起落架 = 双前轮 + 双主轮。
 function nonIdx(g) { return g.index ? g.toNonIndexed() : g.clone(); }
 // 把变换烘焙进几何体局部坐标，并剥掉 uv（合并要求属性一致）
 function bake(geo, px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
@@ -2424,84 +2428,373 @@ function bake(geo, px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 
 }
 // 对称翼型半厚度（弦向 x∈[0,1]，0=前缘 1=后缘）
 function airfoil(x) { x = Math.max(0, Math.min(1, x)); return 0.5 * Math.sin(Math.PI * Math.pow(x, 0.72)); }
-// 升力面（翼/平尾/垂尾通用）：展向沿 X，弦向沿 Z，可后掠 + 上反
-function makeLiftSurface(span, rootChord, tipChord, sweep, thick, dihedral) {
-  const M = 20, K = 10, verts = [], idx = [];
+
+// ---------- 机身剖面（z：尾 -18.9 → 鼻 +18.9；r=半径；cy=中心线抬升，尾锥上翘） ----------
+const FUSE_NOSE = 18.9, FUSE_TAIL = -18.9, FUSE_LEN = FUSE_NOSE - FUSE_TAIL; // 37.8 m ≈ A320 机身长
+const FUSE_R = 1.98;                                                         // 机身半径（直径 3.96 m）
+const FUSE_PROF = [
+  [-18.90, 0.04, 0.64],
+  [-18.45, 0.30, 0.62],
+  [-17.60, 0.70, 0.56],
+  [-16.30, 1.15, 0.46],
+  [-14.80, 1.56, 0.34],
+  [-13.20, 1.84, 0.21],
+  [-11.50, 1.97, 0.09],
+  [-10.00, 2.00, 0.03],
+  [ -5.00, 1.99, 0.00],
+  [  0.00, 1.98, 0.00],
+  [  6.00, 1.98, 0.00],
+  [ 10.00, 1.98, 0.00],
+  [ 12.60, 1.96, 0.00],
+  [ 14.20, 1.89, -0.01],
+  [ 15.60, 1.72, -0.03],
+  [ 16.80, 1.45, -0.05],
+  [ 17.70, 1.12, -0.07],
+  [ 18.30, 0.76, -0.09],
+  [ 18.70, 0.38, -0.10],
+  [ 18.90, 0.06, -0.10],
+];
+// Catmull-Rom 平滑插值，避免机身轮廓出现折线
+function fuseAt(z) {
+  const P = FUSE_PROF, n = P.length;
+  if (z <= P[0][0]) return { r: P[0][1], cy: P[0][2] };
+  if (z >= P[n - 1][0]) return { r: P[n - 1][1], cy: P[n - 1][2] };
+  let i = 0;
+  while (i < n - 2 && P[i + 1][0] <= z) i++;
+  const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)];
+  const t = Math.max(0, Math.min(1, (z - p1[0]) / (p2[0] - p1[0])));
+  const cr = (a, b, c, d) => {
+    const t2 = t * t, t3 = t2 * t;
+    return 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+  };
+  return { r: Math.max(0.015, cr(p0[1], p1[1], p2[1], p3[1])), cy: cr(p0[2], p1[2], p2[2], p3[2]) };
+}
+
+// 机身回转体：u=环向（0=机顶，0.25=+X 侧，0.5=机腹，0.75=-X 侧），v=机头(0)→机尾(1)
+function makeFuselageGeo() {
+  const zs = [];
+  for (let z = FUSE_NOSE; z > FUSE_TAIL;) {
+    zs.push(z);
+    z -= (z > 15.6 ? 0.18 : z > 11 ? 0.40 : z > -10.5 ? 0.80 : z > -16.5 ? 0.50 : 0.32);
+  }
+  zs.push(FUSE_TAIL);
+  const NT = 40, n = zs.length, row = NT + 1;
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i < n; i++) {
+    const z = zs[i], f = fuseAt(z);
+    for (let j = 0; j <= NT; j++) {
+      const th = j / NT * Math.PI * 2;
+      pos.push(Math.sin(th) * f.r, f.cy + Math.cos(th) * f.r, z);
+      uv.push(j / NT, (FUSE_NOSE - z) / FUSE_LEN);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < NT; j++) {
+    const a = i * row + j, b = a + 1, c = a + row, d = c + 1;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+// ---------- 机身涂装贴图（2048×2048 Canvas） ----------
+function makeFuselageTexture() {
+  const W = 2048, H = 2048;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  const ARC = 2 * Math.PI * FUSE_R, kU = W / ARC, kV = H / FUSE_LEN;   // px/m（环向 ~164，纵向 ~54）
+  const vOf = z => (FUSE_NOSE - z) / FUSE_LEN * H;
+  const rr = (x, y, w, h, r) => {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+  };
+  // 1) 底色：白色机身 + 灰机腹
+  const gr = c.createLinearGradient(0, 0, W, 0);
+  gr.addColorStop(0.000, '#f7fafd');
+  gr.addColorStop(0.190, '#f5f8fb');
+  gr.addColorStop(0.255, '#edf1f6');
+  gr.addColorStop(0.330, '#d3dbe4');
+  gr.addColorStop(0.400, '#c1cbd6');
+  gr.addColorStop(0.500, '#bdc7d2');
+  gr.addColorStop(0.600, '#c1cbd6');
+  gr.addColorStop(0.670, '#d3dbe4');
+  gr.addColorStop(0.745, '#edf1f6');
+  gr.addColorStop(0.810, '#f5f8fb');
+  gr.addColorStop(1.000, '#f7fafd');
+  c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  // 2) 雷达罩（机头深灰） + APU 尾锥
+  const ng = c.createLinearGradient(0, 0, 0, vOf(17.35));
+  ng.addColorStop(0, '#98a3b1'); ng.addColorStop(1, '#bcc5cf');
+  c.fillStyle = ng; c.fillRect(0, 0, W, vOf(17.35));
+  c.fillStyle = '#77818c'; c.fillRect(0, vOf(-18.25), W, H - vOf(-18.25));
+  // 3) 面板框线（很淡）
+  c.strokeStyle = 'rgba(86,102,120,0.10)'; c.lineWidth = 1.5;
+  for (let z = 12.2; z > -18.0; z -= 2.45) { const y = vOf(z); c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  c.strokeStyle = 'rgba(86,102,120,0.06)';
+  for (const uu of [0.125, 0.375, 0.625, 0.875]) { c.beginPath(); c.moveTo(uu * W, vOf(17.3)); c.lineTo(uu * W, H); c.stroke(); }
+  // 4) 舱门 / 应急出口 / 货舱门
+  const doorZ = [12.05, 5.05, -4.3, -13.15];
+  const exitZ = [1.02, -0.33];
+  for (const uc of [0.25, 0.75]) {
+    for (const dz of doorZ) {
+      const dw = 1.85 * kU, dh = 0.82 * kV;
+      rr(uc * W - dw / 2, vOf(dz) - dh / 2, dw, dh, 18);
+      c.fillStyle = 'rgba(252,253,255,0.30)'; c.fill();
+      c.strokeStyle = 'rgba(118,132,146,0.85)'; c.lineWidth = 3; c.stroke();
+      c.strokeStyle = 'rgba(110,124,138,0.80)'; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(uc * W + 0.28 * kU, vOf(dz) + 0.30 * kV); c.lineTo(uc * W + 0.28 * kU, vOf(dz) + 0.44 * kV); c.stroke();
+    }
+    for (const ez of exitZ) {
+      const ew = 0.92 * kU, eh = 0.50 * kV;
+      rr(uc * W - ew / 2, vOf(ez) - eh / 2, ew, eh, 10);
+      c.fillStyle = 'rgba(252,253,255,0.28)'; c.fill();
+      c.strokeStyle = 'rgba(118,132,146,0.80)'; c.lineWidth = 2.5; c.stroke();
+    }
+  }
+  c.strokeStyle = 'rgba(104,118,132,0.50)'; c.lineWidth = 2;
+  for (const [cu0, z0, wM, hM] of [[0.405, 8.2, 1.9, 0.78], [0.405, -6.0, 1.7, 0.72], [0.595, 8.2, 1.9, 0.78], [0.595, -6.0, 1.7, 0.72]]) {
+    rr(cu0 * W - hM * kU / 2, vOf(z0), hM * kU, wM * kV, 8); c.stroke();
+  }
+  // 5) 客舱舷窗（每侧 32 个）
+  const uWin = 0.25 - Math.asin(0.42 / FUSE_R) / (2 * Math.PI);
+  const winH = 0.42 * kU, winW = 0.26 * kV;
+  for (const uc of [uWin, 1 - uWin]) {
+    for (let i = 0; i < 32; i++) {
+      const z = 10.85 - i * 0.755;
+      if (doorZ.some(d => Math.abs(z - d) < 0.78) || exitZ.some(d => Math.abs(z - d) < 0.48)) continue;
+      const cx = uc * W, cy = vOf(z);
+      rr(cx - winH / 2, cy - winW / 2, winH, winW, 7);
+      c.fillStyle = '#17202c'; c.fill();
+      c.strokeStyle = 'rgba(170,183,196,0.55)'; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = 'rgba(122,170,214,0.30)';
+      c.fillRect(cx - winH / 2 + 9, cy - winW / 2 + 3, 9, winW - 6);
+    }
+  }
+  // 6) 驾驶舱风挡（每侧 3 块：前风挡 + 2 侧窗）
+  const panes = [[0.040, 0.096, 16.10, 17.20], [0.100, 0.146, 14.95, 15.95], [0.100, 0.146, 13.85, 14.82]];
+  for (const [ua0, ua1, zBack, zFront] of panes) {
+    for (const flip of [0, 1]) {
+      const ua = flip ? 1 - ua1 : ua0, ub = flip ? 1 - ua0 : ua1;
+      const px = ua * W, py = vOf(zFront), pw = (ub - ua) * W, ph = vOf(zBack) - vOf(zFront);
+      rr(px, py, pw, ph, 14);
+      const gg = c.createLinearGradient(px, py, px + pw, py + ph);
+      gg.addColorStop(0, '#16222f'); gg.addColorStop(0.55, '#24374a'); gg.addColorStop(1, '#1b2a3b');
+      c.fillStyle = gg; c.fill();
+      c.strokeStyle = 'rgba(244,248,252,0.95)'; c.lineWidth = 6; c.stroke();
+    }
+  }
+  // 7) 航司名 + 注册号（两侧各一份，按机身外视角正向排版）
+  const text = (txt, uc, z, size, color) => {
+    c.save();
+    c.translate(uc * W, vOf(z));
+    if (uc < 0.5) c.transform(0, 1, 1, 0, 0, 0); else c.transform(0, -1, -1, 0, 0, 0);
+    c.scale(1, kU / kV);                  // 环向 164px/m 比纵向 54px/m 密，纵向拉回真实纵横比
+    c.font = '700 ' + size + 'px Arial, Helvetica, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = color; c.fillText(txt, 0, 0);
+    c.restore();
+  };
+  text('AUREATE', 0.150, -8.4, 62, '#3c4e63');
+  text('B-320A', 0.172, -15.5, 34, '#4a5b6e');
+  const t = new THREE.CanvasTexture(cv);
+  t.flipY = false;                       // canvas 顶边=机头(v=0)
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+matSkin.map = makeFuselageTexture(); matSkin.needsUpdate = true;
+
+// 贴机身外表面的曲面片（腰线 / 装饰带）：u 为环向归一化坐标
+function makeFusePatch(z0, z1, u0, u1, off = 0.02, zSteps = 18, uSteps = 2) {
+  const pos = [], idx = [], row = uSteps + 1;
+  for (let i = 0; i <= zSteps; i++) {
+    const z = z0 + (z1 - z0) * i / zSteps, f = fuseAt(z);
+    for (let j = 0; j <= uSteps; j++) {
+      const th = (u0 + (u1 - u0) * j / uSteps) * Math.PI * 2;
+      pos.push(Math.sin(th) * (f.r + off), f.cy + Math.cos(th) * (f.r + off), z);
+    }
+  }
+  for (let i = 0; i < zSteps; i++) for (let j = 0; j < uSteps; j++) {
+    const a = i * row + j, b = a + 1, c = a + row, d = c + 1;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+// 后掠梯形水平升力面（半翼）：展向 side*span*t；前缘 z 从 zRootLE 后掠 sweep；y0+dihedral*展向
+function makeWingGeo(side, span, rootC, tipC, zRootLE, sweep, thick, dihedral, y0 = 0, M = 14, K = 10) {
+  const verts = [], idx = [];
   for (let j = 0; j <= M; j++) {
-    const t = j / M, u = -span + 2 * span * t, af = Math.abs(u) / span;
-    const chord = rootChord + (tipChord - rootChord) * af;
-    const xc = -sweep * af, yc = dihedral * u;
+    const t = j / M, xa = span * t;
+    const chord = rootC + (tipC - rootC) * t;
+    const zLead = zRootLE - sweep * t, yc = y0 + dihedral * xa;
     for (let i = 0; i <= K; i++) {
-      const x = i / K, z = xc + (0.25 - x) * chord, h = airfoil(x) * thick * chord;
-      verts.push(u, yc + h, z); verts.push(u, yc - h, z);  // 上 / 下表面
+      const xf = i / K, zz = zLead - xf * chord, h = airfoil(xf) * thick * chord;
+      verts.push(side * xa, yc + h, zz);
+      verts.push(side * xa, yc - h, zz);
     }
   }
   const row = (K + 1) * 2;
   for (let j = 0; j < M; j++) for (let i = 0; i < K; i++) {
     const a = j * row + i * 2, b = a + 2, c = a + row, d = a + row + 2;
-    idx.push(a, c, d, a, d, b);                 // 上表面
-    const a1 = a + 1, b1 = b + 1, c1 = c + 1, d1 = d + 1;
-    idx.push(a1, b1, d1, a1, d1, c1);           // 下表面
+    idx.push(a, c, d, a, d, b);
+    idx.push(a + 1, b + 1, d + 1, a + 1, d + 1, c + 1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-// 所有部件按材质分桶（已烘焙到机体局部坐标）
+
+// 后掠梯形竖直翼面（垂尾 / 小翼）：y 从 y0 到 y0+height；厚度沿 X；lean 为展向向外倾斜率
+function makeFinGeo(xBase, y0, height, rootC, tipC, zRootLE, sweep, thick, lean = 0, M = 12, K = 10) {
+  const verts = [], idx = [];
+  for (let j = 0; j <= M; j++) {
+    const t = j / M;
+    const chord = rootC + (tipC - rootC) * t;
+    const zLead = zRootLE - sweep * t, y = y0 + height * t, xc = xBase + lean * height * t;
+    for (let i = 0; i <= K; i++) {
+      const xf = i / K, zz = zLead - xf * chord, h = airfoil(xf) * thick * chord;
+      verts.push(xc + h, y, zz);
+      verts.push(xc - h, y, zz);
+    }
+  }
+  const row = (K + 1) * 2;
+  for (let j = 0; j < M; j++) for (let i = 0; i < K; i++) {
+    const a = j * row + i * 2, b = a + 2, c = a + row, d = a + row + 2;
+    idx.push(a, c, d, a, d, b);
+    idx.push(a + 1, b + 1, d + 1, a + 1, d + 1, c + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+// 所有部件按材质分桶（已烘焙到机体局部坐标）：skin=机身贴图 body=白 blue=涂装 dark=深色 glass=玻璃 engine=金属
 function airlinerBuckets(withSurfaces) {
-  const B = { body: [], blue: [], dark: [], glass: [], engine: [] };
-  // 机身（车削成型：尖头 + 圆润收尾）
-  const prof = [[-18, 0.0], [-16.5, 0.55], [-14, 1.1], [-10, 1.65], [-5, 1.95], [2, 2.0], [8, 1.98], [13, 1.78], [16, 1.1], [17.6, 0.42], [18, 0.0]]
-    .map(([a, r]) => new THREE.Vector2(r, a));
-  const fus = nonIdx(new THREE.LatheGeometry(prof, 30)); fus.rotateX(Math.PI / 2);
-  B.body.push(bake(fus));
-  // 风挡（深色弧形座舱罩）
-  const cock = nonIdx(new THREE.SphereGeometry(2.3, 16, 12, 0, Math.PI * 2, Math.PI * 0.32, Math.PI * 0.42));
-  cock.scale(1, 0.62, 1.15); B.glass.push(bake(cock, 0, 1.25, 12.8));
-  // 舷窗带
-  const win = nonIdx(new THREE.BoxGeometry(0.18, 0.85, 23));
-  B.glass.push(bake(win, 2.0, 0.7, -1)); B.glass.push(bake(win.clone(), -2.0, 0.7, -1));
-  // 蓝色腰线
-  const stripe = nonIdx(new THREE.BoxGeometry(0.14, 0.7, 30));
-  B.blue.push(bake(stripe, 2.03, -0.25, -1)); B.blue.push(bake(stripe.clone(), -2.03, -0.25, -1));
-  // 主翼（后掠 + 轻微上反：dihedral 作为斜率 yc=dihedral*u，0.10≈真实 5° 上反）
-  const wing = makeLiftSurface(17, 6.6, 2.0, 5.6, 0.15, 0.10); B.body.push(bake(wing, 0, -0.4, 2.6));
-  // 翼尖小翼（竖直）
-  const wl = makeLiftSurface(2.6, 2.0, 1.3, -0.3, 0.15, 0); wl.rotateZ(Math.PI / 2);
-  B.blue.push(bake(wl, 17, 0.6, -3.2)); B.blue.push(bake(wl.clone(), -17, 0.6, -3.2));
-  // 平尾
-  const hstab = makeLiftSurface(6.6, 3.2, 1.4, 2.2, 0.18, 0.25); B.body.push(bake(hstab, 0, 0.2, -15.2));
-  // 垂尾（展向转竖直）
-  const vstab = makeLiftSurface(6.8, 5.2, 2.2, 3.2, 0.16, 0); vstab.rotateZ(Math.PI / 2);
-  B.blue.push(bake(vstab, 0, 3.0, -15.4));
-  // 发动机吊舱（车削）+ 进气唇口 + 喷口 + 挂架
-  function engineParts(x) {
-    const nac = nonIdx(new THREE.LatheGeometry([
-      new THREE.Vector2(0.0, 2.2), new THREE.Vector2(1.15, 2.0), new THREE.Vector2(1.2, 0.8),
-      new THREE.Vector2(1.15, -0.6), new THREE.Vector2(0.9, -2.0), new THREE.Vector2(0.7, -2.3)
-    ], 18)); nac.rotateX(Math.PI / 2);
-    B.engine.push(bake(nac, x, -1.9, 1.6));
-    const lip = nonIdx(new THREE.TorusGeometry(1.15, 0.16, 10, 18)); lip.rotateX(Math.PI / 2);
-    B.engine.push(bake(lip, x, -1.9, 2.2));
-    const intake = nonIdx(new THREE.CircleGeometry(1.12, 18)); intake.rotateX(Math.PI / 2);
-    B.dark.push(bake(intake, x, -1.9, 2.18));
-    const exh = nonIdx(new THREE.CylinderGeometry(0.7, 0.92, 0.9, 16)); exh.rotateX(Math.PI / 2);
-    B.dark.push(bake(exh, x, -1.9, -2.2));
-    const pylon = nonIdx(new THREE.BoxGeometry(0.5, 1.9, 1.3)); B.body.push(bake(pylon, x, -0.5, -0.6));
+  const B = { skin: [], body: [], blue: [], dark: [], glass: [], engine: [] };
+
+  // ---------- 机身（UV 贴图） ----------
+  B.skin.push(makeFuselageGeo());
+
+  // ---------- 主翼 + 鲨鳍小翼 ----------
+  const WING = { span: 17.2, rootC: 7.0, tipC: 1.55, zRootLE: 3.70, sweep: 8.2, thick: 0.15, dihedral: 0.10, y0: -0.42 };
+  for (const side of [1, -1]) {
+    B.body.push(makeWingGeo(side, WING.span, WING.rootC, WING.tipC, WING.zRootLE, WING.sweep, WING.thick, WING.dihedral, WING.y0));
+    const wt = WING.y0 + WING.dihedral * WING.span;       // 翼尖高度 ≈ 1.30
+    B.blue.push(makeFinGeo(side * WING.span, wt - 0.02, 2.55, WING.tipC, 0.70, WING.zRootLE - WING.sweep, 0.95, 0.10, side * 0.26));
   }
-  engineParts(8.5); engineParts(-8.5);
-  // 起落架
-  function gear(x, z, h) {
-    const strut = nonIdx(new THREE.CylinderGeometry(0.16, 0.16, h, 8)); B.dark.push(bake(strut, x, -2 - h / 2, z));
-    const wheel = nonIdx(new THREE.CylinderGeometry(0.6, 0.6, 0.42, 12)); wheel.rotateZ(Math.PI / 2); B.dark.push(bake(wheel, x, -2 - h, z));
+  // 翼身整流罩（机腹鼓包）
+  const fair = new THREE.SphereGeometry(1, 14, 10);
+  bake(fair, 0, -1.58, 0.2, 0, 0, 0, 1.78, 0.64, 5.7);
+  B.body.push(fair);
+  // 襟翼滑轨整流罩（每侧 3 个）
+  for (const side of [1, -1]) for (const fx of [5.0, 9.7, 14.1]) {
+    const t = fx / WING.span;
+    const chord = WING.rootC + (WING.tipC - WING.rootC) * t;
+    const zTE = (WING.zRootLE - WING.sweep * t) - chord;
+    const yW = WING.y0 + WING.dihedral * fx;
+    const ft = new THREE.CapsuleGeometry(0.20, 1.5, 4, 8);
+    ft.rotateX(Math.PI / 2); ft.scale(0.8, 0.72, 1.0);
+    bake(ft, side * fx, yW - 0.30, zTE + 0.62);
+    B.body.push(ft);
   }
-  gear(0, 11, 1.2); gear(4.2, -10, 1.2); gear(-4.2, -10, 1.2);
-  // 可动舵面（仅玩家机用；停机态则合并进静态模型）
+
+  // ---------- 平尾 ----------
+  const HSTAB = { span: 6.35, rootC: 2.9, tipC: 1.15, zRootLE: -13.05, sweep: 1.55, thick: 0.11, dihedral: 0.105, y0: 0.62 };
+  for (const side of [1, -1]) B.body.push(makeWingGeo(side, HSTAB.span, HSTAB.rootC, HSTAB.tipC, HSTAB.zRootLE, HSTAB.sweep, HSTAB.thick, HSTAB.dihedral, HSTAB.y0));
+
+  // ---------- 垂尾（涂装色） ----------
+  B.blue.push(makeFinGeo(0, 1.25, 7.35, 5.8, 1.62, -11.6, 4.35, 0.13, 0));
+
+  // ---------- 机身腰线（涂装色贴机身的曲面带） ----------
+  const uLine0 = 0.25 + Math.asin(0.58 / FUSE_R) / (2 * Math.PI);
+  const uLine1 = 0.25 + Math.asin(0.90 / FUSE_R) / (2 * Math.PI);
+  B.blue.push(makeFusePatch(11.6, -15.4, uLine0, uLine1, 0.022, 24, 2));
+  B.blue.push(makeFusePatch(11.6, -15.4, 1 - uLine1, 1 - uLine0, 0.022, 24, 2));
+
+  // ---------- 发动机 ×2（短舱 + 金属唇口 + 风扇叶 + 尾锥 + 挂架） ----------
+  for (const side of [1, -1]) {
+    const ex = side * 5.85, ey = -1.52, ez = 0;
+    const nacProf = [[1.00, 3.22], [1.16, 3.12], [1.30, 2.85], [1.37, 2.30], [1.38, 1.70], [1.33, 0.80], [1.21, -0.20], [1.05, -1.05], [0.88, -1.62], [0.80, -1.80]];
+    const nac = new THREE.LatheGeometry(nacProf.map(([r, a]) => new THREE.Vector2(r, a)), 24);
+    nac.rotateX(Math.PI / 2); bake(nac, ex, ey, ez); B.body.push(nac);
+    const bandProf = [[1.332, 0.70], [1.242, -0.28], [1.128, -0.98], [1.085, -1.12]].map(([r, a]) => new THREE.Vector2(r + 0.015, a));
+    const band = new THREE.LatheGeometry(bandProf, 24);
+    band.rotateX(Math.PI / 2); bake(band, ex, ey, ez); B.blue.push(band);
+    const lip = new THREE.TorusGeometry(1.01, 0.075, 8, 24);
+    bake(lip, ex, ey, ez + 3.20); B.engine.push(lip);
+    const fanDisk = new THREE.CircleGeometry(0.99, 24);
+    bake(fanDisk, ex, ey, ez + 3.10); B.dark.push(fanDisk);
+    for (let i = 0; i < 16; i++) {
+      const bl = new THREE.BoxGeometry(0.075, 0.72, 0.025);
+      bl.translate(0, 0.58, 0); bl.rotateZ(i / 16 * Math.PI * 2);
+      bake(bl, ex, ey, ez + 3.12); B.engine.push(bl);
+    }
+    const spin = new THREE.ConeGeometry(0.21, 0.52, 14);
+    spin.rotateX(Math.PI / 2); bake(spin, ex, ey, ez + 3.05); B.engine.push(spin);
+    const core = new THREE.ConeGeometry(0.56, 1.35, 16);
+    core.rotateX(-Math.PI / 2); bake(core, ex, ey, ez - 2.30); B.dark.push(core);
+    const exhRing = new THREE.CylinderGeometry(0.80, 0.72, 0.35, 18);
+    exhRing.rotateX(Math.PI / 2); bake(exhRing, ex, ey, ez - 1.86); B.engine.push(exhRing);
+    const pyl = new THREE.BoxGeometry(0.30, 1.05, 3.0);
+    bake(pyl, ex, ey + 1.05, ez + 0.55); B.body.push(pyl);
+  }
+
+  // ---------- 起落架 ----------
+  function gearWheel(wx, wy, wz, rad, wid) {
+    const tire = new THREE.CylinderGeometry(rad, rad, wid, 18);
+    tire.rotateZ(Math.PI / 2); bake(tire, wx, wy, wz); B.dark.push(tire);
+    const hub = new THREE.CylinderGeometry(rad * 0.46, rad * 0.46, wid + 0.02, 12);
+    hub.rotateZ(Math.PI / 2); bake(hub, wx, wy, wz); B.engine.push(hub);
+  }
+  // 前起落架（双轮）
+  const fz = 13.45, fWy = -3.2 + 0.34;
+  const fStrut = new THREE.CylinderGeometry(0.085, 0.11, 1.15, 10);
+  bake(fStrut, 0, -2.32, fz); B.dark.push(fStrut);
+  gearWheel(-0.24, fWy, fz, 0.34, 0.20); gearWheel(0.24, fWy, fz, 0.34, 0.20);
+  // 主起落架（每侧双轮）
+  for (const side of [1, -1]) {
+    const gx = side * 3.78, gz = -1.35, wy = -3.2 + 0.56;
+    const st = new THREE.CylinderGeometry(0.125, 0.145, 1.62, 10);
+    bake(st, gx, -1.82, gz); B.dark.push(st);
+    gearWheel(gx - 0.45, wy, gz, 0.56, 0.30);
+    gearWheel(gx + 0.45, wy, gz, 0.56, 0.30);
+    const door = new THREE.BoxGeometry(0.05, 0.72, 1.35);
+    bake(door, side * 2.35, -1.72, gz + 0.1); B.body.push(door);
+  }
+  for (const side of [1, -1]) {
+    const nd = new THREE.BoxGeometry(0.045, 0.55, 0.95);
+    bake(nd, side * 0.42, -2.08, 13.45); B.body.push(nd);
+  }
+  // 机背天线
+  for (const az of [5.3, -5.6]) {
+    const ant = new THREE.BoxGeometry(0.04, 0.20, 0.34);
+    bake(ant, 0, 2.06, az); B.body.push(ant);
+  }
+
+  // ---------- 停机 / AI 用的静态舵面 ----------
   if (withSurfaces) {
-    const ail = nonIdx(new THREE.BoxGeometry(5.0, 0.34, 1.6)); B.blue.push(bake(ail, 12.6, -0.4, -6.4)); B.blue.push(bake(ail.clone(), -12.6, -0.4, -6.4));
-    const ev = nonIdx(new THREE.BoxGeometry(11, 0.34, 1.6)); B.blue.push(bake(ev, 0, 0.2, -16.9));
-    const rd = nonIdx(new THREE.BoxGeometry(0.34, 5.0, 1.6)); B.blue.push(bake(rd, 0, 3.0, -17.4));
+    for (const side of [1, -1]) {
+      const a = new THREE.BoxGeometry(4.2, 0.11, 0.95);
+      bake(a, side * 14.3, 1.01, -5.14, 0, side * 0.16, side * 0.10);
+      B.blue.push(a);
+    }
+    const ev = new THREE.BoxGeometry(7.8, 0.10, 0.9);
+    bake(ev, 0, 0.95, -15.60); B.blue.push(ev);
+    const rd = new THREE.BoxGeometry(0.14, 5.6, 0.84);
+    bake(rd, 0, 5.25, -17.37); B.blue.push(rd);
   }
   return B;
 }
@@ -2514,11 +2807,13 @@ function mergeBuckets(B) {
   }
   return out;
 }
-function matFor(k) { return { body: matBody, blue: matBlue, dark: matDark, glass: matGlass, engine: matEngine }[k]; }
+function matFor(k) { return { skin: matSkin, body: matBody, blue: matBlue, dark: matDark, glass: matGlass, engine: matEngine }[k]; }
 
 // 玩家机：静态合并网格 + 独立可动舵面（绕铰链旋转）+ 航行灯 + 机型涂装
 const navRed = new THREE.MeshStandardMaterial({ color: 0xff2b2b, emissive: 0xff0000, emissiveIntensity: 1.4 });
 const navGrn = new THREE.MeshStandardMaterial({ color: 0x2bff5a, emissive: 0x00ff44, emissiveIntensity: 1.4 });
+const navWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.2 });
+const KEEP_MATS = new Set([matSkin, matBody, matBlue, matDark, matGlass, matEngine, navRed, navGrn, navWhite]);
 function createAirliner(variantIdx = state.aircraft) {
   const v = AIRCRAFT[variantIdx];
   const g = new THREE.Group();
@@ -2529,23 +2824,27 @@ function createAirliner(variantIdx = state.aircraft) {
     m.castShadow = true; m.receiveShadow = false; g.add(m);
   }
   const ailerons = [];
-  function ail(side) {
+  for (const side of [1, -1]) {
     const grp = new THREE.Group();
-    const m = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.34, 1.6), livery);
-    m.position.z = -0.8; grp.add(m);
-    grp.position.set(side * 12.6, -0.4, -5.6); g.add(grp); ailerons.push(grp);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.11, 0.95), livery);
+    grp.add(m);
+    grp.position.set(side * 14.3, 1.01, -5.14);
+    grp.rotation.set(0, side * 0.16, side * 0.10);
+    g.add(grp); ailerons.push(grp);
   }
-  ail(1); ail(-1);
   const elevator = new THREE.Group();
-  const ev = new THREE.Mesh(new THREE.BoxGeometry(11, 0.34, 1.6), livery); ev.position.z = -0.8; elevator.add(ev);
-  elevator.position.set(0, 0.2, -16.1); g.add(elevator);
+  const ev = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.10, 0.9), livery);
+  ev.position.z = -0.45; elevator.add(ev);
+  elevator.position.set(0, 0.95, -15.15); g.add(elevator);
   const rudder = new THREE.Group();
-  const rd = new THREE.Mesh(new THREE.BoxGeometry(0.34, 5.0, 1.6), livery); rd.position.z = -0.8; rudder.add(rd);
-  rudder.position.set(0, 3.0, -16.6); g.add(rudder);
-  // 航行灯：左翼尖红、右翼尖绿（模型 +X=左翼）
-  const lr = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), navRed); lr.position.set(17, 0.6, -3.2); g.add(lr);
-  const lg = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), navGrn); lg.position.set(-17, 0.6, -3.2); g.add(lg);
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), navRed); beacon.position.set(0, 2.4, -16.5); g.add(beacon);
+  const rd = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.6, 0.84), livery);
+  rd.position.z = -0.42; rudder.add(rd);
+  rudder.position.set(0, 5.25, -16.95); g.add(rudder);
+  // 航行灯：左翼尖红、右翼尖绿（模型 +X=左翼）；尾白灯；机背红色防撞灯
+  const lr = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), navRed); lr.position.set(17.75, 3.55, -5.35); g.add(lr);
+  const lg = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), navGrn); lg.position.set(-17.75, 3.55, -5.35); g.add(lg);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), navRed); beacon.position.set(0, 2.12, -2.0); g.add(beacon);
+  const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), navWhite); strobe.position.set(0, 0.62, -18.9); g.add(strobe);
   g.scale.setScalar(v.scale);
   g.userData.surfaces = { ailerons, elevator, rudder };
   return g;
@@ -2566,7 +2865,7 @@ function setAircraft(i) {
   state.aircraft = i;
   currentAERO = AIRCRAFT[i].aero;
   scene.remove(plane);
-  plane.traverse(o => { if (o.isMesh && o.material && o.material !== matBody && o.material !== matBlue && o.material !== matDark && o.material !== matGlass && o.material !== matEngine) o.material.dispose(); });
+  plane.traverse(o => { if (o.isMesh && o.material && !KEEP_MATS.has(o.material)) o.material.dispose(); });
   plane = createAirliner(i);
   scene.add(plane);
   resetToRunway();
