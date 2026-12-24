@@ -4872,102 +4872,770 @@ void main() {
       cl.scale.set(.009,.01,.024); cl.position.set(side*.22+k*.022,fb.y+.004,-.34); t.add(cl);
     }
   }
-
-  // ---------- 5. 闭合弯度翼型双翼（NACA 弯度截面放样，表面照片质感整翼羽纹贴图） ----------
-  let stU=[0,0.08,0.22,0.40,0.58,0.74,0.87,0.95,1.0],
-      stX=[0.15,0.62,1.46,2.40,3.32,4.14,4.74,5.02,5.15],
-      stZle=[-1.45,-1.50,-1.52,-1.46,-1.32,-1.12,-0.86,-0.64,-0.46],
-      stZte=[0.98,1.12,1.20,1.20,1.12,0.98,0.76,0.44,0.08],
-      stY=[0.36,0.38,0.40,0.41,0.42,0.43,0.44,0.45,0.45];
-  let lerpArr=(arr,xs,ys,u)=>{
-    if(u<=xs[0]) return ys[0];
-    for(let k=0;k<xs.length-1;k++){
-      if(u<=xs[k+1]){ let t=(u-xs[k])/(xs[k+1]-xs[k]); return ys[k]+(ys[k+1]-ys[k])*t; }
-    }
-    return ys[ys.length-1];
+  // ---------- 5. 立体分片羽衣：圆头方身羽片（中段平直方身 + 外端半圆头），翅膀/尾巴/躯干全由独立羽片构成，无实心翼板 ----------
+  // 羽片截面半宽轮廓 s∈[0,1]：羽根 10% 略收插入绒羽 → 中段 10%~68% 严格等宽平直（方身）→ 68%~100% 半圆圆头（与直边斜率连续相切）
+  let fyHalfW = s => {
+    if (s < 0.08) return 0.80 + 0.20 * (s / 0.08);
+    if (s <= 0.50) return 1.0;
+    let t = Math.min(1, (s - 0.50) / 0.50);
+    return Math.sqrt(Math.max(0, 1 - t * t));
   };
-  // 平滑单调插值 u→x（用 u 作参数而非 x，保证 UV u 与几何站位严格对应）
-  let wingPoint=(u,v)=>{ // 全局坐标 (wx, wy, wz) 左翼
-    let wx=lerpArr(stU,stU,stX,u), zle=lerpArr(stU,stU,stZle,u), zte=lerpArr(stU,stU,stZte,u), yb=lerpArr(stU,stU,stY,u);
-    let chord=Math.max(zte-zle,0.01);
-    let cam=0.06*chord*(1-0.42*u)*Math.sin(Math.PI*v);
-    return [wx, yb+cam, zle+v*(zte-zle), chord, u];
-  };
-  let NU=72, NJ=30, wpos=[], wuv=[], widx=[];
-  for(let iu=0;iu<=NU;iu++){
-    let u=iu/NU;
-    for(let js=0;js<=NJ;js++){
-      let phi=js/NJ*Math.PI*2, v=0.5-0.5*Math.cos(phi);
-      let [wx,y0,wz,chord]=wingPoint(u,v);
-      let thickMax=0.105*chord*(1-0.90*Math.pow(u,1.4));
-      let ht=thickMax*0.5*Math.sqrt(Math.max(0,1-Math.pow(1-2*v,2)));
-      let y=y0+(Math.sin(phi)>=0?ht:-ht);
-      // 翼组 S 位于 (.45,.33,-.32)，wiR 在其下
-      wpos.push(wx-.46, y-.34, wz+.32);
-      wuv.push(u, v);
-    }
-  }
-  for(let iu=0;iu<NU;iu++) for(let js=0;js<NJ;js++){
-    let a=iu*(NJ+1)+js, b=a+1, c= a+(NJ+1), d2=c+1;
-    widx.push(a,b,c, b,d2,c);
-  }
-  // 内端封口（消除翼根圆管口黑洞）
-  {
-    let [cx,cy,cz]=wingPoint(0,0.5);
-    let ci=wpos.length/3;
-    wpos.push(cx-.46, cy-.34+.03, cz+.32); wuv.push(0.01,0.35);
-    for(let js=0;js<NJ;js++) widx.push(ci, js, js+1);
-  }
-  let wg=new Tn;
-  wg.setAttribute('position',new un(new Float32Array(wpos),3));
-  wg.setAttribute('uv',new un(new Float32Array(wuv),2));
-  wg.setIndex(widx); wg.computeVertexNormals();
+  let fyRowsHi = [0, 0.08, 0.25, 0.50, 0.63, 0.76, 0.87, 0.95],
+    fyRowsMid = [0, 0.08, 0.50, 0.68, 0.84, 0.94],
+    fyRowsBody = [0, 0.08, 0.50, 0.72, 0.88];
 
-  let S=new xt; S.position.set(.46,.34,-.32); t.add(S);
-  let x=new xt; x.position.set(-.46,.34,-.32); t.add(x);
-  let wgL=(()=>{let g=new Tn, p2=new Float32Array(wpos.length);
-    for(let i=0;i<wpos.length;i+=3){p2[i]=-wpos[i];p2[i+1]=wpos[i+1];p2[i+2]=wpos[i+2];}
-    let ix=new Uint32Array(widx.length);
-    for(let i=0;i<widx.length;i+=3){ix[i]=widx[i];ix[i+1]=widx[i+2];ix[i+2]=widx[i+1];}
-    g.setAttribute('position',new un(p2,3));
-    g.setAttribute('uv',new un(new Float32Array(wuv),2));
-    g.setIndex(Array.from(ix)); g.computeVertexNormals(); return g;
+  // 程序化单根羽片贴图：根尖纵向明暗（根 AO）+ 中央羽轴亮槽 + 两侧斜羽枝细纹 + 左右羽缘与圆头外缘细暗边（渲染时每根羽毛边界分明）
+  let fyMakePlumeTex = (bibMode) => {
+    let W = 256, H = 512, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    let ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    // 羽根阴影渐变（s=0 顶部被上层羽毛盖住 → 暗；向中段过渡明亮）
+    let g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(28,20,12,0.25)');
+    g.addColorStop(0.10, 'rgba(28,20,12,0.12)');
+    g.addColorStop(0.30, 'rgba(28,20,12,0.0)');
+    g.addColorStop(0.86, 'rgba(255,255,255,0.03)');
+    g.addColorStop(1, bibMode ? 'rgba(255,248,232,0.16)' : 'rgba(35,28,20,0.07)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // 斜羽枝：从中央羽轴向两侧外下方斜伸的细密线条
+    ctx.strokeStyle = 'rgba(30,24,16,0.085)';
+    ctx.lineWidth = 1.5;
+    for (let y = 26; y < H - 6; y += 9) {
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5, y);
+      ctx.lineTo(0, y + 52);
+      ctx.moveTo(W * 0.5, y);
+      ctx.lineTo(W, y + 52);
+      ctx.stroke();
+    }
+    // 中央羽轴：暗槽 + 亮芯
+    ctx.strokeStyle = 'rgba(25,20,14,0.13)';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath(); ctx.moveTo(W * 0.5, 6); ctx.lineTo(W * 0.5, H * 0.94); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.30)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(W * 0.5, 8); ctx.lineTo(W * 0.5, H * 0.94); ctx.stroke();
+    // 左右两侧细暗边（u=0 与 u=1 对应羽片左直边与右直边）+ 底部圆头弧对应区柔暗边
+    ctx.fillStyle = 'rgba(22,18,12,0.25)';
+    ctx.fillRect(0, 0, 6, H);
+    ctx.fillRect(W - 6, 0, 6, H);
+    let ge = ctx.createLinearGradient(0, H * 0.86, 0, H);
+    ge.addColorStop(0, 'rgba(22,18,12,0)');
+    ge.addColorStop(1, 'rgba(22,18,12,0.20)');
+    ctx.fillStyle = ge;
+    ctx.fillRect(0, H * 0.86, W, H * 0.14);
+    if (bibMode) {
+      // 胸鳞「棕心米白边」：沿左、右、圆头外缘（矩形 UV 的三边正好映射几何三条边）画奶白羽缘
+      let rim = '#f3ead6';
+      ctx.fillStyle = rim;
+      ctx.fillRect(0, H * 0.20, 24, H * 0.80);
+      ctx.fillRect(W - 24, H * 0.20, 24, H * 0.80);
+      ctx.fillRect(0, H - 40, W, 40);
+      // 米白边内侧柔和过渡，不生硬贴纸感
+      ctx.fillStyle = 'rgba(243,234,214,0.55)';
+      ctx.fillRect(32, H * 0.22, 9, H * 0.78);
+      ctx.fillRect(W - 41, H * 0.22, 9, H * 0.78);
+      ctx.fillRect(0, H - 65, W, 9);
+      ctx.fillStyle = 'rgba(30,20,10,0.16)';
+      ctx.fillRect(0, 0, 2.5, H);
+      ctx.fillRect(W - 2.5, 0, 2.5, H);
+    } else {
+      // 外端圆头段柔光提亮（羽尖略微透光，轻薄羽毛感）
+      let gt = ctx.createLinearGradient(0, H * 0.50, 0, H);
+      gt.addColorStop(0, 'rgba(255,255,255,0)');
+      gt.addColorStop(0.65, 'rgba(255,255,255,0.05)');
+      gt.addColorStop(1, 'rgba(255,255,255,0.12)');
+      ctx.fillStyle = gt;
+      ctx.fillRect(6, H * 0.50, W - 12, H * 0.50);
+    }
+    let tx = new Rr(c);
+    tx.flipY = false;
+    tx.colorSpace = re;
+    tx.anisotropy = 4;
+    return tx;
+  };
+  let fyTexPlume = fyMakePlumeTex(false),
+    fyTexBib = fyMakePlumeTex(true);
+  // 统一羽片材质：vertexColors 染保留原色板，DoubleSide 保证任意角度可见，微自发光保留逆光鲜亮感
+  let fyMatPlume = new xa({
+      map: fyTexPlume,
+      bumpMap: fyTexPlume,
+      bumpScale: 0.004,
+      vertexColors: !0,
+      roughness: .86,
+      metalness: 0,
+      side: 2,
+      emissive: new K('#2c4928'),
+      emissiveIntensity: .20
+    }),
+    fyMatBib = new xa({
+      map: fyTexBib,
+      bumpMap: fyTexBib,
+      bumpScale: 0.004,
+      vertexColors: !0,
+      roughness: .88,
+      metalness: 0,
+      side: 2,
+      emissive: new K('#2a2418'),
+      emissiveIntensity: .12
+    });
+
+  // 羽片收集器：按 (组, 材质) 合并成单一 BufferGeometry，控制 draw call
+  let fyMkBuilder = () => ({ pos: [], uv: [], col: [], idx: [] });
+  let fyPushGrid = (B, nRows, colsU, getP, cRoot, cTip, opt) => {
+    opt = opt || {};
+    let base = B.pos.length / 3,
+      colJit = opt.jit ?? 1,
+      cTmp = new K;
+    for (let r = 0; r < nRows.length; r++) {
+      let s = nRows[r];
+      for (let c = 0; c < 5; c++) {
+        let u = colsU[c],
+          p3 = getP(u, s);
+        B.pos.push(p3.x, p3.y, p3.z);
+        B.uv.push(u, s);
+        cTmp.copy(cRoot).lerp(cTip, Math.min(1, s));
+        // 尾尖/羽尖局部晕染（可选）
+        if (opt.tipCol && s > 0.84) cTmp.lerp(opt.tipCol, ((s - 0.84) / 0.16) * (opt.tipMix || 0.3));
+        B.col.push(cTmp.r * colJit, cTmp.g * colJit, cTmp.b * colJit);
+      }
+    }
+    for (let r = 0; r < nRows.length - 1; r++) {
+      for (let c = 0; c < 4; c++) {
+        let a = base + r * 5 + c,
+          b = a + 1,
+          cc = a + 5,
+          dd = cc + 1;
+        B.idx.push(a, cc, b, b, cc, dd);
+      }
+    }
+    // 外端半圆圆顶收顶（单顶点扇形，避免退化三角形）
+    let lastS = nRows[nRows.length - 1],
+      pTip = getP(0.5, 1.0),
+      tipIdx = B.pos.length / 3;
+    B.pos.push(pTip.x, pTip.y, pTip.z);
+    B.uv.push(0.5, 1);
+    cTmp.copy(cRoot).lerp(cTip, 1);
+    if (opt.tipCol) cTmp.lerp(opt.tipCol, opt.tipMix || 0.3);
+    B.col.push(cTmp.r * colJit, cTmp.g * colJit, cTmp.b * colJit);
+    let row0 = base + (nRows.length - 1) * 5;
+    for (let c = 0; c < 4; c++) B.idx.push(row0 + c + 1, row0 + c, tipIdx);
+    return lastS;
+  };
+
+  // 空间羽片（翅膀/尾巴）：根点 root、尖端点 tip、法向参考 nrmUp，沿长度下垂 drop、微拱 arch、横向拱度 camber
+  let fyAddSpaceFeather = (B, opt) => {
+    let root = opt.root,
+      tip = opt.tip,
+      D = new V().subVectors(tip, root),
+      L = D.length();
+    D.normalize();
+    let N0 = opt.nrmUp ? opt.nrmUp.clone().normalize() : new V(0, 1, 0);
+    let W = new V().crossVectors(N0, D);
+    if (W.lengthSq() < 1e-6) W.set(1, 0, 0);
+    W.normalize();
+    let Nn = new V().crossVectors(D, W).normalize();
+    let width = opt.width,
+      drop = opt.drop || 0,
+      arch = opt.arch || 0,
+      camber = opt.camber ?? 0.008,
+      sideBend = opt.sideBend || 0,
+      skew = opt.skew || 0,
+      rows = opt.rows || fyRowsMid,
+      cRoot = opt.cRoot,
+      cTip = opt.cTip || opt.cRoot,
+      surfFn = opt.surfFn || null; // (wx, wz) => 翼面高度 wy；非空时羽片精确贴合共曲面
+    let getP = (u, s) => {
+        let hw = fyHalfW(s),
+          lx = (u - 0.5) * width * hw + skew * s * s,
+          lz = s * L,
+          ly = -drop * Math.pow(s, 1.65) + arch * Math.sin(Math.PI * s) + camber * Math.sin(Math.PI * u) * (0.35 + 0.65 * s) + sideBend * (u - 0.5) * 2 * s;
+        let p = root.clone().addScaledVector(W, lx).addScaledVector(Nn, ly).addScaledVector(D, lz);
+        if (surfFn) {
+          // p 当前已在局部/世界系中：由 opt.surfLocal 把 (x,z) 转成高度或整体替换 y
+          let h = surfFn(p.x, p.z, u, s, lx);
+          p.y = h + camber * Math.sin(Math.PI * u) * (0.25 + 0.75 * s);
+        }
+        return p;
+      },
+      sampleP = s => getP(0.5, s);
+    fyPushGrid(B, rows, [0, 0.25, 0.5, 0.75, 1], getP, cRoot, cTip, { tipCol: opt.tipCol, tipMix: opt.tipMix, jit: opt.jit ?? 1 });
+    return { tipFn: sampleP, root: root, tip: tip };
+  };
+
+  // 镜像 builder（右翼 → 左翼）：x 取反、三角形绕序翻转保持正面法线朝外，UV/颜色完全不变
+  let fyMirrorBuilder = B => {
+    let M2 = { pos: new Array(B.pos.length), uv: B.uv.slice(), col: B.col.slice(), idx: new Array(B.idx.length) };
+    for (let i = 0; i < B.pos.length; i += 3) {
+      M2.pos[i] = -B.pos[i];
+      M2.pos[i + 1] = B.pos[i + 1];
+      M2.pos[i + 2] = B.pos[i + 2];
+    }
+    for (let i = 0; i < B.idx.length; i += 3) {
+      M2.idx[i] = B.idx[i];
+      M2.idx[i + 1] = B.idx[i + 2];
+      M2.idx[i + 2] = B.idx[i + 1];
+    }
+    return M2;
+  };
+  let fyBuildMesh = (B, mat) => {
+    let g = new Tn;
+    g.setAttribute('position', new un(new Float32Array(B.pos), 3));
+    g.setAttribute('uv', new un(new Float32Array(B.uv), 2));
+    g.setAttribute('color', new un(new Float32Array(B.col), 3));
+    g.setIndex(B.idx);
+    g.computeVertexNormals();
+    let m = new q(g, mat);
+    m.frustumCulled = false;
+    return m;
+  };
+
+  // ---------- 5A. 躯干立体绒羽：贴合身体曲面 surfPt 叠瓦铺羽，保留翠绿背羽、草绿肋羽、棕心米白边胸鳞与深褐头帽 ----------
+  (() => {
+    let rndB = rngSeed(20261224),
+      bGreen = fyMkBuilder(),
+      bCap = fyMkBuilder(),
+      bBib = fyMkBuilder(),
+      wrapPi = a => {
+        while (a > Math.PI) a -= 2 * Math.PI;
+        while (a < -Math.PI) a += 2 * Math.PI;
+        return a;
+      },
+      bibHalfW2 = v => {
+        if (v < 0.105 || v > 0.38) return 0;
+        let t = (v - 0.105) / 0.275,
+          base = 0.088 + 0.062 * Math.sin(Math.PI * Math.min(1, t * 0.82)),
+          endRound = t > 0.80 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.80) / 0.20, 2))) : Math.pow(Math.min(1, t / 0.16), 0.55);
+        return base * endRound;
+      },
+      capW2 = v => 0.188 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, v / 0.24))), 0.52),
+      fySurfN = (z, th) => {
+        let ez = surfPt(z + 0.01, th).sub(surfPt(z - 0.01, th)),
+          et = surfPt(z, th + 0.01).sub(surfPt(z, th - 0.01)),
+          nn = new V().crossVectors(et, ez).normalize();
+        // et × ez：在 theta=0 时 et=+X, ez=+Z → X×Z=-Y（朝内），故取反保证朝外
+        if (nn.y * Math.cos(th) < 0) nn.negate();
+        return nn;
+      };
+    let z = -2.94, rowIdx = 0;
+    while (z < 0.70) {
+      let pp = interpProf(z),
+        rLocal = (pp[2] + (pp[3] + pp[4]) * 0.5) * 0.5,
+        arcPitch = 0.148,
+        nCol = Math.max(10, Math.round((2 * Math.PI * rLocal) / arcPitch)),
+        dTh = 2 * Math.PI / nCol,
+        isCapZone = z < -2.18,
+        vTex = (z + 3.06) / 3.81,
+        bibHW = bibHalfW2(vTex),
+        capLim = capW2(vTex) * 2 * Math.PI * 0.90;
+      for (let k = 0; k < nCol; k++) {
+        let th0 = (k + (rowIdx % 2 ? 0.5 : 0)) * dTh;
+        th0 = ((th0 + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+        let absTh = Math.abs(th0),
+          aFromBelly = Math.abs(wrapPi(th0 - Math.PI));
+        // 避让眼与白眼圈
+        if (Math.abs(z + 2.80) < 0.16 && Math.abs(absTh - 1.435) < 0.30) continue;
+        if (z < -2.88 && absTh > 2.05) continue;
+        if (z < -2.97) continue;
+        // 避让腹部小灰爪区域
+        if (z > -0.58 && z < -0.18 && aFromBelly < 0.33) continue;
+
+        let inCap = isCapZone && (absTh < capLim - 0.07 || (absTh < capLim + 0.06 && rndB() < 0.5)),
+          inBib = !inCap && aFromBelly < bibHW * 2 * Math.PI * 0.90;
+        let lenZ = (inCap ? 0.18 : 0.27) * (0.96 + rndB() * 0.08),
+          fracW = inCap ? 0.90 : (inBib ? 0.95 : 0.94),
+          dThHalf = (dTh * fracW) * 0.5,
+          zBase = z + (rndB() - 0.5) * 0.012;
+        let cR, cT, B, mJit = 0.985 + rndB() * 0.03;
+        if (inCap) {
+          cR = new K('#3a302b');
+          cT = new K('#473c35').lerp(new K('#52463d'), rndB() * 0.5);
+          B = bCap;
+        } else if (inBib) {
+          cR = new K(hexMix('#6a3e23', '#8a5632', rndB() * 0.7));
+          cT = cR.clone().lerp(new K('#7a4a2b'), 0.20);
+          B = bBib;
+        } else {
+          let backness = Math.cos(th0),
+            tHue = Math.min(1, Math.max(0, (backness + 0.2) / 1.2));
+          cR = new K(hexMix('#4b982c', '#43952b', tHue));
+          cT = new K(hexMix('#6b9c31', '#58aa37', tHue)).lerp(new K('#5fb139'), 0.4);
+          B = bGreen;
+        }
+        let baseLift = inBib ? 0.009 : (inCap ? 0.005 : 0.006),
+          tipLift = inBib ? 0.010 : (inCap ? 0.008 : 0.009);
+        let getP = (u, s) => {
+          let zz = zBase + s * lenZ,
+            th = th0 + (u - 0.5) * 2 * dThHalf * fyHalfW(s) * 1.04,
+            lift = baseLift + tipLift * Math.pow(s, 2.2) + 0.003 * Math.sin(Math.PI * u) * Math.sin(Math.PI * s),
+            baseP = surfPt(zz, th),
+            nrm = fySurfN(zz, th);
+          return baseP.addScaledVector(nrm, lift);
+        };
+        fyPushGrid(B, fyRowsBody, [0, 0.25, 0.5, 0.75, 1], getP, cR, cT, { jit: mJit });
+      }
+      z += isCapZone ? 0.095 : 0.138;
+      rowIdx++;
+    }
+    t.add(fyBuildMesh(bGreen, fyMatPlume));
+    t.add(fyBuildMesh(bCap, fyMatPlume));
+    t.add(fyBuildMesh(bBib, fyMatBib));
   })();
-  let wiR=new xt; wiR.rotation.x=.045; S.add(wiR);
-  let wiL=new xt; wiL.rotation.x=.045; x.add(wiL);
-  wiR.add(new q(wg,matWing));
-  wiL.add(new q(wgL,matWing));
-  let T=new bt;T.position.set(3.68,0.24,0.55); wiR.add(T);
-  let E=new bt;E.position.set(3.68,0.24,0.55); wiL.add(E);
 
-  // ---------- 6. 修长枣红楔形尾（薄翼型闭合曲面 + 尾羽贴图） ----------
-  let M=new xt; M.position.set(0,.135,.66); t.add(M);
-  let tpos=[], tuv=[], tidx=[], NT=40, NJT=16;
-  for(let i=0;i<=NT;i++){
-    let tt=i/NT;
-    let zg=0.56+tt*(2.82-0.56);
-    let hw=(0.33+0.31*Math.sin(Math.min(1,tt/0.45)*Math.PI*0.5))*Math.sqrt(Math.max(0.001,1-Math.pow(Math.max(0,(tt-0.90)/0.10),2)));
-    for(let js=0;js<=NJT;js++){
-      let phi=js/NJT*Math.PI*2, cs=Math.cos(phi), sn=Math.sin(phi);
-      let lx=cs*hw, ly=sn*0.014*(1-tt*0.5)+tt*0.05; // 尾面微上翘弧度
-      tpos.push(lx, ly, zg-.66);
-      tuv.push(0.5+0.5*cs, tt);
+  // ---------- 5B. 分层立体双翼：肩羽/小覆羽/中覆羽/大覆羽/次级飞羽/初级飞羽，羽片独立散开留缝，后半段自然下垂 ----------
+  let S = new xt;
+  S.position.set(.40, .50, -.58);
+  t.add(S);
+  let x = new xt;
+  x.position.set(-.40, .50, -.58);
+  t.add(x);
+  let wiR = new xt;
+  wiR.rotation.x = .035;
+  S.add(wiR);
+  let wiL = new xt;
+  wiL.rotation.x = .035;
+  x.add(wiL);
+
+  let fyWingData = (() => {
+    // 坐标系：右翼身体局部 (bx 展向 +X, bz 弦向 +Z 朝后, by 向上)
+    let shX = 0.40, shY = 0.50, shZ = -0.58,
+      toLocal = p3 => new V(p3.x - shX, p3.y - shY, p3.z - shZ),
+      wristBody = new V(2.85, 0.50, -0.50), // 腕关节（掌骨起点）：初级飞羽在此局部组内扇形展开
+      wristLocal = toLocal(wristBody);
+
+    // 光滑翼面高度函数（身体局部坐标）：所有覆羽/飞羽共享同一曲面，保证柔顺服帖不翘棱
+    // 前缘圆拱上挺，沿弦向（+Z）平滑下倾，翅膀后半段自然下垂；展向略带滑翔弧度，外翼不僵直上翘
+    let fySurfY = (bx, bz) => {
+      let spanArc = 0.055 * Math.sin(Math.PI * Math.min(1.1, bx / 4.4)) - 0.045 * Math.pow(Math.max(0, bx - 2.5) / 1.8, 1.6),
+        chordDrop = -0.27 * Math.pow(Math.max(0, bz + 0.90) / 2.10, 1.8); // 前段挺括、翅膀后半段柔和加速下垂
+      return 0.535 + spanArc + chordDrop;
+    };
+    // 转成「肩组局部坐标下的高度」供 surfFn 回调（回调收到的是 local 坐标 x,z）
+    // local.x = bx - shX, local.z = bz - shZ → bx = lx + shX, bz = lz + shZ
+    let mkSurfFn = liftBase => (lx, lz) => fySurfY(lx + shX, lz + shZ) + liftBase - shY;
+
+    let Bprim = fyMkBuilder(), // 初级飞羽（腕组局部坐标）
+      Bsec = fyMkBuilder(), // 次级飞羽（肩组局部坐标）
+      BGcov = fyMkBuilder(), // 大覆羽 + 手覆羽（独立柔性跟随组）
+      Bcov = fyMkBuilder(), // 中/小覆羽 + 前缘羽 + 肩羽（固定于翼骨组）
+      Bunder = fyMkBuilder(); // 翼下深衬 + 翼下覆羽
+
+    // 1) 初级飞羽 8 根：根沿掌骨斜线、尖沿外扇弧线给定，垂直羽轴净间距达 0.25（羽宽 0.19 → 真实空气净缝 0.06），宽圆头方身
+    let primInfos = [];
+    for (let i = 0; i < 8; i++) {
+      let f = i / 7, // 0 最外翼尖 -> 1 最内接次级
+        rx = 3.55 - f * 1.015, // 3.55 -> 2.535
+        rz = -0.78 + f * 0.08, // -0.78 -> -0.70
+        tx = 4.46 - f * 1.575, // 4.46 -> 2.885
+        tz = 0.12 + f * 0.735; // 0.12 -> 0.855（与次级最外后缘 0.88 平滑相接）
+      let cRoot = new K(hexMix('#2d8b64', '#2384b5', Math.min(1, f * 0.85))),
+        cTip = new K(hexMix('#257a72', '#2384b5', f)).lerp(new K('#175f9c'), 0.22 + f * 0.25);
+      let rootL = new V(toLocal(new V(rx, 0, rz)).x, fySurfY(rx, rz) + 0.004 - shY, toLocal(new V(rx, 0, rz)).z),
+        tipL = new V(toLocal(new V(tx, 0, tz)).x, fySurfY(tx, tz) + 0.004 - 0.04 - shY, toLocal(new V(tx, 0, tz)).z);
+      fyAddSpaceFeather(Bprim, {
+        root: rootL.clone().sub(wristLocal),
+        tip: tipL.clone().sub(wristLocal),
+        width: 0.190,
+        drop: 0,
+        arch: 0.004,
+        camber: 0.007,
+        rows: fyRowsHi,
+        cRoot,
+        cTip,
+        jit: 0.99 + (i % 2) * 0.015
+      });
+      primInfos.push({ rx, rz, tx, tz });
     }
-  }
-  for(let i=0;i<NT;i++) for(let js=0;js<NJT;js++){
-    let a=i*(NJT+1)+js, b=a+1, c=a+NJT+1, d2=c+1;
-    tidx.push(a,c,b, b,c,d2);
-  }
-  let tg=new Tn;
-  tg.setAttribute('position',new un(new Float32Array(tpos),3));
-  tg.setAttribute('uv',new un(new Float32Array(tuv),2));
-  tg.setIndex(tidx); tg.computeVertexNormals();
-  M.add(new q(tg,matTail));
+
+    // 2) 次级飞羽 11 根：前臂展向 0.34→2.36（列距 0.202），羽宽 0.184（细空气缝 0.018、圆头缝更大），后缘弧顺接初级
+    for (let j = 0; j < 11; j++) {
+      let g = j / 10,
+        rx = 0.34 + g * 2.02,
+        rz = -0.48 - g * 0.12,
+        tz = 1.26 - 0.38 * Math.pow(g, 1.3) + 0.03 * Math.sin(Math.PI * g),
+        tx = rx + 0.05 + 0.08 * g;
+      let cRoot = new K(hexMix('#3b8d3a', '#2d8b64', Math.min(1, g * 1.1))),
+        cTip = new K(hexMix('#2f7d3c', '#257a72', g)).lerp(new K('#2384b5'), Math.max(0, g - 0.5) * 0.55);
+      let rootL = toLocal(new V(rx, fySurfY(rx, rz) + 0.004, rz)),
+        tipL = toLocal(new V(tx, fySurfY(tx, tz) + 0.004 - 0.04, tz));
+      fyAddSpaceFeather(Bsec, {
+        root: rootL,
+        tip: tipL,
+        width: 0.172,
+        drop: 0,
+        arch: 0.004,
+        camber: 0.007,
+        rows: fyRowsHi,
+        cRoot,
+        cTip,
+        jit: 0.99 + (j % 3) * 0.008
+      });
+    }
+
+    // 3) 大覆羽（内翼 14 根宽 0.158 层叠盖到 z≈0.34）+ 手覆羽（8 根青蓝圆头宽羽盖初级根 30%，与外翼大覆羽色衔接）
+    for (let i = 0; i < 14; i++) {
+      let f = i / 13,
+        bx = 0.32 + f * 2.14,
+        rz = -0.96 + (i % 2 ? 0.025 : -0.025),
+        tz = 0.34 - f * 0.06 + (i % 2 ? 0.025 : -0.025);
+      fyAddSpaceFeather(BGcov, {
+        root: toLocal(new V(bx, fySurfY(bx, rz) + 0.009, rz)),
+        tip: toLocal(new V(bx + 0.04, fySurfY(bx + 0.04, tz) + 0.008, tz)),
+        width: 0.158,
+        drop: 0,
+        arch: 0.004,
+        camber: 0.006,
+        rows: fyRowsMid,
+        cRoot: new K(hexMix('#3b9028', '#4ca233', f)),
+        cTip: new K(hexMix('#56ab36', '#62b73e', f)).lerp(new K('#2d8b64'), f * 0.4),
+        jit: 0.99 + (i % 3) * 0.008
+      });
+    }
+    for (let i = 0; i < 8; i++) {
+      let f = i / 7,
+        rxFly = 3.55 - f * 1.015,
+        rzFly = -0.78 + f * 0.08,
+        txFly = 4.46 - f * 1.575,
+        tzFly = 0.12 + f * 0.735,
+        // 沿飞羽方向伸出 40% 长度作为手覆羽，根往前移 0.14 压在内侧大覆羽之上
+        rx = rxFly - 0.06, rz = rzFly - 0.14,
+        tx = rx + (txFly - rxFly) * 0.44, tz = rz + (tzFly - rzFly) * 0.44;
+      fyAddSpaceFeather(BGcov, {
+        root: toLocal(new V(rx, fySurfY(rx, rz) + 0.009, rz)),
+        tip: toLocal(new V(tx, fySurfY(tx, tz) + 0.008, tz)),
+        width: 0.138,
+        drop: 0,
+        arch: 0.004,
+        camber: 0.006,
+        rows: fyRowsMid,
+        cRoot: new K(hexMix('#2d8b64', '#2a8c7c', f)),
+        cTip: new K(hexMix('#2f97a2', '#2384b5', 0.2 + f * 0.6)),
+        jit: 0.99 + (i % 2) * 0.012
+      });
+    }
+
+    // 4) 中覆羽 15 根：根 -1.12 → 尖 -0.24（稳稳盖住大覆羽根上半段），宽 0.150 叠瓦相触
+    for (let i = 0; i < 15; i++) {
+      let f = i / 14,
+        bx = 0.32 + f * 2.20,
+        rz = -1.12 + (i % 2 ? 0.022 : -0.022),
+        tz = -0.24 + (i % 2 ? 0.025 : -0.025) - f * 0.04;
+      fyAddSpaceFeather(Bcov, {
+        root: toLocal(new V(bx, fySurfY(bx, rz) + 0.016, rz)),
+        tip: toLocal(new V(bx + 0.03, fySurfY(bx + 0.03, tz) + 0.015, tz)),
+        width: 0.150,
+        drop: 0,
+        arch: 0.003,
+        camber: 0.006,
+        rows: fyRowsMid,
+        cRoot: new K('#46a02c').lerp(new K('#339c83'), Math.max(0, f - 0.7) * 0.6),
+        cTip: new K(hexMix('#62b63c', '#74c445', f * 0.45)).lerp(new K('#40ac97'), Math.max(0, f - 0.75) * 0.6),
+        jit: 0.99 + (i % 3) * 0.008
+      });
+    }
+
+    // 5) 小覆羽 + 外翼前缘覆羽 + 前缘包羽（层层压根、平顺服帖）
+    for (let i = 0; i < 17; i++) {
+      let f = i / 16,
+        bx = 0.28 + f * 2.32,
+        rz = -1.24 + (i % 2 ? 0.02 : -0.02),
+        tz = -0.60 + (i % 2 ? 0.025 : -0.025) - f * 0.05;
+      fyAddSpaceFeather(Bcov, {
+        root: toLocal(new V(bx, fySurfY(bx, rz) + 0.023, rz)),
+        tip: toLocal(new V(bx + 0.02, fySurfY(bx + 0.02, tz) + 0.022, tz)),
+        width: 0.140,
+        drop: 0,
+        arch: 0.003,
+        camber: 0.006,
+        rows: fyRowsBody,
+        cRoot: new K('#55ad34').lerp(new K('#32978f'), Math.max(0, f - 0.75) * 0.85),
+        cTip: new K('#6ec244').lerp(new K('#3ca7a4'), Math.max(0, f - 0.75) * 0.85),
+        jit: 0.99 + (i % 3) * 0.008
+      });
+    }
+    for (let i = 0; i < 15; i++) {
+      let f = i / 14,
+        bx = 2.38 + f * 1.10,
+        rz = -1.04 + f * 0.20 + (i % 2 ? 0.02 : -0.02),
+        tz = rz + 0.50 - f * 0.08;
+      fyAddSpaceFeather(Bcov, {
+        root: toLocal(new V(bx, fySurfY(bx, rz) + 0.030, rz)),
+        tip: toLocal(new V(bx + 0.05, fySurfY(bx + 0.05, tz) + 0.028, tz)),
+        width: 0.132,
+        drop: 0,
+        arch: 0.003,
+        camber: 0.006,
+        rows: fyRowsBody,
+        cRoot: new K('#3fa644').lerp(new K('#2f9588'), f * 0.5),
+        cTip: new K('#58b445').lerp(new K('#329a9c'), f * 0.6),
+        jit: 0.99 + (i % 3) * 0.008
+      });
+    }
+    let zleWing = bx => {
+      if (bx < 2.4) return -1.34 - 0.07 * Math.sin((bx / 2.4) * Math.PI);
+      return -1.34 + (bx - 2.4) * 0.25;
+    };
+    for (let i = 0; i < 26; i++) {
+      let f = i / 25,
+        bx = 0.26 + f * 3.30,
+        zL = zleWing(bx),
+        rz = zL - 0.01,
+        tz = zL + 0.44 - f * 0.06;
+      fyAddSpaceFeather(Bcov, {
+        root: toLocal(new V(bx, fySurfY(bx, rz) + 0.006, rz)),
+        tip: toLocal(new V(bx + 0.03, fySurfY(bx + 0.03, tz) + 0.024, tz)),
+        width: 0.126,
+        drop: 0,
+        arch: 0.004,
+        camber: 0.007,
+        rows: fyRowsBody,
+        cRoot: new K('#55ad34').lerp(new K('#32978f'), Math.max(0, f - 0.72) * 1.0),
+        cTip: new K('#6ec244').lerp(new K('#3ca7a4'), Math.max(0, f - 0.72) * 1.0),
+        jit: 0.99 + (i % 3) * 0.008
+      });
+    }
+
+    // 6) 肩羽/肩胛羽簇：从躯干背侧高处沿体侧曲面顺铺盖住翼根内缝（贴在体表到翼根过渡，不架高）
+    let rndS = rngSeed(445566);
+    for (let i = 0; i < 36; i++) {
+      let row = Math.floor(i / 12), col = i % 12,
+        bx = 0.14 + col * 0.055 + (row % 2 ? 0.022 : 0),
+        bz = -1.24 + row * 0.25 + (col / 11) * 0.14,
+        // 靠近身体中线（bx 小）贴在背部羽毛上方，往外滑到翼面
+        tOut = Math.min(1, Math.max(0, (bx - 0.12) / 0.48)),
+        bodyTopY = 0.60 - row * 0.02,
+        yb = bodyTopY * (1 - tOut) + (fySurfY(bx, bz) + 0.034) * tOut;
+      fyAddSpaceFeather(Bcov, {
+        root: toLocal(new V(bx, yb, bz)),
+        tip: toLocal(new V(bx + 0.25, (yb - 0.02) * 0.3 + (fySurfY(bx + 0.25, bz + 0.46) + 0.032) * 0.7, bz + 0.46)),
+        width: 0.12,
+        drop: 0,
+        arch: 0.006,
+        camber: 0.007,
+        rows: fyRowsBody,
+        cRoot: new K('#489b2e'),
+        cTip: new K(hexMix('#54a837', '#62b73e', rndS() * 0.5)),
+        jit: 0.985 + rndS() * 0.025
+      });
+    }
+
+    // 7) 翼下衬羽紧贴飞羽下方（-0.011），翼下覆羽 -0.020：翼厚仅 2cm 柔羽层，侧视无黑夹层
+    for (let k = 0; k < 11; k++) {
+      let f = k / 10, bx = 0.38 + f * 1.98;
+      fyAddSpaceFeather(Bunder, {
+        root: toLocal(new V(bx, fySurfY(bx, -0.5) - 0.011, -0.50)),
+        tip: toLocal(new V(bx + 0.04, fySurfY(bx + 0.04, 0.95) - 0.012, 0.95)),
+        width: 0.24,
+        drop: 0,
+        arch: 0,
+        camber: 0,
+        rows: fyRowsBody,
+        cRoot: new K('#2a6e31'),
+        cTip: new K('#33813b')
+      });
+    }
+    // 外翼飞羽间的深蓝青暗衬（紧贴飞羽下方，令初级飞羽间 6cm 缝呈深邃阴影而非漏穿）
+    for (let k = 0; k < 8; k++) {
+      let f = k / 7,
+        rx = 3.45 - f * 0.85, rz = -0.78,
+        tx = 4.30 - f * 1.45, tz = 0.18 + f * 0.62;
+      fyAddSpaceFeather(Bunder, {
+        root: toLocal(new V(rx, fySurfY(rx, rz) - 0.011, rz)),
+        tip: toLocal(new V(tx, fySurfY(tx, tz) - 0.011, tz)),
+        width: 0.15,
+        drop: 0,
+        arch: 0,
+        camber: 0,
+        rows: fyRowsBody,
+        cRoot: new K('#165078'),
+        cTip: new K('#1b6291')
+      });
+    }
+    for (let k = 0; k < 16; k++) {
+      let f = k / 15, bx = 0.34 + f * 2.35;
+      let rootZ = -1.16 + f * 0.05;
+      fyAddSpaceFeather(Bunder, {
+        root: toLocal(new V(bx, fySurfY(bx, rootZ) - 0.020, rootZ)),
+        tip: toLocal(new V(bx + 0.04, fySurfY(bx + 0.04, rootZ + 0.90) - 0.020, rootZ + 0.90)),
+        width: 0.19,
+        nrmUp: new V(0, -1, 0),
+        drop: 0,
+        arch: 0,
+        camber: 0.004,
+        rows: fyRowsBody,
+        cRoot: new K('#3a7d28'),
+        cTip: new K('#4f8e35')
+      });
+    }
+
+    return { Bprim, Bsec, BGcov, Bcov, Bunder, wristLocal, primTips: primInfos.map(p => ({ tip: new V(p.tx, fySurfY(p.tx, p.tz) - 0.05, p.tz) })) };
+  })();
+
+  // 挂载右翼子组（腕部初级飞羽独立成组、次级飞羽、大覆羽、中/小覆羽与肩羽、翼下覆羽）
+  let wPrimG_R = new xt;
+  wPrimG_R.position.copy(fyWingData.wristLocal);
+  wiR.add(wPrimG_R);
+  wPrimG_R.add(fyBuildMesh(fyWingData.Bprim, fyMatPlume));
+
+  let wSecR = fyBuildMesh(fyWingData.Bsec, fyMatPlume);
+  wiR.add(wSecR);
+  let wGCovG_R = new xt;
+  wiR.add(wGCovG_R);
+  wGCovG_R.add(fyBuildMesh(fyWingData.BGcov, fyMatPlume));
+  wiR.add(fyBuildMesh(fyWingData.Bcov, fyMatPlume));
+  wiR.add(fyBuildMesh(fyWingData.Bunder, fyMatPlume));
+
+  // 左翼：几何精确镜像（含子组局部坐标），腕组位置取负 X
+  let wPrimG_L = new xt;
+  wPrimG_L.position.set(-fyWingData.wristLocal.x, fyWingData.wristLocal.y, fyWingData.wristLocal.z);
+  wiL.add(wPrimG_L);
+  wPrimG_L.add(fyBuildMesh(fyMirrorBuilder(fyWingData.Bprim), fyMatPlume));
+
+  let wSecL = fyBuildMesh(fyMirrorBuilder(fyWingData.Bsec), fyMatPlume);
+  wiL.add(wSecL);
+  let wGCovG_L = new xt;
+  wiL.add(wGCovG_L);
+  wGCovG_L.add(fyBuildMesh(fyMirrorBuilder(fyWingData.BGcov), fyMatPlume));
+  wiL.add(fyBuildMesh(fyMirrorBuilder(fyWingData.Bcov), fyMatPlume));
+  wiL.add(fyBuildMesh(fyMirrorBuilder(fyWingData.Bunder), fyMatPlume));
+
+  // 拖尾流光锚点：精确落在两侧最外初级飞羽的羽尖（修复原左翼锚点偏向内侧的 bug）
+  let fyOuterTip = fyWingData.primTips[0],
+    fyTpLocal = fyOuterTip.tip.clone(),
+    T = new bt;
+  // Bprim 顶点局部 = toLocal(bodyP) - wristLocal，T 挂在 wPrimG_R 下直接用同一局部坐标
+  T.position.copy(new V(fyTpLocal.x - 0.40, fyTpLocal.y - 0.50, fyTpLocal.z + 0.58).sub(fyWingData.wristLocal));
+  wPrimG_R.add(T);
+  let E = new bt;
+  E.position.set(-T.position.x, T.position.y, T.position.z);
+  wPrimG_L.add(E);
+
+  // ---------- 6. 分片枣红扇形尾：10 根独立圆头方身尾羽散开留缝 + 翠绿尾上覆羽过渡（无红色实心板） ----------
+  let M = new xt;
+  M.position.set(0, .135, .66);
+  t.add(M);
+  let Btail = fyMkBuilder(),
+    BtailCov = fyMkBuilder(),
+    BtailUnder = fyMkBuilder();
+  (() => {
+    let nT = 9,
+      cUnder = new K('#6e1b10');
+    for (let k = 0; k < 7; k++) {
+      let sp = (k / 6 - 0.5) * 2;
+      fyAddSpaceFeather(BtailUnder, {
+        root: new V(sp * 0.09, -0.014, 0.0),
+        tip: new V(sp * 0.56, -0.014, 1.40 - 0.20 * Math.abs(sp)),
+        width: 0.26,
+        drop: 0,
+        arch: 0.008,
+        camber: 0,
+        rows: fyRowsBody,
+        cRoot: cUnder,
+        cTip: cUnder.clone().multiplyScalar(1.15)
+      });
+    }
+    for (let k = 0; k < nT; k++) {
+      let sp = (k - (nT - 1) / 2) / ((nT - 1) / 2),
+        asp = Math.abs(sp),
+        rx = sp * 0.12,
+        rz = 0.0,
+        tx = sp * 0.92,
+        tz = 1.68 - 0.22 * Math.pow(asp, 1.3),
+        ry = 0.01,
+        ty = 0.035 - asp * 0.012;
+      let cMain = new K(hexMix('#c9381e', '#b82d19', Math.min(1, asp * 0.85))),
+        cRootT = cMain.clone().multiplyScalar(0.86);
+      fyAddSpaceFeather(Btail, {
+        root: new V(rx, ry, rz),
+        tip: new V(tx, ty, tz),
+        width: 0.178,
+        drop: 0,
+        arch: 0.018,
+        camber: 0.006,
+        skew: 0,
+        rows: fyRowsHi,
+        cRoot: cRootT,
+        cTip: cMain,
+        tipCol: new K('#8f2214'),
+        tipMix: 0.24,
+        jit: 0.99 + (k % 2) * 0.01
+      });
+    }
+    // 7 根宽圆翠绿尾上覆羽：叠瓦盖严尾羽根部，向外渐收到 z≈0.34 露出红羽扇
+    for (let k = 0; k < 8; k++) {
+      let sp = (k / 7 - 0.5) * 2,
+        asp = Math.abs(sp);
+      fyAddSpaceFeather(BtailCov, {
+        root: new V(sp * 0.15, 0.088 - asp * 0.014, -0.30),
+        tip: new V(sp * 0.30, 0.058 - asp * 0.012, 0.46 - asp * 0.05),
+        width: 0.145,
+        drop: 0.018,
+        arch: 0.012,
+        camber: 0.006,
+        rows: fyRowsBody,
+        cRoot: new K('#3f8c26'),
+        cTip: new K(hexMix('#4ca233', '#56ab36', 1 - asp * 0.4)),
+        jit: 0.99 + (k % 2) * 0.015
+      });
+    }
+    M.add(fyBuildMesh(BtailUnder, fyMatPlume));
+    M.add(fyBuildMesh(Btail, fyMatPlume));
+    M.add(fyBuildMesh(BtailCov, fyMatPlume));
+  })();
+
+
   let N=(()=>{let e2=document.createElement(`canvas`);e2.width=e2.height=128;let t2=e2.getContext(`2d`),n2=t2.createRadialGradient(64,64,0,64,64,64);n2.addColorStop(0,`rgba(255,244,218,0.2)`),n2.addColorStop(.45,`rgba(255,224,166,0.06)`),n2.addColorStop(1,`rgba(255,215,150,0)`),t2.fillStyle=n2,t2.fillRect(0,0,128,128);let r2=new Rr(e2);return r2.colorSpace=re,r2})(),P=document.createElement(`canvas`);P.width=P.height=256;{let e2=P.getContext(`2d`),t2=e2.createRadialGradient(128,128,12,128,128,126);t2.addColorStop(0,`rgba(9,17,23,0.42)`),t2.addColorStop(.38,`rgba(9,17,23,0.26)`),t2.addColorStop(.7,`rgba(9,17,23,0.08)`),t2.addColorStop(1,`rgba(9,17,23,0)`),e2.fillStyle=t2,e2.fillRect(0,0,256,256)}let ne=new Rr(P);ne.colorSpace=re;let ie=new Yn(new Fn({map:ne,transparent:!0,depthWrite:!1,opacity:.72}));ie.scale.set(10,6.5,1),ie.position.set(0,.15,-.9),e.add(ie);let ae=new Yn(new Fn({map:N,transparent:!0,depthWrite:!1,blending:2,opacity:.55}));ae.scale.set(7.5,6,1),ae.position.set(0,.2,-.4),e.add(ae);let oe=new ao(`#ffe6c4`,90,34,2);oe.position.set(.6,3.8,5.5),e.add(oe);let se=new ao(`#c7d9df`,44,30,2);se.position.set(-4.5,4.2,-1.5),e.add(se);
 
-  function ce(n,r,i){let a=i.speed??1,o=+!!i.boosting,s=ql(-i.lateralVelocity*.035+i.inputX*-.14,-.6,.6),c=ql(i.verticalVelocity*.028-i.inputY*.08,-.26,.26),l=ql(-i.lateralVelocity*.022,-.3,.3);F.roll=Xl(F.roll,s,5,n),F.pitch=Xl(F.pitch,c,5,n),F.yaw=Xl(F.yaw,l,4,n),F.boost=Xl(F.boost,o,5,n);let u=1.7+a*.25+F.boost*2.1;F.flapPhase+=n*u;let d=Yl(.2,.85,i.glide??.5),f=Math.sin(F.flapPhase)*(.24-d*.12)+.02;S.rotation.z=.1+f,x.rotation.z=-.1-f,S.rotation.y=-.04-F.boost*.12,x.rotation.y=.04+F.boost*.12,S.rotation.x=Math.sin(F.flapPhase+.5)*.04,x.rotation.x=Math.sin(F.flapPhase+.5)*.04,t.rotation.z=F.roll,t.rotation.x=F.pitch,e.rotation.y=F.yaw,e.position.x+=Math.sin(r*.9)*8e-4,t.position.y=Math.sin(r*1.4)*.045,t.position.z=Math.sin(r*.55)*.05,p.rotation.x=Math.sin(r*.7)*.04-F.pitch*.3,p.rotation.y=F.yaw*.2,M.rotation.x=-.06+Math.sin(r*1.1)*.03-F.pitch*.4,M.rotation.z=F.roll*.18,ae.scale.set(8+F.boost*2,6+F.boost,1),ae.material.opacity=.25+F.boost*.18+Math.sin(r*.9)*.025,oe.intensity=72+Math.sin(r*1.2)*5}
-  function le(){let t2=new V,n=new V;T.getWorldPosition(t2),E.getWorldPosition(n);let r2=new V(0,.15,2.78);return e.localToWorld(r2),[t2,n,r2]}
-  return{root:e,body:t,update:ce,getTrailPoints:le,state:F}
+    function ce(n, r, i) {
+    let a = i.speed ?? 1,
+      o = +!!i.boosting,
+      s = ql(-i.lateralVelocity * .035 + i.inputX * -.14, -.6, .6),
+      c = ql(i.verticalVelocity * .028 - i.inputY * .08, -.26, .26),
+      l = ql(-i.lateralVelocity * .022, -.3, .3);
+    F.roll = Xl(F.roll, s, 5, n), F.pitch = Xl(F.pitch, c, 5, n), F.yaw = Xl(F.yaw, l, 4, n), F.boost = Xl(F.boost, o, 5, n);
+    let u = 1.7 + a * .25 + F.boost * 2.1;
+    F.flapPhase += n * u;
+    let d = Yl(.2, .85, i.glide ?? .5),
+      f = Math.sin(F.flapPhase) * (.24 - d * .12) + .02,
+      ph = F.flapPhase,
+      amp = 1 - d * .35;
+    // 翼根肩点主扇动：左右严格镜像
+    S.rotation.z = .045 + f, x.rotation.z = -.045 - f;
+    S.rotation.y = -.04 - F.boost * .12, x.rotation.y = .04 + F.boost * .12;
+    S.rotation.x = Math.sin(ph + .5) * .035, x.rotation.x = Math.sin(ph + .5) * .035;
+    // 初级飞羽绕腕关节相位滞后 + 扫掠张合：翅膀像真鸟一样柔性波动，外翼不再是一块硬板
+    let prZ = Math.sin(ph - 0.62) * 0.105 * amp - 0.015,
+      prY = -0.085 * Math.cos(ph - 0.62) * amp - F.boost * 0.06;
+    wPrimG_R.rotation.set(0, prY, prZ);
+    wPrimG_L.rotation.set(0, -prY, -prZ);
+    // 次级飞羽（翅膀后半段）柔性滞后上下摆动 + 大覆羽层微小跟随
+    let secX = 0.042 * Math.sin(ph - 0.38) * amp;
+    wSecR.rotation.x = secX, wSecL.rotation.x = secX;
+    let gcX = 0.024 * Math.sin(ph - 0.24) * amp;
+    wGCovG_R.rotation.x = gcX, wGCovG_L.rotation.x = gcX;
+    // 尾羽扇面随俯仰/加速微张合
+    let twY = F.yaw * 0.06;
+    M.rotation.y = twY;
+    t.rotation.z = F.roll, t.rotation.x = F.pitch, e.rotation.y = F.yaw, e.position.x += Math.sin(r * .9) * 8e-4, t.position.y = Math.sin(r * 1.4) * .045, t.position.z = Math.sin(r * .55) * .05, p.rotation.x = Math.sin(r * .7) * .04 - F.pitch * .3, p.rotation.y = F.yaw * .2, M.rotation.x = -.04 + Math.sin(r * 1.1) * .03 - F.pitch * .4, M.rotation.z = F.roll * .18, ae.scale.set(8 + F.boost * 2, 6 + F.boost, 1), ae.material.opacity = .25 + F.boost * .18 + Math.sin(r * .9) * .025, oe.intensity = 72 + Math.sin(r * 1.2) * 5
+  }
+
+  function le() {
+    let t2 = new V,
+      n = new V;
+    T.getWorldPosition(t2), E.getWorldPosition(n);
+    let r2 = new V(0, .06, 1.62);
+    return M.localToWorld(r2), [t2, n, r2]
+  }
+  return {
+    root: e,
+    body: t,
+    update: ce,
+    getTrailPoints: le,
+    state: F
+  }
 }
 
 
