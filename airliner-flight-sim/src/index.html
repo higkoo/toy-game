@@ -85,6 +85,18 @@ canvas { display: block; }
 #subBar span { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; }
 #subBar b { color: #eaf4ff; font-weight: 700; font-variant-numeric: tabular-nums; }
 #subBar i { font-style: normal; font-size: 9px; opacity: .6; }
+#subBar button {
+  pointer-events: auto; cursor: pointer; font: inherit; font-size: 11px;
+  color: #cfe3fa; background: rgba(47,127,208,.20); border: 1px solid rgba(120,180,255,.42);
+  border-radius: 999px; padding: 2px 10px; display: flex; align-items: baseline; gap: 5px;
+  white-space: nowrap; font-family: var(--mono);
+}
+#subBar button b { color: #7dff9b; font-weight: 700; }
+#subBar button.up { background: rgba(90,130,170,.16); border-color: rgba(160,200,255,.35); }
+#subBar button.up b { color: #9cc7ff; }
+#subBar button.transit { border-color: rgba(255,212,121,.8); background: rgba(255,212,121,.14); }
+#subBar button.transit b { color: #ffd479; }
+
 
 /* ===================== 提示文字 ===================== */
 #msg {
@@ -196,7 +208,7 @@ canvas { display: block; }
 #btns button:active { transform: scale(.94); }
 
 #menuBtn {
-  position: fixed; right: calc(10px + var(--sar)); top: calc(148px + var(--sat)); z-index: 22;
+  position: fixed; right: calc(10px + var(--sar)); top: calc(154px + var(--sat)); z-index: 22;
   width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--bd);
   background: var(--bg); color: #dcebff; font-size: 15px; line-height: 1; cursor: pointer; display: none; padding: 0;
 }
@@ -309,7 +321,8 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
   .hdgNum { padding: 0 12px 2px; }
 
   #subBar { top: calc(56px + var(--sat)); gap: 10px; font-size: 10px; padding: 2px 11px; }
-  #subBar .opt { display: none; }
+  #subBar .opt, #subBar #gearBtn { display: none; }
+  #subBar { top: calc(56px + var(--sat)); font-size: 10px; gap: 9px; padding: 1px 10px; }
   #atc { top: calc(82px + var(--sat)); font-size: 10.5px; padding: 3px 12px; }
   #msg { top: 22%; }
 
@@ -320,7 +333,7 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
   }
   #help { display: none; }
   #miniMap {
-    left: auto; right: calc(8px + var(--sar)); bottom: auto; top: calc(76px + var(--sat));
+    left: auto; right: calc(8px + var(--sar)); bottom: auto; top: calc(82px + var(--sat));
     transform: none; border-radius: 12px; opacity: .94;
   }
   #menuBtn { display: block; }
@@ -336,7 +349,7 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
   #btns { bottom: calc(12px + var(--sab)); grid-template-columns: repeat(3, 44px); gap: 7px; }
   #btns button { width: 44px; height: 44px; font-size: 10px; }
   #miniMap { width: 66px; height: 66px; }
-  #hint { top: calc(148px + var(--sat)); }
+  #hint { top: calc(200px + var(--sat)); max-width: 88vw; white-space: normal; text-align: center; line-height: 1.35; }
 }
 
 /* 横屏：控件贴边，留出中间视野 */
@@ -349,27 +362,28 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
   #miniMap { width: 60px; height: 60px; }
   #subBar { top: calc(57px + var(--sat)); }
   #atc { top: calc(81px + var(--sat)); }
+  #hint { top: calc(112px + var(--sat)); max-width: 58vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* 超窄屏（Toy 外壳内嵌 320px 宽手机）：收紧控件，消除重叠 */
 @media (max-width: 380px) and (orientation: portrait) {
   #subBar {
-    top: calc(68px + var(--sat)); left: calc(8px + var(--sal)); right: calc(74px + var(--sar));
-    transform: none; gap: 5px; font-size: 8.5px; padding: 2px 8px; letter-spacing: 0;
+    top: calc(68px + var(--sat)); left: 50%; right: auto;
+    transform: translateX(-50%); gap: 6px; font-size: 9px; padding: 1px 8px; letter-spacing: 0;
   }
   #atc {
-    top: calc(92px + var(--sat)); left: calc(8px + var(--sal)); right: calc(74px + var(--sar));
+    top: calc(96px + var(--sat)); left: calc(8px + var(--sal)); right: calc(74px + var(--sar));
     transform: none; font-size: 9.5px; padding: 3px 9px; white-space: normal; text-align: center; line-height: 1.35;
   }
-  #miniMap { width: 56px !important; height: 56px !important; right: calc(4px + var(--sar)); }
+  #miniMap { width: 52px !important; height: 52px !important; right: calc(6px + var(--sar)); top: calc(96px + var(--sat)); }
   #hint {
-    top: calc(144px + var(--sat)); left: calc(8px + var(--sal)); right: calc(74px + var(--sar));
-    transform: none; max-width: none; white-space: normal; text-align: center;
+    top: calc(200px + var(--sat)); left: 50%; right: auto;
+    transform: translateX(-50%); width: max-content; max-width: 92vw; white-space: normal; text-align: center;
     line-height: 1.35; font-size: 9.5px; padding: 4px 10px;
   }
   #stick { width: 96px; height: 96px; }
   #stickKnob { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
-  #btns { left: calc(114px + var(--sal)); transform: none; grid-template-columns: repeat(3, 40px); gap: 6px; }
+  #btns { left: calc(114px + var(--sal)); transform: none; bottom: calc(10px + var(--sab)); grid-template-columns: repeat(3, 40px); gap: 6px; }
   #btns button { width: 40px; height: 40px; font-size: 9px; }
 }
 
@@ -419,6 +433,7 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
   <span>油门<b id="thr">0%</b></span>
   <span>姿态<b id="att">+0°</b></span>
   <span>刹车<b id="brk">关</b></span>
+  <button id="gearBtn" type="button" title="收/放起落架（快捷键 G，离地后收起）">起落架 <b id="gearState">已放下</b></button>
   <span class="opt">迎角<b id="aoa">0.0°</b></span>
   <span class="opt">过载<b id="gld">1.00</b></span>
   <span class="opt">机型<b id="ac">—</b></span>
@@ -447,7 +462,7 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
 <div id="help">
   <b>杆</b> S/↓ 拉杆抬头 · W/↑ 推杆低头 · A/← 左坡 · D/→ 右坡<br>
   <b>舵</b> Q/E 方向舵 · Shift 加油门 · Ctrl 减油门 · B 刹车<br>
-  <b>功能</b> N 换机 · M 选航班 · H 辅助 · C 视角 · P 暂停
+  <b>功能</b> G 收/放轮 · N 换机 · M 选航班 · H 辅助 · C 视角 · P 暂停
 </div>
 
 <!-- ===== 触控控件 ===== -->
@@ -465,8 +480,11 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
     <button id="btnBrk">刹车</button>
     <button id="btnRL">←舵</button>
     <button id="btnRR">舵→</button>
+    <button id="btnGear">已放轮</button>
     <button id="btnCam">视角</button>
     <button id="btnRst">复位</button>
+    <button id="btnLvl">改平</button>
+    <button id="btnAst">辅助</button>
     <button id="btnHelp">说明</button>
   </div>
 </div>
@@ -495,20 +513,20 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
     <div class="hBody">
       左侧摇杆：下拉抬头（拉杆）/ 上推低头（推杆），与真机驾驶杆同向；左右压坡度转弯<br>
       右侧竖条：上下拖动控制油门<br>
-      底部按钮：刹车 · 方向舵 · 视角 · 复位
+      底部按钮：刹车 · 收轮/放轮 · 视角 · 复位 · 改平 · 辅助 · 说明
     </div>
     <div class="hSec">键盘</div>
     <div class="hBody">
       S/↓ 拉杆抬头 · W/↑ 推杆低头 · A/← 左坡 · D/→ 右坡<br>
-      Q/E 方向舵 · Shift 加油门 · Ctrl 减油门 · B 刹车<br>
+      Q/E 方向舵 · Shift 加油门 · Ctrl 减油门 · B 刹车 · G 收/放轮<br>
       N 换机型 · M 选航班 · H 辅助 · C 视角 · L 改平 · I 俯仰反向 · P 暂停 · 空格 复位
     </div>
     <div class="hSec">起降要领</div>
     <div class="hBody">
-      1. 油门推满，滑跑到 300 km/h 左右<br>
-      2. 轻拉杆抬头（摇杆下拉），离地后保持 10–15° 爬升<br>
-      3. 巡航用坡度转弯，坡度过大会掉高度<br>
-      4. 降落对准跑道，接地前把下降率控制在 2 m/s 内
+      1. 油门推满，滑跑加速约 25 秒到 250 km/h（真机节奏）<br>
+      2. 轻拉杆抬头（摇杆下拉）到 8–10° 离地；猛拉超过约 11.5° 会机尾擦地起火花<br>
+      3. 离地正爬升后点「收轮」或按 G 收起落架（阻力更小），降落前提前放轮<br>
+      4. 巡航用坡度转弯；降落对准跑道，接地前把下降率控在 2 m/s 内
     </div>
   </div>
 </div>
@@ -537,7 +555,7 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
   </div>
   <div class="keys">
     <b>S/↓ 拉杆抬头</b> · W/↑ 推杆低头 · <b>A 左坡左转</b> · <b>D 右坡右转</b><br>
-    Q/E 方向舵 · Shift 加油门 · Ctrl 减油门 · B 刹车 · N 换机 · M 选航班 · H 辅助
+    Q/E 方向舵 · Shift 加油门 · Ctrl 减油门 · B 刹车 · G 收放轮 · N 换机 · M 选航班 · H 辅助
   </div>
   <button id="startBtn">开始飞行</button>
 </div>
@@ -2186,9 +2204,11 @@ Object.assign(THREE, { computeMikkTSpaceTangents, mergeGeometries, mergeBufferGe
 const G = 9.81;            // 重力加速度
 const MAX_SPEED = 320;     // m/s  仪表满量程 (~1150 km/h)
 const IDLE_SPEED = 55;     // m/s  参考值（保留给旧引用）
-const STALL_SPEED = 78;    // m/s  洁净构型 1G 失速速度（≈281 km/h）
-const TAKEOFF_SPEED = 90;  // m/s  典型抬轮速度
-const GROUND_Y = 3.2;      // 起落架触地高度
+const STALL_SPEED = 58;    // m/s  洁净构型 1G 失速速度（≈209 km/h）
+const TAKEOFF_SPEED = 70;  // m/s  典型抬轮速度 Vr（≈252 km/h，真 A320 量级）
+const SURFACE_Y = 1.0;     // 跑道沥青/停机坪道面顶面世界高度（跑道块中心 y=0.5、厚 1 m）
+const GEAR_STRUT_H = 4.05; // 放下起落架时轮底到机身原点高度（为 8–10° 抬轮留出尾部净空）
+const GEAR_TIME = 4.8;     // 起落架完整收放耗时（秒）
 const MAP_SIZE = 1000000;  // 地图边长（超大世界）
 const WORLD_RADIUS = 420000;// 可飞行半径（超大世界）
 const MAP_R = WORLD_RADIUS * 1.08; // 菜单世界地图显示的半幅（米），覆盖全部机场
@@ -2198,15 +2218,15 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // —— 气动模型系数（点质量三自由度，单位 m / s / rad，力已折算为加速度）——
 const AERO = {
-  KL: 0.0011,       // 升力：L = KL * CL * V^2   (V=150,CL=0.4 时 ≈1G)
-  KD: 0.00385,      // 阻力：D = KD * CD * V^2（与 T_MAX 同步放大，巡航速度不变、地面加速更快）
+  KL: 0.0022,       // 升力：L = KL * CL * V^2（与真机 Vr≈70 m/s 匹配）
+  KD: 0.0023,       // 阻力：D = KD * CD * V^2（与 T_MAX=3.15 匹配，满推巡航仍可 >220 m/s）
   CL0: 0.15,        // 零迎角升力（机翼弯度）
   CLA: 5.0,         // 升力线斜率 /rad
   A_STALL: 0.26,    // 失速迎角 ≈ 15°
   CD0: 0.022,       // 寄生阻力
   K_IND: 0.050,     // 诱导阻力因子（转弯 / 大迎角吃速度）
-  T_MAX: 8.0,       // 满推力加速度（推重比 ~0.8，地面加速约 12s 起飞）
-  T_IDLE: 0.10,     // 慢车推力
+  T_MAX: 3.15,      // 满推力净加速度 m/s²（A320 起飞滑跑推重比 ~0.32，滑跑加速约 25 s）
+  T_IDLE: 0.05,     // 慢车推力
   PITCH_RATE: 0.42, // 升降舵权限 rad/s（大客机偏稳，猛拉杆也不会格斗机）
   ROLL_RATE: 1.00,  // 副翼权限 rad/s
   YAW_RATE: 0.18,   // 方向舵权限 rad/s（客机方向舵主要用于侧风/协调）
@@ -2218,18 +2238,18 @@ const AERO = {
 // ===================== 可选机型（选择飞机） =====================
 // 每款复用同一套气动骨架，按体量/推力做差异化，保证手感稳定可测。
 function aeroOf(o) { return Object.assign({
-  KL: 0.0011, KD: 0.00385, CL0: 0.15, CLA: 5.0, A_STALL: 0.26,
-  CD0: 0.022, K_IND: 0.050, T_MAX: 8.0, T_IDLE: 0.10,
+  KL: 0.0022, KD: 0.0023, CL0: 0.15, CLA: 5.0, A_STALL: 0.26,
+  CD0: 0.022, K_IND: 0.050, T_MAX: 3.15, T_IDLE: 0.05,
   PITCH_RATE: 0.42, ROLL_RATE: 1.00, YAW_RATE: 0.18, V_CTRL: 105,
   STAB: 0.30, ROLL_DAMP: 0.55,
 }, o); }
 const AIRCRAFT = [
   { name: '支线小客机 A220', scale: 0.80, livery: 0x2f9e5a, handling: 1.25,
-    aero: aeroOf({ T_MAX: 7.0, ROLL_RATE: 1.25, PITCH_RATE: 0.5 }), desc: '轻巧灵活，起降距离短' },
+    aero: aeroOf({ T_MAX: 3.0, ROLL_RATE: 1.25, PITCH_RATE: 0.5 }), desc: '轻巧灵活，起降距离短' },
   { name: '窄体主力 A320', scale: 1.00, livery: 0x1f6fd6, handling: 1.0,
-    aero: aeroOf({ T_MAX: 8.0, ROLL_RATE: 1.0, PITCH_RATE: 0.42 }), desc: '均衡好飞，万金油' },
+    aero: aeroOf({ T_MAX: 3.15, ROLL_RATE: 1.0, PITCH_RATE: 0.42 }), desc: '均衡好飞，万金油' },
   { name: '宽体大客机 A350', scale: 1.22, livery: 0x8a3fd6, handling: 0.8,
-    aero: aeroOf({ T_MAX: 9.5, ROLL_RATE: 0.82, PITCH_RATE: 0.34, KL: 0.00125 }), desc: '大而稳，惯性大、巡航快' },
+    aero: aeroOf({ T_MAX: 3.7, ROLL_RATE: 0.82, PITCH_RATE: 0.34, KL: 0.00235 }), desc: '大而稳，惯性大、巡航快' },
 ];
 
 // ===================== 特殊飞行事件 =====================
@@ -2247,7 +2267,7 @@ function buildMission(dep, dest) {
   const D = AIRPORTS[dest];
   return [
     { id: 'takeoff', text: '从 ' + AIRPORTS[dep].name + ' 起飞并爬升到 400 m', done: false,
-      check: s => !s.onGround && s.pos.y - GROUND_Y > 400 },
+      check: s => !s.onGround && s.pos.y - (SURFACE_Y + GEAR_STRUT_H * AIRCRAFT[s.aircraft].scale) > 400 },
     { id: 'cruise', text: '巡航速度 > 220 m/s 并维持 3 秒', done: false,
       check: s => s._cruiseT > 3 },
     { id: 'arrive', text: '飞抵 ' + D.name + ' 空域', done: false,
@@ -2264,7 +2284,7 @@ function buildMission(dep, dest) {
 //   yaw   ψ  0 = 朝 +Z(北)，顺时针增大（右转），即罗盘航向
 //   gamma γ  航迹角，正 = 实际在爬升；迎角 α = θ - γ
 const state = {
-  pos: { x: 0, y: GROUND_Y, z: 0 },
+  pos: { x: 0, y: SURFACE_Y + GEAR_STRUT_H, z: 0 },
   speed: 0,        // 真空速 V (m/s)
   throttle: 0,
   pitch: 0,
@@ -2281,6 +2301,13 @@ const state = {
   assist: true,    // 新手辅助（默认开，柔和回中，更易飞）
   invertPitch: false,
   brake: false,
+  gearDown: true,    // 起落架目标状态：true=放下，false=收起
+  gearPos: 1,        // 起落架放下比例 0（全收）~ 1（全放）
+  engPower: 0,       // 发动机实际推力比例（涡扇起转延迟后跟随油门杆）
+  tailStrike: false, // 当前是否机尾擦地
+  tailStrikeTime: 0, // 本轮机尾擦地累计时长（秒）
+  sparkCount: 0,     // 当前活跃火星粒子数
+  _doorOpen: 0,      // 起落架舱门开度 0..1
   aircraft: 1,     // 当前机型索引（默认窄体主力）
   departure: 0,    // 当前起飞机场索引
   destination: 1,  // 当前航班目的地机场索引（≠ departure）
@@ -2752,7 +2779,8 @@ function airlinerBuckets(withSurfaces) {
     bake(pyl, ex, ey + 1.05, ez + 0.55); B.body.push(pyl);
   }
 
-  // ---------- 起落架 ----------
+  // ---------- 起落架（静态停机机直接烘焙；玩家机用 buildPlayerGear 独立可动机构） ----------
+  if (withSurfaces) {
   function gearWheel(wx, wy, wz, rad, wid) {
     const tire = new THREE.CylinderGeometry(rad, rad, wid, 18);
     tire.rotateZ(Math.PI / 2); bake(tire, wx, wy, wz); B.dark.push(tire);
@@ -2777,6 +2805,7 @@ function airlinerBuckets(withSurfaces) {
   for (const side of [1, -1]) {
     const nd = new THREE.BoxGeometry(0.045, 0.55, 0.95);
     bake(nd, side * 0.42, -2.08, 13.45); B.body.push(nd);
+  }
   }
   // 机背天线
   for (const az of [5.3, -5.6]) {
@@ -2845,8 +2874,10 @@ function createAirliner(variantIdx = state.aircraft) {
   const lg = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), navGrn); lg.position.set(-17.75, 3.55, -5.35); g.add(lg);
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), navRed); beacon.position.set(0, 2.12, -2.0); g.add(beacon);
   const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), navWhite); strobe.position.set(0, 0.62, -18.9); g.add(strobe);
+  buildPlayerGear(g);
   g.scale.setScalar(v.scale);
   g.userData.surfaces = { ailerons, elevator, rudder };
+  poseGearObject(g.userData.gear, typeof state !== 'undefined' ? state.gearPos : 1);
   return g;
 }
 // 停机/静态客机：几何全合并，供 InstancedMesh 复用（只建一次）
@@ -2859,6 +2890,393 @@ function getStaticAirliner() {
 
 let plane = createAirliner(state.aircraft);
 scene.add(plane);
+
+// ---------- 玩家机可收放起落架（前起向前收、主起向内收入机腹，带舱门联动） ----------
+function _cylBetween(r1, r2, len, mat) {
+  return new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 10), mat);
+}
+function _wheelMesh(rad, wid, matDark, matHub) {
+  const g = new THREE.Group();
+  const tireGeo = new THREE.CylinderGeometry(rad, rad, wid, 18);
+  tireGeo.rotateZ(Math.PI / 2);
+  g.add(new THREE.Mesh(tireGeo, matDark));
+  const hubGeo = new THREE.CylinderGeometry(rad * 0.46, rad * 0.46, wid + 0.02, 12);
+  hubGeo.rotateZ(Math.PI / 2);
+  g.add(new THREE.Mesh(hubGeo, matHub));
+  return g;
+}
+function buildPlayerGear(g) {
+  const gear = { nose: null, mains: [], doors: [] };
+
+  // 前起落架：挂点 (0, -1.28, 13.45)，放下时轮轴 y=-3.71、轮底 y=-4.05（对齐 GEAR_STRUT_H）
+  const nosePivot = new THREE.Group();
+  nosePivot.position.set(0, -1.28, 13.45);
+  const nOuter = _cylBetween(0.10, 0.12, 1.35, matDark); nOuter.position.y = -0.675; nosePivot.add(nOuter);
+  const nChrome = _cylBetween(0.075, 0.075, 1.25, matEngine); nChrome.position.y = -1.80; nosePivot.add(nChrome);
+  for (const sx of [-0.24, 0.24]) {
+    const w = _wheelMesh(0.34, 0.20, matDark, matEngine);
+    w.position.set(sx, -2.43, 0); nosePivot.add(w);
+  }
+  g.add(nosePivot); gear.nose = nosePivot;
+
+  // 主起落架：挂点 (±3.78, -0.658, -1.35)，腿长 2.832，轮底放下在 y=-4.05
+  // 收轮绕 Z 轴向内转 92.3° 收入机腹；转向架反向配平保持轮轴水平，全收时完全藏进机身/整流罩包络内
+  const LEG_L = 2.832;
+  for (const side of [1, -1]) {
+    const piv = new THREE.Group();
+    piv.position.set(side * 3.78, -0.658, -1.35);
+    const leg = new THREE.Group(); piv.add(leg);
+    const mOuter = _cylBetween(0.15, 0.17, 1.65, matDark); mOuter.position.y = -0.825; leg.add(mOuter);
+    const mChrome = _cylBetween(0.115, 0.115, 1.25, matEngine); mChrome.position.y = -2.15; leg.add(mChrome);
+    const brace = _cylBetween(0.055, 0.055, 1.75, matDark);
+    brace.position.set(-side * 0.28, -0.85, 0.15); brace.rotation.z = side * 0.32; leg.add(brace);
+    const bogie = new THREE.Group(); bogie.position.set(0, -LEG_L, 0); leg.add(bogie);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 0.26), matDark); bogie.add(beam);
+    for (const wx of [-0.45, 0.45]) {
+      const w = _wheelMesh(0.56, 0.30, matDark, matEngine);
+      w.position.set(wx, 0, 0); bogie.add(w);
+    }
+    g.add(piv);
+    gear.mains.push({ piv, bogie, side });
+
+    // 主轮舱外侧小舱门：收放过程中打开，全放/全收时贴合机身下侧关闭
+    const doorH = new THREE.Group();
+    doorH.position.set(side * 1.98, -1.30, -1.35);
+    const dMesh = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.05, 2.5), matBody);
+    dMesh.position.x = -side * 0.26;
+    doorH.add(dMesh); g.add(doorH);
+    gear.doors.push({ h: doorH, side, main: true });
+  }
+  // 前轮舱左右门（沿机身纵向）
+  for (const side of [1, -1]) {
+    const doorH = new THREE.Group();
+    doorH.position.set(side * 0.56, -1.84, 14.1);
+    const dMesh = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.05, 4.1), matBody);
+    dMesh.position.x = -side * 0.26;
+    doorH.add(dMesh); g.add(doorH);
+    gear.doors.push({ h: doorH, side, main: false });
+  }
+  g.userData.gear = gear;
+  return gear;
+}
+
+function poseGearObject(gear, ext) {
+  if (!gear) return;
+  const t = clamp(ext, 0, 1);
+  // 前起：绕局部 X 负向旋转 → 向机头 +Z 方向收起（旋转时轮轴始终沿 X 水平）
+  gear.nose.rotation.x = -(1 - t) * (Math.PI * 0.5) * 0.99;
+  // 主起：左(side=+1, +X)向内(-X)需 Rz 负角，右(side=-1)需正角；转向架反向抵消使轮胎不侧翻
+  const mainAng = (1 - t) * 1.6106;
+  for (const m of gear.mains) {
+    m.piv.rotation.z = -m.side * mainAng;
+    m.bogie.rotation.z = m.side * mainAng;
+  }
+}
+
+// ===================== 机尾擦地火花与烟迹系统（世界坐标粒子，不随机身飞走） =====================
+const SPARK_MAX = 420, SMOKE_MAX = 96;
+const sparkPos = new Float32Array(SPARK_MAX * 6);
+const sparkCol = new Float32Array(SPARK_MAX * 6);
+const sparksP = [];
+for (let i = 0; i < SPARK_MAX; i++) {
+  sparksP.push({ x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, sy: 1 });
+  sparkPos[i * 6 + 1] = sparkPos[i * 6 + 4] = -999;
+}
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+const sparkMat = new THREE.LineBasicMaterial({
+  vertexColors: true, transparent: true, blending: THREE.AdditiveBlending,
+  depthWrite: false, toneMapped: false,
+});
+const sparkLines = new THREE.LineSegments(sparkGeo, sparkMat);
+sparkLines.frustumCulled = false; sparkLines.renderOrder = 20;
+scene.add(sparkLines);
+// 叠加一层较粗的火星颗粒点（与流光共享位置缓冲，前 SPARK_MAX 个顶点的偶数位即粒子头）
+const sparkDotsGeo = new THREE.BufferGeometry();
+const sparkDotPos = new Float32Array(SPARK_MAX * 3), sparkDotCol = new Float32Array(SPARK_MAX * 3);
+sparkDotsGeo.setAttribute('position', new THREE.BufferAttribute(sparkDotPos, 3));
+sparkDotsGeo.setAttribute('color', new THREE.BufferAttribute(sparkDotCol, 3));
+const sparkDots = new THREE.Points(sparkDotsGeo, new THREE.PointsMaterial({
+  size: 0.46, map: _glowTex(), vertexColors: true, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+}));
+sparkDots.frustumCulled = false; sparkDots.renderOrder = 22;
+scene.add(sparkDots);
+
+function _glowTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,250,225,1)');
+  g.addColorStop(0.22, 'rgba(255,205,95,0.85)');
+  g.addColorStop(0.55, 'rgba(255,110,25,0.32)');
+  g.addColorStop(1, 'rgba(255,60,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const flareSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: _glowTex(), color: 0xffffff, blending: THREE.AdditiveBlending,
+  depthWrite: false, transparent: true, toneMapped: false,
+}));
+flareSprite.visible = false; flareSprite.renderOrder = 21;
+scene.add(flareSprite);
+const scrapeLight = new THREE.PointLight(0xff9428, 0, 48, 1.5);
+scrapeLight.visible = false;
+scene.add(scrapeLight);
+
+const smokeP = [];
+const smokePos = new Float32Array(SMOKE_MAX * 3);
+for (let i = 0; i < SMOKE_MAX; i++) { smokeP.push({ x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1 }); smokePos[i * 3 + 1] = -999; }
+const smokeGeo = new THREE.BufferGeometry();
+smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
+const smokeMat = new THREE.PointsMaterial({
+  size: 4.2, map: flareSprite.material.map, color: 0x8a7a68, transparent: true,
+  opacity: 0.24, depthWrite: false, sizeAttenuation: true,
+});
+const smokePoints = new THREE.Points(smokeGeo, smokeMat);
+smokePoints.frustumCulled = false; smokePoints.renderOrder = 19;
+scene.add(smokePoints);
+
+let _sparkCursor = 0, _smokeCursor = 0, _emitAcc = 0, _smokeAcc = 0;
+function clearSparks() {
+  for (const s of sparksP) { s.life = 0; s.y = -999; }
+  for (const s of smokeP) { s.life = 0; s.y = -999; }
+  for (let i = 0; i < SPARK_MAX; i++) { sparkPos[i * 6 + 1] = sparkPos[i * 6 + 4] = -999; sparkDotPos[i * 3 + 1] = -999; }
+  sparkDotsGeo.attributes.position.needsUpdate = true;
+  for (let i = 0; i < SMOKE_MAX; i++) smokePos[i * 3 + 1] = -999;
+  sparkGeo.attributes.position.needsUpdate = true;
+  smokeGeo.attributes.position.needsUpdate = true;
+  flareSprite.visible = false; scrapeLight.visible = false;
+  state.sparkCount = 0;
+}
+
+function spawnScrapeParticles(x, y, z, heading, speed) {
+  const fx = Math.sin(heading), fz = Math.cos(heading); // 机头水平前向
+  // 高速火星：相对飞机向后/两侧抛射，带重力和跑道面弹跳
+  for (let k = 0; k < 6; k++) {
+    const s = sparksP[_sparkCursor]; _sparkCursor = (_sparkCursor + 1) % SPARK_MAX;
+    const side = (Math.random() - 0.5) * 24;
+    const back = -(16 + Math.random() * 34) - speed * 0.25;
+    const latX = fz, latZ = -fx;
+    s.x = x + (Math.random() - 0.5) * 0.5;
+    s.y = y + 0.12 + Math.random() * 0.35;
+    s.z = z + (Math.random() - 0.5) * 0.5;
+    s.vx = fx * back + latX * side;
+    s.vz = fz * back + latZ * side;
+    s.vy = 3.5 + Math.random() * 13;
+    s.max = s.life = 0.42 + Math.random() * 0.65;
+  }
+  _smokeAcc += 1;
+  if (_smokeAcc % 3 === 0) {
+    const m = smokeP[_smokeCursor]; _smokeCursor = (_smokeCursor + 1) % SMOKE_MAX;
+    m.x = x + (Math.random() - 0.5) * 0.8; m.y = y + 0.6; m.z = z + (Math.random() - 0.5) * 0.8;
+    m.vx = -fx * (5 + Math.random() * 6) + (Math.random() - 0.5) * 3;
+    m.vz = -fz * (5 + Math.random() * 6) + (Math.random() - 0.5) * 3;
+    m.vy = 2.2 + Math.random() * 2.5;
+    m.max = m.life = 1.3 + Math.random() * 0.8;
+  }
+}
+
+function updateScrapeFX(dt, active, x, y, z, heading, speed) {
+  if (active && speed > 4) {
+    _emitAcc += dt * 300; // 每秒喷射约 300 粒火星
+    const n = Math.min(30, Math.floor(_emitAcc));
+    _emitAcc -= n;
+    const fx = Math.sin(heading), fz = Math.cos(heading);
+    const latX = fz, latZ = -fx;
+    for (let k = 0; k < n; k++) {
+      const s = sparksP[_sparkCursor]; _sparkCursor = (_sparkCursor + 1) % SPARK_MAX;
+      const side = (Math.random() - 0.5) * 26;
+      const back = -(14 + Math.random() * 34) - speed * 0.18;
+      s.x = x + (Math.random() - 0.5) * 0.55;
+      s.y = y + 0.10 + Math.random() * 0.30;
+      s.z = z + (Math.random() - 0.5) * 0.55;
+      s.vx = fx * back + latX * side;
+      s.vz = fz * back + latZ * side;
+      s.vy = 3 + Math.random() * 14;
+      s.max = s.life = 0.42 + Math.random() * 0.68;
+    }
+    _smokeAcc += dt * 26;
+    while (_smokeAcc >= 1) {
+      _smokeAcc -= 1;
+      const m = smokeP[_smokeCursor]; _smokeCursor = (_smokeCursor + 1) % SMOKE_MAX;
+      m.x = x + (Math.random() - 0.5) * 1.2; m.y = y + 0.8; m.z = z + (Math.random() - 0.5) * 1.2;
+      m.vx = -fx * (6 + Math.random() * 8) + (Math.random() - 0.5) * 4;
+      m.vz = -fz * (6 + Math.random() * 8) + (Math.random() - 0.5) * 4;
+      m.vy = 2.5 + Math.random() * 3;
+      m.max = m.life = 1.2 + Math.random() * 0.9;
+    }
+    flareSprite.visible = true;
+    flareSprite.position.set(x, y + 0.55, z);
+    const fl = 4.2 + Math.sin(state.time * 170) * 0.9 + Math.random() * 1.1;
+    flareSprite.scale.set(fl, fl, 1);
+    scrapeLight.visible = true;
+    scrapeLight.position.set(x, y + 1.2, z);
+    scrapeLight.intensity = 32 + Math.random() * 22;
+  } else {
+    flareSprite.visible = false; scrapeLight.visible = false;
+    _emitAcc = 0;
+  }
+
+  let alive = 0;
+  for (let i = 0; i < SPARK_MAX; i++) {
+    const s = sparksP[i], o = i * 6;
+    if (s.life > 0) {
+      s.life -= dt;
+      s.vy -= 24 * dt; // 重力
+      s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      const floorY = SURFACE_Y + 0.03;
+      if (s.y < floorY) { // 火星打在跑道面上弹跳、擦着地面飞溅
+        s.y = floorY;
+        if (s.vy < 0) s.vy = -s.vy * 0.42;
+        s.vx *= 0.86; s.vz *= 0.86;
+      }
+      if (s.life <= 0) { s.y = -999; }
+    }
+    if (s.life > 0) {
+      alive++;
+      const f = clamp(s.life / s.max, 0, 1);
+      const tail = 0.026; // 速度拖尾，形成明亮火星流光
+      sparkPos[o] = s.x; sparkPos[o + 1] = s.y; sparkPos[o + 2] = s.z;
+      sparkPos[o + 3] = s.x - s.vx * tail; sparkPos[o + 4] = s.y - s.vy * tail; sparkPos[o + 5] = s.z - s.vz * tail;
+      // 白亮黄芯 → 橙黄 → 暗红（Additive 下黑色自然消隐）
+      sparkCol[o] = 1.0 * f; sparkCol[o + 1] = (0.25 + 0.65 * f) * f; sparkCol[o + 2] = 0.35 * f * f * f;
+      sparkCol[o + 3] = 0.95 * f * f; sparkCol[o + 4] = 0.30 * f * f; sparkCol[o + 5] = 0.02;
+      sparkDotPos[i * 3] = s.x; sparkDotPos[i * 3 + 1] = s.y; sparkDotPos[i * 3 + 2] = s.z;
+      sparkDotCol[i * 3] = 1.1 * f; sparkDotCol[i * 3 + 1] = (0.45 + 0.5 * f) * f; sparkDotCol[i * 3 + 2] = 0.35 * f * f;
+    } else {
+      sparkPos[o + 1] = sparkPos[o + 4] = -999; sparkDotPos[i * 3 + 1] = -999;
+      sparkCol[o] = sparkCol[o + 1] = sparkCol[o + 2] = 0;
+      sparkCol[o + 3] = sparkCol[o + 4] = sparkCol[o + 5] = 0;
+    }
+  }
+  for (let i = 0; i < SMOKE_MAX; i++) {
+    const m = smokeP[i], o = i * 3;
+    if (m.life > 0) {
+      m.life -= dt;
+      m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
+      m.vx *= (1 - 1.4 * dt); m.vz *= (1 - 1.4 * dt);
+      if (m.life <= 0) m.y = -999;
+    }
+    smokePos[o] = m.x; smokePos[o + 1] = m.life > 0 ? m.y : -999; smokePos[o + 2] = m.z;
+  }
+  sparkGeo.attributes.position.needsUpdate = true;
+  sparkGeo.attributes.color.needsUpdate = true;
+  sparkDotsGeo.attributes.position.needsUpdate = true;
+  sparkDotsGeo.attributes.color.needsUpdate = true;
+  smokeGeo.attributes.position.needsUpdate = true;
+  state.sparkCount = alive;
+}
+
+// ---------- 地面刚性接触包络：机轮/机腹整流罩/后机身任何点都不得穿入道面 ----------
+function surfaceYAt(wx, wz) {
+  for (let i = 0; i < AIRPORTS.length; i++) {
+    const ap = AIRPORTS[i];
+    const dx = wx - ap.x, dz = wz - ap.z;
+    const fx = Math.sin(ap.dir), fz = Math.cos(ap.dir);
+    const rx = -fz, rz = fx;
+    const along = dx * fx + dz * fz, lat = dx * rx + dz * rz;
+    if (Math.abs(lat) <= RUNWAY_W / 2 + 2 && Math.abs(along) <= RUNWAY_LEN / 2 + 32) return SURFACE_Y;
+    // 停机坪/滑行道（与 createAirport 中的 apron 位置一致）
+    const aC = RUNWAY_LEN / 2 + 220;
+    if (Math.abs(along - aC) <= 180 && Math.abs(lat) <= 210) return SURFACE_Y;
+  }
+  return 0; // 跑道外草地 y=0
+}
+const AFT_BELLY_PTS = [];
+for (let z = -18.5; z <= -11.0; z += 0.4) {
+  const f = fuseAt(z);
+  AFT_BELLY_PTS.push([0, f.cy - f.r, z]);
+}
+for (const z of [-4.4, -2.2, 0.2, 2.6, 4.8]) {
+  const u = (z - 0.2) / 5.7;
+  AFT_BELLY_PTS.push([0, -1.58 - 0.64 * Math.sqrt(Math.max(0, 1 - u * u)), z]);
+}
+AFT_BELLY_PTS.push([0, -1.98, -8.0]);
+const _gcEuler = new THREE.Euler(), _gcQuat = new THREE.Quaternion(), _gcV = new THREE.Vector3();
+function groundEnvelope(gearPos) {
+  const sc = AIRCRAFT[state.aircraft].scale;
+  _gcEuler.set(-state.pitch, state.yaw, state.roll, 'YXZ');
+  _gcQuat.setFromEuler(_gcEuler);
+  const sy = Math.sin(state.yaw), cy = Math.cos(state.yaw);
+  // 机轮接地点：随收轮比例收进机腹
+  const noseY = -(1.90 + 2.15 * gearPos), mainY = -(1.98 + 2.07 * gearPos);
+  const wheelPts = [[0, noseY, 13.45], [-3.78, mainY, -1.35], [3.78, mainY, -1.35]];
+  let wheelFloor = -Infinity;
+  for (const pt of wheelPts) {
+    _gcV.set(pt[0] * sc, pt[1] * sc, pt[2] * sc).applyQuaternion(_gcQuat);
+    const wx = state.pos.x + _gcV.x, wy = state.pos.y + _gcV.y, wz = state.pos.z + _gcV.z;
+    const req = surfaceYAt(wx, wz) - _gcV.y;
+    if (req > wheelFloor) wheelFloor = req;
+    void wy;
+  }
+  // 后机身/机腹接地点：取包络要求最高者（贴地最紧的点）
+  let bellyFloor = -Infinity, tx = state.pos.x - sy * 14 * sc, ty = SURFACE_Y, tz = state.pos.z - cy * 14 * sc, bestRise = -Infinity;
+  for (const pt of AFT_BELLY_PTS) {
+    _gcV.set(pt[0] * sc, pt[1] * sc, pt[2] * sc).applyQuaternion(_gcQuat);
+    const wx = state.pos.x + _gcV.x, wz = state.pos.z + _gcV.z;
+    const req = surfaceYAt(wx, wz) - _gcV.y;
+    if (req > bellyFloor) {
+      bellyFloor = req;
+      tx = wx; tz = wz;
+      ty = surfaceYAt(wx, wz);
+      bestRise = req;
+    }
+  }
+  void bestRise;
+  return { wheelFloor, bellyFloor, floorY: Math.max(wheelFloor, bellyFloor), tx, ty, tz };
+}
+
+// ---------- 收放与按钮同步 ----------
+function applyGearPose() {
+  if (plane && plane.userData && plane.userData.gear) {
+    const ext = state.gearPos;
+    poseGearObject(plane.userData.gear, ext);
+    const wantOpen = (ext > 0.015 && ext < 0.995) ? 1 : 0;
+    state._doorOpen += (wantOpen - state._doorOpen) * Math.min(1, 0.25);
+    if (Math.abs(wantOpen - state._doorOpen) < 0.01) state._doorOpen = wantOpen;
+    for (const d of plane.userData.gear.doors) {
+      d.h.rotation.z = d.side * state._doorOpen * 1.32;
+    }
+  }
+}
+function updateGear(dt) {
+  const tgt = state.gearDown ? 1 : 0;
+  const step = dt / GEAR_TIME;
+  if (state.gearPos < tgt) state.gearPos = Math.min(tgt, state.gearPos + step);
+  else if (state.gearPos > tgt) state.gearPos = Math.max(tgt, state.gearPos - step);
+  applyGearPose();
+}
+function syncGearUI() {
+  const b = document.getElementById('gearBtn');
+  const bs = document.getElementById('gearState');
+  const tb = document.getElementById('btnGear');
+  if (!b || !bs || !tb) return;
+  const moving = Math.abs(state.gearPos - (state.gearDown ? 1 : 0)) > 0.005;
+  let txt = '已放下';
+  if (moving) txt = state.gearDown ? '放下中' : '收起中';
+  else if (!state.gearDown) txt = '已收起';
+  bs.textContent = txt;
+  b.classList.toggle('transit', moving);
+  b.classList.toggle('up', !state.gearDown && !moving);
+  let ttxt = '已放轮';
+  if (moving) ttxt = state.gearDown ? '放下中' : '收起中';
+  else if (!state.gearDown) ttxt = '已收轮';
+  tb.textContent = ttxt;
+  tb.classList.toggle('on', !state.gearDown);
+}
+function toggleGear() {
+  if (state.onGround) {
+    showMsg('⚠ 地面防误触：飞机离地后再收起落架（G 键 / 收轮按钮）', 2400);
+    return false;
+  }
+  state.gearDown = !state.gearDown;
+  showMsg(state.gearDown ? '⬇ 起落架放下中（约 5 秒），着陆前请确认绿灯' : '⬆ 起落架收起中（约 5 秒）', 2100);
+  syncGearUI();
+  return true;
+}
+
 // 切换机型：重建玩家机并同步气动参数
 function setAircraft(i) {
   i = (i % AIRCRAFT.length + AIRCRAFT.length) % AIRCRAFT.length;
@@ -2956,21 +3374,21 @@ function createAirport(ap) {
   grp.add(rw);
   // 中线（实例化，1 个 draw call）
   const clN = Math.floor((RUNWAY_LEN - 120) / 80);
-  const cl = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 1.05, 24), matConcrete, clN);
+  const cl = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 0.06, 24), matConcrete, clN);
   const cdd = new THREE.Object3D(); let ci = 0;
   for (let d = -RUNWAY_LEN / 2 + 60; d < RUNWAY_LEN / 2; d += 80) {
-    cdd.position.set(ap.x + fx * d, 1.05, ap.z + fz * d); cdd.rotation.set(0, dir, 0); cdd.updateMatrix();
+    cdd.position.set(ap.x + fx * d, 1.01, ap.z + fz * d); cdd.rotation.set(0, dir, 0); cdd.updateMatrix();
     cl.setMatrixAt(ci++, cdd.matrix);
   }
   cl.instanceMatrix.needsUpdate = true; cl.receiveShadow = true; grp.add(cl);
   // 跑道头标号块
-  const thr = new THREE.Mesh(new THREE.BoxGeometry(RUNWAY_W * 0.8, 1.1, 14), matConcrete);
-  thr.rotation.y = dir; thr.position.set(ap.x - fx * (RUNWAY_LEN / 2 - 30), 1.1, ap.z - fz * (RUNWAY_LEN / 2 - 30));
+  const thr = new THREE.Mesh(new THREE.BoxGeometry(RUNWAY_W * 0.8, 0.06, 14), matConcrete);
+  thr.rotation.y = dir; thr.position.set(ap.x - fx * (RUNWAY_LEN / 2 - 30), 1.01, ap.z - fz * (RUNWAY_LEN / 2 - 30));
   thr.receiveShadow = true; grp.add(thr);
 
   // 滑行道 + 停机坪
   const apron = new THREE.Mesh(new THREE.BoxGeometry(420, 1, 360), matConcrete);
-  apron.rotation.y = dir; apron.position.set(ap.x + fx * (RUNWAY_LEN / 2 + 220), 0.6, ap.z + fz * (RUNWAY_LEN / 2 + 220));
+  apron.rotation.y = dir; apron.position.set(ap.x + fx * (RUNWAY_LEN / 2 + 220), 0.5, ap.z + fz * (RUNWAY_LEN / 2 + 220));
   apron.receiveShadow = true; grp.add(apron);
 
   // 航站楼（带窗格纹理）
@@ -3040,7 +3458,7 @@ AIRPORTS.forEach(createAirport);
     const im = new THREE.InstancedMesh(sm[k], matFor(k), total);
     im.castShadow = true;
     parkedSlots.forEach((s, i) => {
-      d.position.set(s.x, 0, s.z); d.rotation.set(0, s.ry, 0); d.scale.setScalar(0.92); d.updateMatrix();
+      d.position.set(s.x, SURFACE_Y + 3.2 * 0.92, s.z); d.rotation.set(0, s.ry, 0); d.scale.setScalar(0.92); d.updateMatrix();
       im.setMatrixAt(i, d.matrix);
     });
     im.instanceMatrix.needsUpdate = true;
@@ -3199,9 +3617,14 @@ function resetToRunway() {
   const fx = Math.sin(ap.dir), fz = Math.cos(ap.dir);
   state.pos.x = ap.x - fx * (RUNWAY_LEN / 2 - 120);
   state.pos.z = ap.z - fz * (RUNWAY_LEN / 2 - 120);
-  state.pos.y = GROUND_Y;
+  state.pos.y = SURFACE_Y + GEAR_STRUT_H * AIRCRAFT[state.aircraft].scale;
   state.yaw = ap.dir;
   state.pitch = 0; state.roll = 0; state.throttle = 0; state.speed = 0;
+  state.gearDown = true; state.gearPos = 1; state.engPower = 0;
+  state.tailStrike = false; state.tailStrikeTime = 0; state._doorOpen = 0;
+  if (plane && plane.userData) poseGearObject(plane.userData.gear, 1);
+  syncGearUI();
+  if (typeof clearSparks === 'function') clearSparks();
   state.gamma = 0; state.aoa = 0; state.gLoad = 1; state.lift = 0;
   state.stall = false; state.onGround = true; state.vspeed = 0;
   state.evt = null; state.evtTimer = 20;
@@ -3223,6 +3646,7 @@ function onKey(e, down) {
     if (code === 'KeyC') camMode = (camMode + 1) % camModes.length;
     if (code === 'KeyL') state.autoLevel = true;
     if (code === 'KeyP') state.paused = !state.paused;
+    if (code === 'KeyG') toggleGear();
     if (code === 'KeyH') { state.assist = !state.assist; showMsg(state.assist ? '🎯 新手辅助：开（更易飞）' : '🎯 新手辅助：关（硬核）', 1800); }
     if (code === 'KeyN') setAircraft(state.aircraft + 1);
     if (code === 'KeyM') { openDestPicker(); }
@@ -3280,7 +3704,7 @@ function computeILS() {
   const lat = dxp * rx + dzp * rz;
   const dist = Math.hypot(dxp, dzp);
   state._ils.loc = lat;                                   // 正 = 偏右
-  state._ils.gs = (state.pos.y - GROUND_Y) - dist * 0.0524; // tan(3°)，正 = 高于下滑道
+  state._ils.gs = (state.pos.y - (SURFACE_Y + GEAR_STRUT_H * AIRCRAFT[state.aircraft].scale)) - dist * 0.0524; // tan(3°)，正 = 高于下滑道
   state._ils.dist = dist;
   state._ils.onLoc = Math.abs(lat) < 220 && along > -2500 && along < RUNWAY_LEN * 1.6;
   state._ils.onGs = Math.abs(state._ils.gs) < 130 && dist < 32000 && dist > 250;
@@ -3363,8 +3787,11 @@ function update(dt) {
   let rud = 0;                                    // +1 = 右舵
   if (k['KeyE']) rud += 1;
   if (k['KeyQ']) rud -= 1;
-  if (k['ShiftLeft'] || k['ShiftRight'] || k['KeyR']) state.throttle = Math.min(1, state.throttle + 0.75 * dt);
-  if (k['ControlLeft'] || k['ControlRight'] || k['KeyF']) state.throttle = Math.max(0, state.throttle - 0.75 * dt);
+  if (k['ShiftLeft'] || k['ShiftRight'] || k['KeyR']) state.throttle = Math.min(1, state.throttle + 0.42 * dt);
+  if (k['ControlLeft'] || k['ControlRight'] || k['KeyF']) state.throttle = Math.max(0, state.throttle - 0.42 * dt);
+  // 涡扇发动机起转惯性：油门杆推满后推力约 2–3 秒平稳上升，不再瞬间满推力蹿出去
+  const engRate = state.throttle > state.engPower ? 0.48 : 0.85;
+  state.engPower += clamp(state.throttle - state.engPower, -engRate * dt, engRate * dt);
   // 触控摇杆：下拉 = 抬头（拉杆，同真机方向），右推 = 右坡
   elev = clamp(elev + TOUCH.elev, -1, 1);
   ail = clamp(ail + TOUCH.ail, -1, 1);
@@ -3389,7 +3816,8 @@ function update(dt) {
 
   if (state.autoLevel) {
     state.roll += (0 - state.roll) * Math.min(1, 2.2 * dt);
-    state.pitch += ((state.gamma + aTrim) - state.pitch) * Math.min(1, 1.6 * dt);
+    const gTgt = state.onGround ? 0 : (state.gamma + aTrim);
+    state.pitch += (gTgt - state.pitch) * Math.min(1, 1.6 * dt);
     state.pitch += (0 - state.pitch) * Math.min(1, 0.8 * dt);
   } else {
     state.pitch += elev * A.PITCH_RATE * eff * handling * dt;
@@ -3420,12 +3848,12 @@ function update(dt) {
     state.stall = true;
   }
   const L = A.KL * CL * V * V;                     // 升力（加速度量纲）
-  const CD = A.CD0 + A.K_IND * CL * CL;
+  const CD = A.CD0 + A.K_IND * CL * CL + state.gearPos * 0.0035; // 放轮附加阻力，收轮后更省油更快
   const D = A.KD * CD * V * V;                     // 阻力
   // 推力：单发失效事件会减半
   let thrustMax = A.T_MAX;
   if (state._engOut) thrustMax *= 0.55;
-  const T = A.T_IDLE + (thrustMax - A.T_IDLE) * state.throttle;
+  const T = A.T_IDLE + (thrustMax - A.T_IDLE) * state.engPower;
   const cosPhi = Math.cos(state.roll);
   state.aoa = alpha;
   state.lift = L;
@@ -3436,19 +3864,19 @@ function update(dt) {
   if (state.onGround) {
     // ---------------- 4a. 地面 ----------------
     state.gamma = 0;
-    let fric = 0.12 + (state.brake ? 5.0 : 0);    // 刹车强力减速（地面滚动阻力小，滑跑更跟手）
+    // 机尾擦地时剧烈摩擦减速（由下方接触包络检测后叠加）
+    let fric = 0.10 + (state.brake ? 5.0 : 0) + (state.tailStrike ? 2.4 : 0);
     if (state.speed < 0.5 && state.throttle < 0.08) { state.speed = 0; fric = 0; }
     state.speed = Math.max(0, state.speed + (T - D * 0.55 - fric) * dt);
     // 前轮转向 + 方向舵（低速靠前轮，高速靠舵）—— 右舵 = 机头右偏
     state.yaw -= rud * 0.42 * clamp(state.speed / 45, 0, 1) * dt;
-    // 地面姿态：不能扎地、不能压坡度
-    state.pitch = clamp(state.pitch, 0, 0.20);
+    // 地面姿态：不能扎地、不能压坡度；允许拉杆到 19°，超过尾部触地角会被尾部支点托住并摩擦减速
+    state.pitch = clamp(state.pitch, 0, 0.34);
     state.roll += (0 - state.roll) * Math.min(1, 6 * dt);
-    state.pos.y = GROUND_Y;
-    // 抬轮：升力真正超过重力才离地
-    if (L * cosPhi > G * 1.01 && state.pitch > 0.03) {
+    // 抬轮：升力超过重力且仰角合理才离地；给一点初始爬升航迹角避免刚离地尾巴拖地
+    if (L * cosPhi > G * 1.01 && state.pitch > 0.055) {
       state.onGround = false;
-      state.gamma = 0.004;
+      state.gamma = 0.055;
       showMsg('🛫 离地 · 保持 8~12° 仰角爬升', 2000);
     }
   } else {
@@ -3488,23 +3916,48 @@ function update(dt) {
   // 碰撞检测（山体/高楼，柔和推开不坠毁）
   checkCollision();
 
-  // 接地判定（无坠毁：只评判着陆质量）
-  if (state.pos.y <= GROUND_Y) {
-    state.pos.y = GROUND_Y;
-    if (!state.onGround) {
-      const vs = sg * state.speed;
-      state.onGround = true;
-      state.gamma = 0;
-      state.landedVs = -vs;
-      state._smoothLanding = false;
-      const grade = vs > -1.5 ? 'S' : vs > -2.5 ? 'A' : vs > -4 ? 'B' : 'C';
-      state.lastGrade = grade;
-      if (vs > -2.0) { state._smoothLanding = true; showMsg('✅ 平稳着陆 [' + grade + '] · 下降率 ' + Math.round(-vs) + ' m/s', 2600); }
-      else if (vs > -6) showMsg('🛬 着陆 [' + grade + '] · 按 B 刹车 · 下降率 ' + Math.round(-vs) + ' m/s', 2400);
-      else showMsg('⚠ 硬着陆 [' + grade + ']！下降率 ' + Math.round(-vs) + ' m/s（下次柔一点）', 2600);
-      atc(AIRPORTS[state.destination].name.replace('机场', '') + ' Tower: 落地，欢迎，脱离跑道');
+  // 接地判定与刚性接触包络（轮胎、机腹整流罩、后机身所有接触点都不低于道面，绝不穿模）
+  updateGear(dt);
+  const gf = groundEnvelope(state.gearPos);
+  if (state.onGround) {
+    state.pos.y = gf.floorY; // 正常由主轮支撑；仰角超过尾触地角时由机尾支点托住
+    state.tailStrike = (gf.bellyFloor > gf.wheelFloor + 0.02 && state.speed > 4) || (state.pos.y <= gf.bellyFloor + 0.12 && state.pitch > 0.16 && state.speed > 4);
+    // 机尾擦地时尾部支点限制继续抬头（真机尾擦感），推杆或松杆可回落
+    if (state.tailStrike) {
+      if (state.pitch > 0.195) state.pitch += (0.192 - state.pitch) * Math.min(1, 5 * dt);
+      if (!(state._tsWarn > 0)) { showMsg('⚠ 机尾擦地！收一点杆量 · 摩擦减速中', 1400); state._tsWarn = 2.2; }
+    }
+  } else {
+    if (state.pos.y <= gf.floorY) {
+      const tailFirst = gf.bellyFloor >= gf.wheelFloor - 0.05;
+      state.pos.y = gf.floorY; // 刚性托底：任何部件都不穿进跑道
+      if (tailFirst && state.speed > 12) {
+        // 机尾先擦地：火花四溅 + 摩擦减速，不直接判定轮胎着陆；升力够会带着火花重新拉起
+        state.tailStrike = state.speed > 4;
+        state.speed = Math.max(0, state.speed - 2.6 * dt);
+        state.pitch -= 0.18 * dt;
+        state.gamma = Math.max(state.gamma, 0.0);
+        if (!(state._tsWarn > 0)) { showMsg('⚠ 机尾擦地！拉出仰角过猛 · 请稳住 8–10°', 1800); state._tsWarn = 2.2; }
+      } else {
+        const vs = sg * state.speed;
+        state.onGround = true;
+        state.gamma = 0;
+        state.landedVs = -vs;
+        state._smoothLanding = false;
+        const grade = vs > -1.5 ? 'S' : vs > -2.5 ? 'A' : vs > -4 ? 'B' : 'C';
+        state.lastGrade = grade;
+        if (vs > -2.0) { state._smoothLanding = true; showMsg('✅ 平稳着陆 [' + grade + '] · 下降率 ' + Math.round(-vs) + ' m/s', 2600); }
+        else if (vs > -6) showMsg('🛬 着陆 [' + grade + '] · 按 B 刹车 · 下降率 ' + Math.round(-vs) + ' m/s', 2400);
+        else showMsg('⚠ 硬着陆 [' + grade + ']！下降率 ' + Math.round(-vs) + ' m/s（下次柔一点）', 2600);
+        atc(AIRPORTS[state.destination].name.replace('机场', '') + ' Tower: 落地，欢迎，脱离跑道');
+      }
+    } else if (state.tailStrike) {
+      // 机尾一旦离开跑道面（间隙 > 0.12 m）立即停止喷新火星，已飞出的火星自然燃尽
+      if (state.pos.y - gf.bellyFloor > 0.12) state.tailStrike = false;
     }
   }
+  if (state._tsWarn > 0) state._tsWarn -= dt;
+  if (state.tailStrike) state.tailStrikeTime += dt;
 
   // 软边界（防飞出世界）
   const r = Math.hypot(state.pos.x, state.pos.z);
@@ -3540,6 +3993,21 @@ function update(dt) {
 
   plane.position.set(state.pos.x, state.pos.y, state.pos.z);
   plane.rotation.set(-state.pitch, state.yaw, state.roll, 'YXZ');
+  applyGearPose();
+  syncGearUI();
+  // 火花喷射点严格取机腹当前最低接触点的世界坐标（与地面接触包络同一变换）
+  _gcEuler.set(-state.pitch, state.yaw, state.roll, 'YXZ');
+  _gcQuat.setFromEuler(_gcEuler);
+  let _tp = null, _minY = Infinity;
+  const _sc2 = AIRCRAFT[state.aircraft].scale;
+  for (const pt of AFT_BELLY_PTS) {
+    _gcV.set(pt[0] * _sc2, pt[1] * _sc2, pt[2] * _sc2).applyQuaternion(_gcQuat);
+    if (_gcV.y < _minY) { _minY = _gcV.y; _tp = [_gcV.x, _gcV.y, _gcV.z]; }
+  }
+  const _sx = state.pos.x + (_tp ? _tp[0] : 0);
+  const _sz = state.pos.z + (_tp ? _tp[2] : 0);
+  const _sy = surfaceYAt(_sx, _sz);
+  updateScrapeFX(dt, state.tailStrike, _sx, _sy, _sz, state.yaw, state.speed);
   // 暴露「渲染姿态 + 物理朝向」，供自检脚本校验二者严格一致（本项目踩过的坑）
   renderAttitude.ex = -state.pitch; renderAttitude.ey = state.yaw; renderAttitude.ez = state.roll;
   renderAttitude.fwd = fwd; renderAttitude.up = up;
@@ -3630,7 +4098,7 @@ function showMsg(t, ms = 2200) { elMsg.textContent = t; elMsg.classList.add('sho
 function updateHUD(fwd) {
   const deg = r => (r * 180 / Math.PI);
   const kmh = Math.round(state.speed * 3.6);
-  const altM = Math.round(state.pos.y - GROUND_Y);
+  const altM = Math.round(state.pos.y - (SURFACE_Y + GEAR_STRUT_H * AIRCRAFT[state.aircraft].scale));
   const vsMin = Math.round(state.vspeed * 60);
   elSpd.textContent = kmh;
   elAlt.textContent = altM;
@@ -3692,7 +4160,9 @@ function updateHUD(fwd) {
   if (msgTimer > 0) { msgTimer -= 16; if (msgTimer <= 0) elMsg.classList.remove('show'); }
 
   // 状态提示：常驻提示走底部条，告警走中央大字
-  if (state.onGround && state.speed < 8) setHint(IS_TOUCH ? '推满油门，滑跑到 300 km/h 后下拉摇杆抬轮' : '按住 Shift 加油门，滑跑到 300 km/h 后按 S 拉杆');
+  if (state.onGround && state.tailStrike) setHint('机尾擦地摩擦中 · 前推一点杆（W / 上推摇杆）减小仰角');
+  else if (state.onGround && state.speed < 8) setHint(IS_TOUCH ? '推满油门，滑跑约 25 秒到 250 km/h 后下拉摇杆抬轮' : '按住 Shift 加油门，滑跑约 25 秒到 250 km/h 后按 S 拉杆');
+  else if (!state.onGround && state.gearDown && state.speed > TAKEOFF_SPEED) setHint(IS_TOUCH ? '正爬升 · 点下方「已放轮」按钮收起落架减阻（约 5 秒）' : '正爬升 · 按 G 或点上方「起落架」按钮收起落架减阻');
   else if (state.onGround && state.speed > TAKEOFF_SPEED * 0.94) setHint(IS_TOUCH ? '可以抬轮了 · 下拉摇杆' : '可以抬轮了 · 按 S 拉杆');
   else if (state.stall) { setHint(''); showMsg('⚠ 失速！推杆减小迎角 + 加油门', 220); }
   else if (!state.onGround && state.speed < STALL_SPEED * 1.08) { setHint(''); showMsg('⚠ 速度低 · 加油门', 200); }
@@ -4063,6 +4533,19 @@ document.getElementById('btnRst').addEventListener('click', () => {
   resetToRunway(); state.autoLevel = false; showMsg('已复位到跑道头', 1400);
 });
 document.getElementById('btnHelp').addEventListener('click', () => openFloat('helpFloat'));
+document.getElementById('btnGear').addEventListener('click', e => { e.preventDefault(); toggleGear(); });
+document.getElementById('gearBtn').addEventListener('click', e => { e.preventDefault(); toggleGear(); });
+document.getElementById('btnLvl').addEventListener('click', e => {
+  e.preventDefault(); state.autoLevel = !state.autoLevel;
+  document.getElementById('btnLvl').classList.toggle('on', state.autoLevel);
+  showMsg(state.autoLevel ? '🎯 自动改平：按住开启' : '自动改平：关', 1400);
+});
+document.getElementById('btnAst').addEventListener('click', e => {
+  e.preventDefault(); state.assist = !state.assist;
+  document.getElementById('btnAst').classList.toggle('on', state.assist);
+  showMsg(state.assist ? '🎯 新手辅助：开' : '🎯 新手辅助：关', 1400);
+});
+document.getElementById('btnAst').classList.add('on');
 
 // ---------- 浮层 ----------
 function closeFloats() {
@@ -4140,6 +4623,11 @@ window.__aero = AERO;
 window.__info = () => renderer.info.render;
 window.__camMode = () => camMode;
 window.__showMsg = showMsg;
+window.__toggleGear = toggleGear;
+window.__planeObj = () => plane;
+window.__renderNow = () => { renderer.render(scene, camera); };
+window.__renderFrom = (cx, cy, cz, tx, ty, tz) => { camera.position.set(cx, cy, cz); camera.lookAt(tx, ty, tz); renderer.render(scene, camera); };
+window.__groundEnvelope = groundEnvelope;
 window.__obstacles = obstacles;
 window.__checkCollision = function () {
   // 暴露只读碰撞快照：与每个障碍的最近距离
