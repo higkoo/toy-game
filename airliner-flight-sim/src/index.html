@@ -493,7 +493,7 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
     <div class="fHead"><span>操作说明</span><button class="fClose" data-close="helpFloat">✕</button></div>
     <div class="hSec">触屏</div>
     <div class="hBody">
-      左侧摇杆：上推抬头 / 下拉低头，左右压坡度转弯<br>
+      左侧摇杆：下拉抬头（拉杆）/ 上推低头（推杆），与真机驾驶杆同向；左右压坡度转弯<br>
       右侧竖条：上下拖动控制油门<br>
       底部按钮：刹车 · 方向舵 · 视角 · 复位
     </div>
@@ -506,7 +506,7 @@ body:not(.playing) #menuBtn { opacity: 0 !important; pointer-events: none !impor
     <div class="hSec">起降要领</div>
     <div class="hBody">
       1. 油门推满，滑跑到 300 km/h 左右<br>
-      2. 轻拉杆抬头，离地后保持 10–15° 爬升<br>
+      2. 轻拉杆抬头（摇杆下拉），离地后保持 10–15° 爬升<br>
       3. 巡航用坡度转弯，坡度过大会掉高度<br>
       4. 降落对准跑道，接地前把下降率控制在 2 m/s 内
     </div>
@@ -3226,7 +3226,7 @@ function onKey(e, down) {
     if (code === 'KeyH') { state.assist = !state.assist; showMsg(state.assist ? '🎯 新手辅助：开（更易飞）' : '🎯 新手辅助：关（硬核）', 1800); }
     if (code === 'KeyN') setAircraft(state.aircraft + 1);
     if (code === 'KeyM') { openDestPicker(); }
-    if (code === 'KeyI') { state.invertPitch = !state.invertPitch; showMsg(state.invertPitch ? '俯仰：已反向（拉杆=W）' : '俯仰：标准（拉杆=S）', 1800); }
+    if (code === 'KeyI') { state.invertPitch = !state.invertPitch; showMsg(state.invertPitch ? '俯仰：已反向（拉杆=W / 摇杆上推）' : '俯仰：标准（拉杆=S / 摇杆下拉）', 1800); }
     if (code === 'Space') { resetToRunway(); state.autoLevel = false; showMsg('已复位到跑道头', 1500); }
   }
   if (!down && code === 'KeyL') state.autoLevel = false;
@@ -3357,7 +3357,6 @@ function update(dt) {
   let elev = 0;                                   // +1 = 拉杆（抬头）
   if (k['KeyS'] || k['ArrowDown']) elev += 1;
   if (k['KeyW'] || k['ArrowUp']) elev -= 1;
-  if (state.invertPitch) elev = -elev;
   let ail = 0;                                    // +1 = 右压杆（右坡）
   if (k['KeyD'] || k['ArrowRight']) ail += 1;
   if (k['KeyA'] || k['ArrowLeft']) ail -= 1;
@@ -3366,10 +3365,11 @@ function update(dt) {
   if (k['KeyQ']) rud -= 1;
   if (k['ShiftLeft'] || k['ShiftRight'] || k['KeyR']) state.throttle = Math.min(1, state.throttle + 0.75 * dt);
   if (k['ControlLeft'] || k['ControlRight'] || k['KeyF']) state.throttle = Math.max(0, state.throttle - 0.75 * dt);
-  // 触控摇杆：上推 = 抬头，右推 = 右坡（不受键盘俯仰反向影响）
+  // 触控摇杆：下拉 = 抬头（拉杆，同真机方向），右推 = 右坡
   elev = clamp(elev + TOUCH.elev, -1, 1);
   ail = clamp(ail + TOUCH.ail, -1, 1);
   rud = clamp(rud + TOUCH.rud, -1, 1);
+  if (state.invertPitch) elev = -elev;             // I 键：键盘与摇杆一起反向
   state.brake = !!k['KeyB'] || TOUCH.brake;
 
   // ---------------- 特殊事件 ----------------
@@ -3692,8 +3692,8 @@ function updateHUD(fwd) {
   if (msgTimer > 0) { msgTimer -= 16; if (msgTimer <= 0) elMsg.classList.remove('show'); }
 
   // 状态提示：常驻提示走底部条，告警走中央大字
-  if (state.onGround && state.speed < 8) setHint(IS_TOUCH ? '推满油门，滑跑到 300 km/h 后上推摇杆抬轮' : '按住 Shift 加油门，滑跑到 300 km/h 后按 S 拉杆');
-  else if (state.onGround && state.speed > TAKEOFF_SPEED * 0.94) setHint(IS_TOUCH ? '可以抬轮了 · 上推摇杆' : '可以抬轮了 · 按 S 拉杆');
+  if (state.onGround && state.speed < 8) setHint(IS_TOUCH ? '推满油门，滑跑到 300 km/h 后下拉摇杆抬轮' : '按住 Shift 加油门，滑跑到 300 km/h 后按 S 拉杆');
+  else if (state.onGround && state.speed > TAKEOFF_SPEED * 0.94) setHint(IS_TOUCH ? '可以抬轮了 · 下拉摇杆' : '可以抬轮了 · 按 S 拉杆');
   else if (state.stall) { setHint(''); showMsg('⚠ 失速！推杆减小迎角 + 加油门', 220); }
   else if (!state.onGround && state.speed < STALL_SPEED * 1.08) { setHint(''); showMsg('⚠ 速度低 · 加油门', 200); }
   else if (!state.onGround && Math.abs(state.roll) > 1.0) { setHint(''); showMsg('⚠ 坡度过大 · 会掉高', 200); }
@@ -3986,7 +3986,7 @@ function stickMove(e) {
   const nx = m > 1 ? dx / m : dx;
   const ny = m > 1 ? dy / m : dy;
   TOUCH.ail = nx;
-  TOUCH.elev = -ny;                 // 上推 = 抬头
+  TOUCH.elev = ny;                  // 下拉（ny>0）= 抬头（拉杆，同真机）
   knobEl.style.transform = 'translate(' + (nx * _srad).toFixed(1) + 'px,' + (ny * _srad).toFixed(1) + 'px)';
 }
 stickEl.addEventListener('pointerdown', e => {
