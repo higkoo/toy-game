@@ -110,11 +110,11 @@ function fmtChem(s) {
     .replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>");
 }
 
-const COND_LABELS = { heated: "加热", cooled: "冷却", light: "光照", electrolysis: "通电", catalyst_mno2: "MnO₂ 催化", aqueous: "水溶液" };
+const COND_LABELS = { heated: "加热", cooled: "冷却", light: "光照", electrolysis: "通电", oxidizing: "氧化环境", catalyst_mno2: "MnO₂ 催化", aqueous: "水溶液" };
 function condLabel(k) { return COND_LABELS[k] || k; }
 
 function condHint(k) {
-  return ({ heated: "加热（温度 ≥45 °C）", cooled: "冷却（温度 ≤5 °C）", light: "光照", electrolysis: "通电", catalyst_mno2: "MnO₂ 催化", aqueous: "水溶液环境" })[k] || k;
+  return ({ heated: "加热（温度 ≥45 °C）", cooled: "冷却（温度 ≤5 °C）", light: "光照", electrolysis: "通电", oxidizing: "氧化环境（持续 2 次结算）", catalyst_mno2: "MnO₂ 催化", aqueous: "水溶液环境" })[k] || k;
 }
 
 function bucketLabel(k) {
@@ -735,13 +735,17 @@ function renderModal() {
       distill: "蒸发后冷凝回收纯水，把水和溶质分离（仅支持纯水体系）。",
       crystallize: "把溶液里的可溶盐析成固体晶体，用来收集特定产物。",
       decant: "把上层清液倒出一部分，固体留在杯里。"
-    })[c.operation] || (c.card_type === "operation" ? "本轮选择一个操作执行，与物质卡互不冲突。" : "作为附加条件与其他牌一起打出，本身不改变溶液成分；加热 / 冷却持续 3 回合。");
+    })[c.operation] || (c.card_type === "operation"
+      ? "本轮选择一个操作执行，与物质卡互不冲突。"
+      : (c.condition_name === "heated" || c.condition_name === "cooled")
+        ? "作为附加条件与其他牌一起打出，本身不改变溶液成分；加热 / 冷却让烧杯 +20 / −20 °C，效果独立持续 3 轮、可叠加抵消。"
+        : "作为附加条件与其他牌一起打出，本身不改变溶液成分；设定对应环境（光照 / 通电 / 氧化环境 / MnO₂ 催化），持续 2 次结算，不占用物质与操作名额。");
     extraHtml += `<div class="detail-sec"><h4>怎么用</h4><p class="detail-guide">${esc(guide)}</p></div>`;
   }
 
   $("card-detail-content").innerHTML = `
     <div class="detail-top"><button class="btn small modal-close" id="modal-close-btn">关闭</button></div>
-    <h3>${c.card_type === "substance" ? fmtChem(c.formula) : esc(c.name)} · ${esc(c.name)}</h3>
+    <h3>${c.card_type === "substance" ? fmtChem(c.formula) + " · " + esc(c.name) : esc(c.name)}</h3>
     <p class="detail-desc">${esc(c.description)}</p>
     <div class="meta">${meta.map(x => esc(x)).join(" · ")}<br>风险：${esc(riskText)}</div>
     ${extraHtml}`;

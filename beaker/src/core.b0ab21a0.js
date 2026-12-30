@@ -1,5 +1,5 @@
 'use strict';
-/* 烧杯计划 Beaker Project v0.1.2 —— 纯前端 JS 核心
+/* 烧杯计划 Beaker Project v0.1.3 —— 纯前端 JS 核心
    由 Python 原版 src/core/*.py 逐模块移植，供 B 站 Toy 静态托管使用。
    随机数为与 Python random.Random 逐位一致的 MT19937，固定 seed 可复现整局。 */
 (function () {
@@ -392,7 +392,16 @@
     return card;
   }
 
+  function _checkUniqueIds(ids, label) {
+    const seen = new Set();
+    for (const item_id of ids) {
+      if (seen.has(item_id)) throw new ValueError(label + '数据库中存在重复 id: ' + item_id);
+      seen.add(item_id);
+    }
+  }
+
   function loadCardsFromData(data) {
+    _checkUniqueIds(data.cards.map(item => item.id), '卡牌');
     const cards = {};
     for (const item of data.cards) {
       if (!VALID_CARD_TYPES.has(item.card_type)) throw new ValueError('未知卡牌类型: ' + item.card_type);
@@ -822,7 +831,9 @@
           throw new ConservationError('反应步进不符合化学计量: ' + aggKeyDisplay(key) + ' 实际变化 ' + pyFixed(delta, 8) + ', 预期 ' + pyFixed(pred, 8));
         }
       }
-      MassBalanceValidator.validate_state(after);
+      // V0.1.3：反应波次中间态体积检查放宽（可能暂超 1 L，由后续波次消耗水或 apply_overflow 收敛），
+      // 非负、电荷、化学计量仍逐波校验，最终 1 L 上限由 validate_transition / 全局校验把关。
+      MassBalanceValidator.validate_state(after, false);
     }
     static validate_transition(before, after, ledger) {
       MassBalanceValidator.validate_state(before, false);
@@ -862,6 +873,8 @@
         if (cond === 'aqueous') { if (beaker.liquid_volume <= EPS) return false; }
         else if (cond === 'light') { if (!beaker.condition_active('light')) return false; }
         else if (cond === 'electrolysis') { if (!beaker.condition_active('electrolysis')) return false; }
+        // V0.1.3：仅 R27 声明的氧化环境条件；不是通用氧化触发条件。
+        else if (cond === 'oxidizing') { if (!beaker.condition_active('oxidizing')) return false; }
         else throw new ValueError('未知反应条件: ' + cond);
       }
       if (this.temperature_min !== null && beaker.temperature < this.temperature_min) return false;
@@ -929,9 +942,8 @@
   }
 
   function loadReactionsFromData(data) {
+    _checkUniqueIds(data.reactions.map(item => item.id), '反应');
     const reactions = data.reactions.map(reactionFromDict);
-    const ids = reactions.map(r => r.id);
-    if (ids.length !== new Set(ids).size) throw new ValueError('反应数据库中存在重复 id');
     reactions.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     return reactions;
   }
@@ -1633,6 +1645,7 @@
   }
 
   function loadTasksFromData(data) {
+    _checkUniqueIds(data.tasks.map(item => item.task_id), '任务');
     const tasks = {};
     for (const item of data.tasks) tasks[item.task_id] = taskFromDict(item);
     return tasks;
@@ -2883,7 +2896,7 @@
 
   // ====================== 导出 ======================
   const BeakerCore = {
-    VERSION: '0.1.2',
+    VERSION: '0.1.3',
     Game, Bot, Action, BeakerState, ReactionEngine, EquilibriumSolver, MaterialLedger,
     MassBalanceValidator, PlayerInventory, HoldProgress, SeededRNG, LocalServer,
     parseSpecies, displayFormula, speciesKey, loadCardsFromData, loadReactionsFromData, loadTasksFromData,
