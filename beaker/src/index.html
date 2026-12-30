@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>烧杯计划 · 化学卡牌对决</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230ea5e9'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle'%3E%E2%9A%97%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.a06695a4.css">
+  <link rel="stylesheet" href="style.9228961d.css">
 </head>
 <body>
   <header class="topbar">
@@ -112,6 +112,7 @@
           <div class="seat-status" id="player-status"></div>
         </div>
         <div class="player-actions">
+          <button class="btn ai-btn" id="ai-coach-btn" type="button" title="让 AI 教练看看这把怎么打">✨ AI 教练</button>
           <button class="btn primary confirm-btn" id="submit-btn">确认出牌并结算</button>
         </div>
       </div>
@@ -134,8 +135,30 @@
     <div class="modal-card" id="card-detail-content"></div>
   </div>
 
+  <div class="modal-backdrop hidden" id="ai-modal">
+    <div class="modal-card ai-card" id="ai-panel">
+      <div class="ai-head">
+        <h3>✨ AI 教练 <span class="ai-sub">烧杯博士</span></h3>
+        <button class="btn ghost small" id="ai-close-btn" type="button">关闭</button>
+      </div>
+      <div class="ai-quick" id="ai-quick">
+        <button class="ai-q" data-q="now" type="button">这轮怎么走？</button>
+        <button class="ai-q" data-q="plan" type="button">这局怎么赢？</button>
+        <button class="ai-q" data-q="last" type="button">上轮怎么回事？</button>
+        <button class="ai-q" data-q="review" type="button">复盘这局</button>
+      </div>
+      <div class="ai-status" id="ai-status"></div>
+      <div class="ai-body" id="ai-body"></div>
+      <div class="ai-foot">
+        <button class="btn primary small" id="ai-again-btn" type="button">再生成一次</button>
+        <span class="hint">由大模型基于当前局面生成，仅供参考；出牌前请自己核对。</span>
+      </div>
+    </div>
+  </div>
+
   <script src="data.8dc3fce6.js"></script>
   <script src="core.9b84f3ae.js"></script>
-  <script src="app.da824273.js"></script>
+  <script src="ai.af70572b.js"></script>
+  <script src="app.7a3036a4.js"></script>
 </body>
 </html>

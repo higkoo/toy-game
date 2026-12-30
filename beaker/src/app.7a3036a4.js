@@ -663,9 +663,119 @@ $("new-game-btn").onclick = async () => {
     });
     clearSelection();
     ui.drawerTab = null;
+    aiClose();
     render();
     showAutoDrawToast();
   } catch (e) { showError(e.message); }
 };
+
+/* ==================== AI 教练（大模型，配置见 ai.js） ==================== */
+const aiUi = { open: false, kind: "now", busy: false, ctrl: null, seq: 0, text: "", status: "", error: "", cache: new Map() };
+
+function aiReady() { return typeof BeakerAI !== "undefined" && BeakerAI.available(); }
+
+function aiDefaultKind() {
+  return state && state.winner !== null && state.winner !== undefined ? "review" : "now";
+}
+
+function aiKey(kind) {
+  if (!state) return "";
+  const prog = state.task && state.task.progress ? state.task.progress.state + ":" + (state.task.progress.hold_progress || 0) : "";
+  return [state.seed, state.task && state.task.task_id, state.human_role, state.round_no, state.winner == null ? "-" : state.winner, prog, kind].join("|");
+}
+
+function aiPaint() {
+  const modal = $("ai-modal");
+  if (!modal) return;
+  modal.classList.toggle("hidden", !aiUi.open);
+  if (!aiUi.open) return;
+  $("ai-status").textContent = aiUi.status || "";
+  $("ai-status").classList.toggle("err", !!aiUi.error);
+  const body = $("ai-body");
+  body.classList.toggle("ai-error", !!aiUi.error);
+  body.textContent = aiUi.error || aiUi.text || "";
+  $("ai-again-btn").disabled = aiUi.busy;
+  $("ai-quick").querySelectorAll("button[data-q]").forEach(b => b.classList.toggle("active", b.dataset.q === aiUi.kind));
+}
+
+async function aiAsk(kind, force) {
+  if (!state) return;
+  aiUi.kind = kind || aiDefaultKind();
+  if (!aiReady()) {
+    aiUi.error = "AI 教练不可用：未找到大模型配置。";
+    aiUi.busy = false; aiUi.text = ""; aiUi.status = "";
+    aiPaint(); return;
+  }
+  if (aiUi.kind === "last" && !state.last_round) {
+    if (aiUi.ctrl) { try { aiUi.ctrl.abort(); } catch (e) {} aiUi.ctrl = null; }
+    aiUi.seq++;
+    aiUi.busy = false; aiUi.error = ""; aiUi.status = "";
+    aiUi.text = "现在是第 1 回合，还没有上一轮结算。先出牌吧，结算完再来问我。";
+    aiPaint(); return;
+  }
+  const key = aiKey(aiUi.kind);
+  if (!force && aiUi.cache.has(key)) {
+    if (aiUi.ctrl) { try { aiUi.ctrl.abort(); } catch (e) {} aiUi.ctrl = null; }
+    aiUi.seq++;
+    aiUi.busy = false; aiUi.error = ""; aiUi.status = "已生成（相同局面沿用上一次回答）";
+    aiUi.text = aiUi.cache.get(key);
+    aiPaint(); return;
+  }
+  if (aiUi.ctrl) { try { aiUi.ctrl.abort(); } catch (e) {} }
+  aiUi.ctrl = new AbortController();
+  const seq = ++aiUi.seq;
+  aiUi.busy = true; aiUi.error = ""; aiUi.text = ""; aiUi.status = "烧杯博士正在看牌…";
+  aiPaint();
+  const t0 = performance.now();
+  try {
+    const msgs = BeakerAI.buildMessages(state, aiUi.kind);
+    const text = await BeakerAI.chat(msgs, {
+      signal: aiUi.ctrl.signal,
+      timeoutMs: 60000,
+      onPiece: t => { if (seq === aiUi.seq) { aiUi.text = t; aiPaint(); } }
+    });
+    if (seq !== aiUi.seq) return;
+    if (!text) throw new Error("模型没有返回内容");
+    aiUi.text = text;
+    aiUi.cache.set(key, text);
+    aiUi.busy = false;
+    aiUi.status = "已生成 · " + ((performance.now() - t0) / 1000).toFixed(1) + " 秒";
+    aiPaint();
+  } catch (e) {
+    if (seq !== aiUi.seq) return;
+    aiUi.busy = false;
+    if (e && e.name === "AbortError") return;
+    aiUi.error = "AI 教练暂时没连上（" + (e && e.message ? e.message : e) + "）。可以点「再生成一次」重试。";
+    aiUi.status = "";
+    aiPaint();
+  }
+}
+
+function aiOpen() {
+  if (!state) return;
+  if (!aiReady()) { showError("AI 教练不可用：未找到大模型配置"); return; }
+  aiUi.open = true;
+  aiPaint();
+  aiAsk(aiDefaultKind(), false);
+}
+
+function aiClose() {
+  aiUi.open = false;
+  aiUi.seq++;
+  if (aiUi.ctrl) { try { aiUi.ctrl.abort(); } catch (e) {} aiUi.ctrl = null; }
+  aiUi.busy = false;
+  aiPaint();
+}
+
+$("ai-coach-btn").onclick = aiOpen;
+$("ai-close-btn").onclick = aiClose;
+$("ai-again-btn").onclick = () => aiAsk(aiUi.kind, true);
+$("ai-quick").onclick = e => {
+  const btn = e.target.closest("button[data-q]");
+  if (!btn) return;
+  aiAsk(btn.dataset.q, false);
+};
+$("ai-modal").onclick = e => { if (e.target === $("ai-modal")) aiClose(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && aiUi.open) aiClose(); });
 
 init();
