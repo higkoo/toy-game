@@ -670,7 +670,7 @@ $("new-game-btn").onclick = async () => {
 };
 
 /* ==================== AI 教练（大模型，配置见 ai.js） ==================== */
-const aiUi = { open: false, kind: "now", busy: false, ctrl: null, seq: 0, text: "", status: "", error: "", cache: new Map() };
+const aiUi = { open: false, kind: "now", busy: false, ctrl: null, seq: 0, text: "", status: "", error: "", warn: false, cache: new Map() };
 
 function aiReady() { return typeof BeakerAI !== "undefined" && BeakerAI.available(); }
 
@@ -691,6 +691,7 @@ function aiPaint() {
   if (!aiUi.open) return;
   $("ai-status").textContent = aiUi.status || "";
   $("ai-status").classList.toggle("err", !!aiUi.error);
+  $("ai-status").classList.toggle("warn", !!aiUi.warn);
   const body = $("ai-body");
   body.classList.toggle("ai-error", !!aiUi.error);
   body.textContent = aiUi.error || aiUi.text || "";
@@ -698,18 +699,26 @@ function aiPaint() {
   $("ai-quick").querySelectorAll("button[data-q]").forEach(b => b.classList.toggle("active", b.dataset.q === aiUi.kind));
 }
 
+function aiFallback() {
+  try { return typeof BeakerAI !== "undefined" && BeakerAI.localAdvice ? BeakerAI.localAdvice(state, aiUi.kind) : ""; }
+  catch (e) { return ""; }
+}
+
 async function aiAsk(kind, force) {
   if (!state) return;
   aiUi.kind = kind || aiDefaultKind();
   if (!aiReady()) {
-    aiUi.error = "AI 教练不可用：未找到大模型配置。";
-    aiUi.busy = false; aiUi.text = ""; aiUi.status = "";
+    if (aiUi.ctrl) { try { aiUi.ctrl.abort(); } catch (e) {} aiUi.ctrl = null; }
+    aiUi.seq++;
+    aiUi.busy = false; aiUi.error = ""; aiUi.warn = true;
+    aiUi.text = aiFallback() || "AI 教练未配置大模型，暂时没有本地建议。";
+    aiUi.status = "未配置大模型 · 已用本地兜底";
     aiPaint(); return;
   }
   if (aiUi.kind === "last" && !state.last_round) {
     if (aiUi.ctrl) { try { aiUi.ctrl.abort(); } catch (e) {} aiUi.ctrl = null; }
     aiUi.seq++;
-    aiUi.busy = false; aiUi.error = ""; aiUi.status = "";
+    aiUi.busy = false; aiUi.error = ""; aiUi.warn = false; aiUi.status = "";
     aiUi.text = "现在是第 1 回合，还没有上一轮结算。先出牌吧，结算完再来问我。";
     aiPaint(); return;
   }
@@ -717,14 +726,14 @@ async function aiAsk(kind, force) {
   if (!force && aiUi.cache.has(key)) {
     if (aiUi.ctrl) { try { aiUi.ctrl.abort(); } catch (e) {} aiUi.ctrl = null; }
     aiUi.seq++;
-    aiUi.busy = false; aiUi.error = ""; aiUi.status = "已生成（相同局面沿用上一次回答）";
+    aiUi.busy = false; aiUi.error = ""; aiUi.warn = false; aiUi.status = "已生成（相同局面沿用上一次回答）";
     aiUi.text = aiUi.cache.get(key);
     aiPaint(); return;
   }
   if (aiUi.ctrl) { try { aiUi.ctrl.abort(); } catch (e) {} }
   aiUi.ctrl = new AbortController();
   const seq = ++aiUi.seq;
-  aiUi.busy = true; aiUi.error = ""; aiUi.text = ""; aiUi.status = "烧杯博士正在看牌…";
+  aiUi.busy = true; aiUi.error = ""; aiUi.warn = false; aiUi.text = ""; aiUi.status = "烧杯博士正在看牌…";
   aiPaint();
   const t0 = performance.now();
   try {
@@ -739,21 +748,25 @@ async function aiAsk(kind, force) {
     aiUi.text = text;
     aiUi.cache.set(key, text);
     aiUi.busy = false;
+    aiUi.warn = false;
     aiUi.status = "已生成 · " + ((performance.now() - t0) / 1000).toFixed(1) + " 秒";
     aiPaint();
   } catch (e) {
     if (seq !== aiUi.seq) return;
+    // 调用大模型失败绝不影响游戏本身：降级为本地规则引擎兜底建议
     aiUi.busy = false;
-    if (e && e.name === "AbortError") return;
-    aiUi.error = "AI 教练暂时没连上（" + (e && e.message ? e.message : e) + "）。可以点「再生成一次」重试。";
-    aiUi.status = "";
+    aiUi.error = "";
+    aiUi.warn = true;
+    const msg = e && e.message ? e.message : String(e);
+    const fb = aiFallback();
+    aiUi.text = fb || ("AI 教练暂时连不上（" + msg + "）。可以点「再生成一次」重试。");
+    aiUi.status = "AI 暂不可用（" + msg + "）· 已切换本地兜底；点「再生成一次」可重试";
     aiPaint();
   }
 }
 
 function aiOpen() {
   if (!state) return;
-  if (!aiReady()) { showError("AI 教练不可用：未找到大模型配置"); return; }
   aiUi.open = true;
   aiPaint();
   aiAsk(aiDefaultKind(), false);
