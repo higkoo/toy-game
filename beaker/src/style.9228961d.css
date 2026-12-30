@@ -298,6 +298,38 @@ select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px #
 .modal-card .meta { font-size: 11px; color: var(--muted); margin: 8px 0; }
 .modal-close { float: right; }
 
+/* ===== AI 教练 ===== */
+.ai-btn {
+  border: 1px solid #a7f3d0; color: #047857; font-weight: 700;
+  background: linear-gradient(135deg, #ecfdf5, #eff6ff);
+}
+.ai-btn:hover:not(:disabled) { border-color: var(--accent); }
+.modal-card.ai-card {
+  --card-color: #0ea5a4; width: min(560px, 92vw); max-height: 86vh;
+  display: flex; flex-direction: column; gap: 10px; padding: 16px 18px;
+}
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ai-head h3 { margin: 0; font-size: 16px; }
+.ai-sub { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.ai-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-q {
+  border: 1px solid var(--line); background: var(--panel-soft); color: var(--muted);
+  border-radius: 999px; padding: 4px 11px; font-size: 12px; cursor: pointer; transition: .15s;
+}
+.ai-q:hover { border-color: var(--accent); color: var(--text); }
+.ai-q.active { background: #0ea5a4; border-color: #0ea5a4; color: #fff; font-weight: 600; }
+.ai-status { font-size: 11px; color: var(--muted); min-height: 15px; }
+.ai-status.err { color: var(--danger); }
+.ai-body {
+  font-size: 14px; line-height: 1.75; color: var(--text); white-space: pre-wrap;
+  background: var(--panel-soft); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; min-height: 96px; max-height: 44vh; overflow-y: auto;
+}
+.ai-body:empty::before { content: "点上面的问题，让烧杯博士帮你看看局面。"; color: var(--muted); font-size: 12px; }
+.ai-body.ai-error { color: var(--danger); font-size: 12px; }
+.ai-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ai-foot .hint { flex: 1 1 160px; }
+
 @media (max-width: 1020px) {
   .center-grid { grid-template-columns: 1fr; }
 }
