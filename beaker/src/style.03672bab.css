@@ -320,6 +320,7 @@ select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px #
 .ai-q.active { background: #0ea5a4; border-color: #0ea5a4; color: #fff; font-weight: 600; }
 .ai-status { font-size: 11px; color: var(--muted); min-height: 15px; }
 .ai-status.err { color: var(--danger); }
+.ai-status.warn { color: var(--warn); }
 .ai-body {
   font-size: 14px; line-height: 1.75; color: var(--text); white-space: pre-wrap;
   background: var(--panel-soft); border: 1px solid var(--line); border-radius: 12px;

@@ -146,7 +146,8 @@ const BeakerAI = (function () {
     opts = opts || {};
     if (!available()) throw new Error("大模型配置缺失");
     const ctrl = new AbortController();
-    const timer = setTimeout(function () { ctrl.abort(); }, opts.timeoutMs || 60000);
+    let timedOut = false;
+    const timer = setTimeout(function () { timedOut = true; ctrl.abort(); }, opts.timeoutMs || 60000);
     let onAbort = null;
     if (opts.signal) {
       if (opts.signal.aborted) { clearTimeout(timer); throw new DOMException("aborted", "AbortError"); }
@@ -191,13 +192,82 @@ const BeakerAI = (function () {
         }
       }
       return clean(full);
+    } catch (err) {
+      if (timedOut) throw new Error("请求超时");
+      throw err;
     } finally {
       clearTimeout(timer);
       if (opts.signal && onAbort) opts.signal.removeEventListener("abort", onAbort);
     }
   }
 
-  return { available, buildMessages, chat, QUESTIONS, contextText };
+  /* ==================== 本地兜底（不联网，纯规则引擎） ==================== */
+  function localActionText(state, action) {
+    const inv = (state.players && state.players.player && state.players.player.inventory) || [];
+    const byId = {};
+    inv.forEach(c => { byId[c.card_id] = c; });
+    const parts = [];
+    if (action.substance_card_id) {
+      const c = byId[action.substance_card_id];
+      parts.push("投「" + (c ? c.name : action.substance_card_id) + "」" + num(action.substance_amount) + " " + (action.substance_unit || ""));
+    }
+    if (action.operation_card_id) {
+      const c = byId[action.operation_card_id];
+      parts.push("用「" + (c ? c.name : action.operation_card_id) + "」");
+    } else if (action.operation_type === "reintroduce") {
+      parts.push("重新投入暂存物");
+    }
+    (action.condition_card_ids || []).forEach(id => {
+      const c = byId[id];
+      parts.push("带上「" + (c ? c.name : id) + "」");
+    });
+    if (!parts.length) return "这一轮空过（什么都不出）";
+    return parts.join("，");
+  }
+
+  function localAdvice(state, kind) {
+    if (!state) return "";
+    const head = "【本地兜底】大模型暂时连不上，下面由本地规则引擎算出，不影响你出牌：";
+    if (kind === "last") {
+      return head + "\n上一轮记录：\n" + lastRoundLines(state);
+    }
+    if (kind === "review" || (state.winner !== null && state.winner !== undefined)) {
+      const won = state.winner === "player";
+      const t = state.task || {};
+      const lines = [head];
+      lines.push("对局结果：" + (won ? "你赢了" : "你输了") + " —— " + (state.win_reason || ""));
+      lines.push("任务：" + (t.task_id || "") + " " + (t.name || "") + " —— " + (t.description || ""));
+      lines.push("上一轮记录：");
+      lines.push(lastRoundLines(state));
+      return lines.join("\n");
+    }
+    const t = state.task || {};
+    const lines = [head];
+    lines.push("任务：" + (t.task_id || "") + " " + (t.name || "") + " —— " + (t.description || ""));
+    try {
+      const core = (typeof window !== "undefined") ? window.BeakerCore : null;
+      const game = core && core.LocalServer && core.LocalServer._game;
+      if (core && game && game.winner === null && (state.winner === null || state.winner === undefined)) {
+        const bot = new core.Bot("normal", 1);
+        const act = bot.choose_action(game, "player");
+        let detail = "";
+        try {
+          const sim = game.simulated_game({ player: act, bot: core.Action.empty() });
+          const role = state.attacker_id === "player" ? "进攻方" : "防守方";
+          detail = bot._decision_details(game, sim[0], sim[1], "player", role);
+        } catch (e) {}
+        lines.push("本地规则引擎建议这一手：" + localActionText(state, act) + "。");
+        if (detail) lines.push("预计效果：" + detail + "（只模拟你单方出牌，实际以结算为准）");
+      } else {
+        lines.push("先看任务目标：凑够任务要的物质并保持住就赢。");
+      }
+    } catch (e) {
+      lines.push("本地建议暂时算不出来（" + (e && e.message ? e.message : e) + "），先看任务目标和烧杯里现有的离子。");
+    }
+    return lines.join("\n");
+  }
+
+  return { available, buildMessages, chat, QUESTIONS, contextText, localAdvice };
 })();
 
 if (typeof window !== "undefined") window.BeakerAI = BeakerAI;
