@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>烧杯计划 · 化学卡牌对决</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230ea5e9'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle'%3E%E2%9A%97%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.03672bab.css">
+  <link rel="stylesheet" href="style.ec9b182d.css">
 </head>
 <body>
   <header class="topbar">
@@ -24,6 +24,7 @@
         <option value="defender">防守方</option>
       </select></label>
       <label title="留空则随机">种子 <input id="seed-input" type="number" placeholder="随机" style="width:78px"></label>
+      <button class="btn ghost" id="help-btn" type="button" title="查看玩法说明">? 玩法</button>
       <button class="btn ghost" id="new-game-btn">新对局</button>
     </div>
   </header>
@@ -156,9 +157,29 @@
     </div>
   </div>
 
+  <div class="modal-backdrop hidden" id="help-modal">
+    <div class="modal-card help-card">
+      <div class="ai-head">
+        <h3>⚗ 60 秒看懂《烧杯计划》</h3>
+        <button class="btn ghost small" id="help-close-btn" type="button">知道了</button>
+      </div>
+      <div class="help-body">
+        <div class="help-sec"><h4>1. 一句话规则</h4><p>你和机器人往<strong>同一只烧杯</strong>里投化学试剂。你是<strong>进攻方</strong>：在 20 回合内让烧杯满足左边的任务，并维持规定的回合数；机器人是<strong>防守方</strong>，会往同一个杯子里加料破坏你。选「防守方」身份则反过来。</p></div>
+        <div class="help-sec"><h4>2. 每回合怎么出牌</h4><p>点手牌选中（再点取消），然后点「确认出牌并结算」：</p>
+          <ul><li><b>物质卡最多 1 张</b>：选中后下方出现滑块，可以只投一部分（溶液 1 mol/L，10 mL = 0.01 mol 溶质）。</li>
+          <li><b>操作卡最多 1 张</b>：过滤、稀释、蒸发、结晶等，用来收拾烧杯。</li>
+          <li><b>条件 / 催化卡不限张数</b>：加热、冷却、光照、通电、MnO₂，跟着这轮的牌一起生效。</li>
+          <li>什么都不选就结算 = <b>空过</b>。每回合开始双方自动各摸 1 张牌。</li></ul></div>
+        <div class="help-sec"><h4>3. 烧杯里会发生什么</h4><p>双方同时亮牌，按「投料 → 条件 → 操作 → 化学反应」统一结算。比如钙离子碰上碳酸根会生成白色沉淀 CaCO₃，沉淀碰上盐酸又会溶解冒 CO₂。液体上限 <b>1 L</b>（倒太多会溢出，溶质按比例流失）。</p></div>
+        <div class="help-sec"><h4>4. 卡不认识怎么办？两个神器</h4><p>① 点手牌右上角的 <b>ⓘ</b>，直接看这牌提供什么离子、<b>能参与哪几条反应</b>。<br>② 拿不准就点右下「<b>✨ AI 教练</b>」问它（大模型连不上时会自动用本地规则引擎兜底，不影响玩）。</p></div>
+        <div class="help-sec"><h4>5. 赢下第一局的最短路线（T01）</h4><p>投 <b>氯化钙溶液 10 mL</b> 结算 → 再投 <b>碳酸钠溶液 10 mL</b> 结算 → 烧杯里就有 0.01 mol CaCO₃ → 再空过一回合守住，获胜！</p></div>
+      </div>
+    </div>
+  </div>
+
   <script src="data.8dc3fce6.js"></script>
   <script src="core.9b84f3ae.js"></script>
   <script src="ai.931f934e.js"></script>
-  <script src="app.4d13a53a.js"></script>
+  <script src="app.e16e7dc2.js"></script>
 </body>
 </html>

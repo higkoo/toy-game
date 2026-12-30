@@ -103,6 +103,39 @@ function cardIcon(c) {
   return ({ "酸": "🧪", "碱": "💧", "盐": "🧂", "氧化物": "🪨", "单质": "⚙", "其他": "◈" })[c.category] || "⚗";
 }
 
+/* 化学式排版：仅用于化学式/方程式字符串，把原子后的数字转下标、^ 电荷转上标 */
+function fmtChem(s) {
+  return esc(s)
+    .replace(/\^([0-9]*[+-])/g, "<sup>$1</sup>")
+    .replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>");
+}
+
+const COND_LABELS = { heated: "加热", cooled: "冷却", light: "光照", electrolysis: "通电", catalyst_mno2: "MnO₂ 催化", aqueous: "水溶液" };
+function condLabel(k) { return COND_LABELS[k] || k; }
+
+function condHint(k) {
+  return ({ heated: "加热（温度 ≥45 °C）", cooled: "冷却（温度 ≤5 °C）", light: "光照", electrolysis: "通电", catalyst_mno2: "MnO₂ 催化", aqueous: "水溶液环境" })[k] || k;
+}
+
+function bucketLabel(k) {
+  return ({ precipitates: "沉淀", unreacted_solids: "未反应固体", dissolved_species: "溶液" })[k] || k;
+}
+
+function reactionReqText(r) {
+  const conds = [];
+  const req = (r.conditions && r.conditions.required) || [];
+  for (const c of req) {
+    if (c === "aqueous") continue; // 烧杯里默认有液体，水溶液条件不额外刷屏
+    conds.push(condLabel(c));
+  }
+  if (r.catalyst) conds.push("需 " + condLabel(r.catalyst));
+  if (r.conditions && r.conditions.temperature_min !== null && r.conditions.temperature_min !== undefined) conds.push("≥" + r.conditions.temperature_min + "°C");
+  if (r.conditions && r.conditions.temperature_max !== null && r.conditions.temperature_max !== undefined) conds.push("≤" + r.conditions.temperature_max + "°C");
+  const extra = conds.length ? "［" + conds.join(" · ") + "］" : "";
+  const risk = r.risk_level === "high_risk" ? "（高风险）" : r.risk_level === "forbidden" ? "（禁止）" : "";
+  return { extra, risk, type: ({ precipitation: "沉淀", acid_base: "酸碱", acid_solid: "酸溶", dissolution: "溶解", redox: "氧化还原", decomposition: "分解" })[r.reaction_type] || r.reaction_type };
+}
+
 function toCanonical(c, value, unit) {
   const sub = c.phase;
   if (sub === "s") {
@@ -219,18 +252,48 @@ function renderOpponent() {
     ? `第 ${state.last_round.round_no} 轮：${state.last_round.actions?.bot?.summary || "本轮不出牌"}`
     : "等待双方出牌";
   const debug = state.bot_debug;
-  $("opponent-debug").textContent = debug && debug.reason
-    ? `机器人决策（${debug.role || ""}）：${debug.reason}`
-    : "";
+  const dbgEl = $("opponent-debug");
+  if (debug && debug.reason) {
+    let short = debug.reason.replace(/^\[Bot\/[^\]]*\]\s*/, "").replace(/（模拟范围：[^）]*）/g, "");
+    short = short.replace(/；评分\s*[0-9.]+，初始枚举.*通过校验\s*\d+\s*个/, "");
+    dbgEl.textContent = `机器人思路：${short}`;
+    dbgEl.title = debug.reason;
+  } else {
+    dbgEl.textContent = "";
+    dbgEl.title = "";
+  }
 }
 
 function renderCenter() {
   const t = state.task;
   const p = t.progress;
+  // 实时目标进度（直接调核心 Target.met 只读判定，显示“当前 vs 目标”）
+  let targetRows = [];
+  try {
+    const g = window.BeakerCore && window.BeakerCore.LocalServer && window.BeakerCore.LocalServer._game;
+    const targets = (g && g.task && g.task.task_id === t.task_id) ? g.task.targets : null;
+    if (targets) {
+      targetRows = targets.map(tg => {
+        const [ok, text] = tg.met(g.beaker);
+        return `<div class="goal-row ${ok ? "ok" : "miss"}"><span class="goal-ic">${ok ? "✓" : "○"}</span><span>${esc(text).replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>")}</span></div>`;
+      });
+    }
+  } catch (e) {}
+  if (!targetRows.length) targetRows = t.targets.map(x => `<div class="goal-row"><span>${esc(x)}</span></div>`);
+  const extraGoals = [];
+  if (t.require_clear_solution) {
+    const solidKinds = (state.beaker.precipitates || []).length + (state.beaker.unreacted_solids || []).length;
+    extraGoals.push(`<div class="goal-row ${solidKinds ? "miss" : "ok"}"><span class="goal-ic">${solidKinds ? "○" : "✓"}</span><span>溶液澄清无固体（当前${solidKinds ? "有 " + solidKinds + " 项固体" : "无固体"}）</span></div>`);
+  }
+  if ((t.forbidden_conditions || []).length) {
+    t.forbidden_conditions.forEach(c => extraGoals.push(`<div class="goal-row forbid"><span class="goal-ic">禁</span><span>禁止出现条件：${esc(condHint(c))}</span></div>`));
+  }
+  (t.environmental_conditions || []).forEach(c => extraGoals.push(`<div class="goal-row"><span class="goal-ic">需</span><span>需要条件：${esc(condHint(c))}</span></div>`));
+
   $("task-hud").innerHTML = `
     <h3>${esc(t.task_id)} · ${esc(t.name)}</h3>
     <div class="task-desc">${esc(t.description)}</div>
-    <div class="task-targets">${t.targets.map(x => `<span class="target-chip">${esc(x)}</span>`).join("")}</div>
+    <div class="goal-list">${targetRows.join("")}${extraGoals.join("")}</div>
     <div class="hold-row"><span>维持进度</span><strong>${p.hold_progress} / ${t.hold_rounds}（${p.state === "won" ? "已达成" : p.state === "achieved" ? "维持中" : "未达成"}）</strong></div>
     <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, p.hold_progress / Math.max(1, t.hold_rounds) * 100)}%"></div></div>`;
 
@@ -250,10 +313,10 @@ function renderCenter() {
 
   $("metric-volume").textContent = `${fmtVolume(b.liquid_volume_L)} L`;
   $("metric-temp").textContent = `${fmtFixed(b.temperature_C, 0)} °C`;
-  $("metric-ph").textContent = b.pH;
-  $("metric-ph").title = b.pH_status === "unsupported" ? "当前体系暂不支持精确 pH 计算" : b.pH_method;
+  $("metric-ph").textContent = (b.pH_status === "unsupported" || isNaN(Number(b.pH))) ? "—" : b.pH;
+  $("metric-ph").title = b.pH_status === "unsupported" ? "当前体系暂不支持精确 pH 计算：" + b.pH_method : b.pH_method;
   $("condition-chips").innerHTML = Object.entries(b.environmental_conditions || {}).map(([k, v]) =>
-    `<span class="condition-chip">${esc(k)} ${v.persistent ? "持续" : `余 ${v.remaining_rounds}`}</span>`
+    `<span class="condition-chip">${esc(condLabel(k))} ${v.persistent ? "持续" : `余 ${v.remaining_rounds} 轮`}</span>`
   ).join("") || '<span class="condition-chip">无其他环境条件</span>';
   const effects = b.temperature_effects || [];
   $("temperature-effects").innerHTML = effects.length
@@ -261,19 +324,40 @@ function renderCenter() {
     : '<span class="temp-chip neutral">常温 25 °C · 无温度效果</span>';
 
   const last = state.last_round;
-  let hud = "<h3>本轮公开结算</h3>";
+  let hud = `<h3>上轮结算 <span class="hud-round-sub">${last ? "第 " + last.round_no + " 回合" : "（尚未开始）"}</span></h3>`;
   if (!last) {
     hud += '<div class="battle-line">选择卡牌并确认出牌，双方行动将同时结算。</div>';
   } else {
-    hud += `<div class="battle-line"><b>玩家</b>：${esc(last.actions?.player?.summary || "不出牌")}</div>`;
-    hud += `<div class="battle-line"><b>机器人</b>：${esc(last.actions?.bot?.summary || "不出牌")}</div>`;
+    hud += '<div class="moves-grid">' +
+      `<div class="move-cell"><em>你</em><span>${esc(last.actions?.player?.summary || "不出牌")}</span></div>` +
+      `<div class="move-cell"><em>机器人</em><span>${esc(last.actions?.bot?.summary || "不出牌")}</span></div></div>`;
+    const ops = last.operation_results || [];
+    if (ops.length) {
+      hud += '<div class="op-list">' + ops.map(o => {
+        const rejected = o.indexOf("操作被拒绝") >= 0 || o.indexOf("失败") >= 0;
+        const clean = esc(o).replace(/^\[(player|bot)\]\s*/, m => m.includes("player") ? "你：" : "机器人：");
+        return `<div class="op-line ${rejected ? "reject" : ""}">${rejected ? "⚠ " : ""}${clean}</div>`;
+      }).join("") + "</div>";
+    }
     const applied = last.reactions?.applied || [];
-    hud += applied.length
-      ? applied.map(a => `<div class="eq-line">${esc(a.equation)} · ξ=${fmt(a.extent)}</div>`).join("")
-      : '<div class="battle-line">本轮无反应发生</div>';
+    const byEq = new Map();
+    applied.forEach(a => byEq.set(a.equation, (byEq.get(a.equation) || 0) + (a.extent || 0)));
+    const eqs = Array.from(byEq.entries());
+    if (eqs.length) {
+      const show = eqs.slice(0, 5).map(([eq, ext]) => `<div class="eq-line">${fmtChem(eq)} <span class="eq-ext">(${fmt(ext)} mol)</span></div>`);
+      if (eqs.length > 5) show.push(`<div class="eq-more">还有 ${eqs.length - 5} 条不同反应，点下方「反应记录」看全部</div>`);
+      hud += `<div class="eq-box"><div class="eq-box-head">发生了 ${applied.length} 次反应（合并后 ${eqs.length} 个方程式）</div>${show.join("")}</div>`;
+    } else {
+      hud += '<div class="battle-line muted">本轮没有发生反应</div>';
+    }
+    const riskFlags = last.reactions?.risk_flags || [];
+    if (riskFlags.length) hud += `<div class="eq-warn">⚠ 触发 ${riskFlags.length} 个风险标签，相关方下一轮可能无法使用操作卡</div>`;
+    (last.reactions?.messages || []).slice(0, 2).forEach(m => { hud += `<div class="eq-warn">⚠ ${esc(m)}</div>`; });
     const termination = last.reactions?.termination_reason || "";
     if (termination) hud += `<div class="eq-warn">⚠ ${esc(termination)}</div>`;
-    hud += `<div class="ph-warn">pH ${esc(last.ph_display)} · 守恒校验 ${esc(last.conservation)}${last.reactions?.blocked_forbidden?.length ? " · 已阻止 forbidden 反应" : ""}</div>`;
+    const ts = last.task_status;
+    if (ts && ts.state === "achieved") hud += `<div class="eq-ok">✓ 本回合结束时任务已达成！下回合守住即可获胜。</div>`;
+    hud += `<div class="ph-warn">pH ${esc(last.ph_display)} · 守恒校验 ${esc(last.conservation)}</div>`;
   }
   $("battle-hud").innerHTML = hud;
 }
@@ -288,7 +372,7 @@ function substanceCard(x, kind) {
       `<span class="sub-metric"><em>浓度</em><b>${x.concentration === null ? "—" : `${fmt(x.concentration)} mol/L`}</b></span>`
     );
   }
-  return `<div class="substance-item"><div class="sub-name">${esc(x.display)}</div><div class="sub-metrics">${metrics.join("")}</div></div>`;
+  return `<div class="substance-item"><div class="sub-name">${fmtChem(x.display)}</div><div class="sub-metrics">${metrics.join("")}</div></div>`;
 }
 
 function renderBeakerContents() {
@@ -309,7 +393,13 @@ function renderBeakerContents() {
 
 function renderDrawer() {
   const tabs = $("drawer-tabs");
-  tabs.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.tab === ui.drawerTab));
+  tabs.querySelectorAll("button").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === ui.drawerTab);
+    if (b.dataset.tab === "storage") {
+      const n = ((state.beaker && state.beaker.temporary_storage) || []).length;
+      b.textContent = `暂存区${n ? ` (${n})` : ""}`;
+    }
+  });
   const panel = $("drawer-panel");
   if (!ui.drawerTab) { panel.classList.add("hidden"); panel.innerHTML = ""; return; }
   panel.classList.remove("hidden");
@@ -326,14 +416,14 @@ function renderDrawer() {
   } else if (ui.drawerTab === "reactions") {
     const entries = [];
     for (const h of [...(state.history || [])].reverse()) {
-      for (const a of (h.reactions?.applied || [])) entries.push(`<div class="drawer-entry">第 ${h.round_no} 轮 · ${esc(a.equation)} · ξ=${fmt(a.extent)} mol</div>`);
+      for (const a of (h.reactions?.applied || [])) entries.push(`<div class="drawer-entry">第 ${h.round_no} 轮 · ${fmtChem(a.equation)} · ξ=${fmt(a.extent)} mol</div>`);
       for (const m of (h.reactions?.messages || [])) entries.push(`<div class="drawer-entry">⚠ ${esc(m)}</div>`);
       if (h.reactions?.termination_reason) entries.push(`<div class="drawer-entry" style="color:#fca5a5">第 ${h.round_no} 轮结算终止：${esc(h.reactions.termination_reason)}</div>`);
     }
     html = entries.length ? entries.join("") : "<div class='drawer-entry'>暂无反应记录</div>";
   } else if (ui.drawerTab === "storage") {
     const items = b.temporary_storage || [];
-    html = items.length ? items.map((x, i) => `<div class="drawer-entry">${esc(x.display)} · ${fmt(x.amount)} mol · ${fmtMass(x.mass_g)} · 原${esc(x.original_bucket)}
+    html = items.length ? items.map((x, i) => `<div class="drawer-entry">${fmtChem(x.display)} · ${fmt(x.amount)} mol · ${fmtMass(x.mass_g)} g · 来自${esc(bucketLabel(x.original_bucket))}
       <button class="btn small" data-reintro="${i}">重新投入</button></div>`).join("")
       : "<div class='drawer-entry'>暂存区为空（过滤固体后可选择暂存）</div>";
   }
@@ -357,9 +447,17 @@ function renderPlayer() {
     (me.no_operation_active ? "<b style='color:#e11d48'>本轮禁用操作（高风险惩罚）</b>" : "") +
     (me.no_operation_next_round ? " <b style='color:#e11d48'>下轮禁用操作</b>" : "");
   $("submit-btn").disabled = !!state.winner;
-  $("hand-hint").textContent = "点击卡牌选中 / 再次点击取消；ⓘ 查看详情；库存即唯一数量来源";
+  $("hand-hint").textContent = "点击卡牌选中 / 再次点击取消；ⓘ 查看能发生什么反应";
 
-  const inv = (me.inventory || []).filter(c => ui.filter === "all" ||
+  const allInv = me.inventory || [];
+  const countOf = f => allInv.filter(c => f === "all" || (f === "condition" ? ["condition", "catalyst"].includes(c.card_type) : c.card_type === f)).length;
+  $("hand-filters").querySelectorAll("button[data-filter]").forEach(b => {
+    const f = b.dataset.filter;
+    const label = ({ all: "全部", substance: "物质", operation: "操作", condition: "条件/催化" })[f] || f;
+    b.textContent = `${label} (${countOf(f)})`;
+  });
+
+  const inv = allInv.filter(c => ui.filter === "all" ||
     (ui.filter === "condition" ? ["condition", "catalyst"].includes(c.card_type) : c.card_type === ui.filter));
   $("hand-row").innerHTML = inv.map(c => {
     const selected = ui.substanceCardId === c.card_id || ui.operationCardId === c.card_id || ui.conditionCardIds.includes(c.card_id);
@@ -373,7 +471,7 @@ function renderPlayer() {
       <button class="gc-info" data-info="${c.card_id}" title="查看详情">ⓘ</button>
       ${risk}
       <div class="gc-top"><span>${esc(c.element_label || c.card_type)}</span><span class="gc-icon">${cardIcon(c)}</span></div>
-      <div class="gc-main"><div class="gc-formula">${esc(c.card_type === "substance" ? c.formula : c.name)}</div>
+      <div class="gc-main"><div class="gc-formula">${c.card_type === "substance" ? fmtChem(c.formula) : esc(c.name)}</div>
         <div class="gc-name">${esc(c.name)}</div></div>
       <div class="gc-stock">${stock}</div>
     </div>`;
@@ -555,6 +653,48 @@ function renderSelectionPreview() {
   }
 }
 
+function cardHelpInfo(c) {
+  const data = (typeof window !== "undefined" && window.BEAKER_DATA) || {};
+  const rawCards = (data.cards && data.cards.cards) || [];
+  const rawRx = (data.reactions && data.reactions.reactions) || [];
+  const raw = rawCards.find(x => x.id === c.card_id) || {};
+  let coreSp = null;
+  try { coreSp = (window.BeakerCore && window.BeakerCore.parseSpecies) || null; } catch (e) {}
+
+  const yields = (raw.yields || []).map(y => {
+    let name = y.species;
+    try { name = coreSp ? coreSp(y.species).display : y.species; } catch (e) {}
+    const coef = Number(y.coefficient || 1);
+    return (coef > 1 ? coef + " " : "") + name;
+  });
+
+  // 相关反应：卡牌投入后提供的物种 / 自身物种作为反应物出现
+  const speciesSet = new Set();
+  if (raw.substance_id) {
+    try {
+      const selfParsed = coreSp ? coreSp(raw.substance_id) : null;
+      if (selfParsed && selfParsed.key) speciesSet.add(selfParsed.key);
+    } catch (e) { speciesSet.add(raw.substance_id); }
+  }
+  (raw.yields || []).forEach(y => speciesSet.add(y.species));
+
+  const related = [];
+  if (speciesSet.size) {
+    for (const r of rawRx) {
+      const hit = (r.reactants || []).some(e => speciesSet.has(e.species));
+      if (!hit) continue;
+      let eq = r.equation;
+      try {
+        const g = window.BeakerCore.LocalServer._game;
+        const found = g && g.reactions ? g.reactions.find(x => x.id === r.id) : null;
+        if (found) eq = found.display_equation();
+      } catch (e) {}
+      related.push({ eq, req: reactionReqText(r), desc: r.description || "" });
+    }
+  }
+  return { yields, related, type: raw.phase, solidNote: c.card_type === "substance" && raw.dissolution_behavior === "insoluble" };
+}
+
 function renderModal() {
   const backdrop = $("card-detail-modal");
   if (!ui.detailCard) { backdrop.classList.add("hidden"); return; }
@@ -562,22 +702,49 @@ function renderModal() {
   if (!c) { ui.detailCard = null; backdrop.classList.add("hidden"); return; }
   const color = cardColor(c);
   $("card-detail-content").style.setProperty("--card-color", color);
-  const rows = [
-    ["卡牌类型", ({ substance: "物质卡", operation: "操作卡", condition: "条件卡", catalyst: "催化剂" })[c.card_type]],
-    ["可用库存", `${fmt(c.available_amount)} ${c.amount_unit}`],
-    ["最小刻度", `${c.minimum_increment} ${c.amount_unit}`],
-    ["每次摸牌", `${fmt(c.draw_amount)} ${c.amount_unit}`],
-    ["化学式", c.formula || "—"],
-    ["状态", c.phase || "—"],
-    ["浓度", c.concentration ? `${c.concentration} mol/L` : "—"],
-    ["摩尔质量", c.molar_mass ? `${fmtMass(c.molar_mass)}/mol` : "—"],
-    ["风险标签", c.risk_level || "normal"]
-  ];
+  const info = cardHelpInfo(c);
+  const typeName = ({ substance: "物质卡", operation: "操作卡", condition: "条件卡", catalyst: "催化剂" })[c.card_type] || c.card_type;
+  const meta = [];
+  meta.push(`类型：${typeName}`);
+  meta.push(`可用库存：${fmt(c.available_amount)} ${c.amount_unit}`);
+  if (c.card_type === "substance") {
+    meta.push(`最小刻度：${c.minimum_increment} ${c.amount_unit}`);
+    if (c.concentration) meta.push(`浓度：${c.concentration} mol/L`);
+    meta.push(`状态：${({ aq: "溶液", s: "固体", g: "气体" })[c.phase] || c.phase}`);
+  }
+  const riskText = ({ normal: "普通", warning: "注意（可能触发副作用）", high_risk: "高风险（触发后下轮禁用操作卡）", forbidden: "禁止（不可使用）" })[c.risk_level || "normal"];
+
+  let extraHtml = "";
+  if (c.card_type === "substance") {
+    if (info.yields.length) extraHtml += `<div class="detail-sec"><h4>投入后提供</h4><div class="yield-chips">${info.yields.map(y => `<span class="yield-chip">${esc(y).replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>")}</span>`).join("")}</div></div>`;
+    if (info.related.length) {
+      const shown = info.related.slice(0, 6).map(r =>
+        `<div class="rel-rx"><div class="rel-eq">${fmtChem(r.eq)}</div>${r.req.extra ? `<div class="rel-req">${esc(r.req.extra)}${r.req.risk ? " " + esc(r.req.risk) : ""}</div>` : (r.req.risk ? `<div class="rel-req">${esc(r.req.risk)}</div>` : "")}</div>`
+      ).join("");
+      const more = info.related.length > 6 ? `<div class="rel-more">共 ${info.related.length} 条相关反应，上面列出前 6 条</div>` : "";
+      extraHtml += `<div class="detail-sec"><h4>这张牌能参与的反应（${info.related.length}）</h4><div class="rel-list">${shown}</div>${more}</div>`;
+    } else {
+      extraHtml += `<div class="detail-sec hint">这张牌不直接参与内置反应，主要提供基础离子或做惰性陪衬。</div>`;
+    }
+    if (info.solidNote) extraHtml += `<div class="detail-note">💡 难溶固体：只以固体形式存在，不会解离成离子；过滤可以把它从烧杯里拿走。</div>`;
+  } else {
+    const guide = ({
+      filter: "把烧杯里的固体（沉淀或未溶固体）捞出来。去向选「A 暂存区」后，可以在下方「暂存区」点「重新投入」倒回烧杯；选「B 丢弃」就彻底清走，用来甩掉多余沉淀。",
+      dilute: "往烧杯里加纯水，降低离子浓度（物质总量不变），常用来躲开浓度要求或配合任务。",
+      evaporate: "加热蒸发掉一部分水，浓缩溶液、提高离子浓度；自带过程加热。",
+      distill: "蒸发后冷凝回收纯水，把水和溶质分离（仅支持纯水体系）。",
+      crystallize: "把溶液里的可溶盐析成固体晶体，用来收集特定产物。",
+      decant: "把上层清液倒出一部分，固体留在杯里。"
+    })[c.operation] || (c.card_type === "operation" ? "本轮选择一个操作执行，与物质卡互不冲突。" : "作为附加条件与其他牌一起打出，本身不改变溶液成分；加热 / 冷却持续 3 回合。");
+    extraHtml += `<div class="detail-sec"><h4>怎么用</h4><p class="detail-guide">${esc(guide)}</p></div>`;
+  }
+
   $("card-detail-content").innerHTML = `
-    <button class="btn small modal-close" id="modal-close-btn">关闭</button>
-    <h3>${esc(c.card_type === "substance" ? c.formula : c.name)} · ${esc(c.name)}</h3>
-    <p>${esc(c.description)}</p>
-    <div class="meta">${rows.map(([k, v]) => `${esc(k)}：${esc(v)}`).join("<br>")}</div>`;
+    <div class="detail-top"><button class="btn small modal-close" id="modal-close-btn">关闭</button></div>
+    <h3>${c.card_type === "substance" ? fmtChem(c.formula) : esc(c.name)} · ${esc(c.name)}</h3>
+    <p class="detail-desc">${esc(c.description)}</p>
+    <div class="meta">${meta.map(x => esc(x)).join(" · ")}<br>风险：${esc(riskText)}</div>
+    ${extraHtml}`;
   $("modal-close-btn").onclick = () => { ui.detailCard = null; renderModal(); };
   backdrop.classList.remove("hidden");
 }
@@ -790,5 +957,14 @@ $("ai-quick").onclick = e => {
 };
 $("ai-modal").onclick = e => { if (e.target === $("ai-modal")) aiClose(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && aiUi.open) aiClose(); });
+
+function helpOpen(on) {
+  const m = $("help-modal");
+  if (m) m.classList.toggle("hidden", !on);
+}
+$("help-btn").onclick = () => helpOpen(true);
+$("help-close-btn").onclick = () => helpOpen(false);
+$("help-modal").onclick = e => { if (e.target === $("help-modal")) helpOpen(false); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") helpOpen(false); });
 
 init();
