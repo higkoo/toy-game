@@ -341,3 +341,66 @@ select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px #
   .beaker-readout { flex: 1 1 220px; }
   .contents-zone, .zone-solution { flex: 1 1 100%; }
 }
+
+/* ===== 体验优化：实时任务进度 / 清爽结算 / 卡片反应详情 / 玩法说明 ===== */
+.goal-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 4px; }
+.goal-row {
+  display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 1.4;
+  padding: 4px 7px; border-radius: 7px; background: rgba(255,255,255,.05); color: #dbe8f7;
+}
+.goal-row.ok { background: rgba(16,185,129,.16); color: #86efac; }
+.goal-row.miss { background: rgba(245,158,11,.12); color: #fde68a; }
+.goal-row.forbid { background: rgba(244,63,94,.14); color: #fda4af; }
+.goal-ic { font-weight: 700; width: 14px; text-align: center; flex: none; }
+
+.hud-round-sub { font-size: 10px; font-weight: 500; color: #7fa6cc; margin-left: 4px; }
+.moves-grid { display: flex; flex-direction: column; gap: 3px; margin-bottom: 5px; }
+.move-cell { display: flex; gap: 6px; font-size: 11px; color: #e2ecf9; align-items: baseline; }
+.move-cell em { font-style: normal; color: #7ce7d8; font-weight: 700; min-width: 42px; flex: none; }
+.battle-line.muted { color: #93a9c4; border-bottom: none; }
+.op-list { margin: 3px 0 4px; }
+.op-line { font-size: 10.5px; color: #d8e8fa; padding: 2px 5px; border-radius: 5px; background: rgba(59,130,246,.13); margin-bottom: 2px; }
+.op-line.reject { color: #fecaca; background: rgba(244,63,94,.18); font-weight: 600; }
+.eq-box { background: rgba(255,255,255,.04); border-radius: 8px; padding: 5px 7px; margin-top: 4px; }
+.eq-box-head { font-size: 10px; color: #9fb8d2; margin-bottom: 2px; }
+.eq-line { font-family: Consolas, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 11px; color: #7ce7d8; margin-top: 2px; line-height: 1.45; }
+.eq-line sub { font-size: 8px; }
+.eq-ext { color: #a7f3d0; font-size: 10px; }
+.eq-more { font-size: 10px; color: #9fb8d2; margin-top: 3px; }
+.eq-ok { font-size: 11px; color: #86efac; background: rgba(16,185,129,.16); border-radius: 6px; padding: 4px 6px; margin-top: 5px; font-weight: 600; }
+
+.sub-name sub, .gc-formula sub { font-size: 0.72em; line-height: 0; }
+
+/* 卡片详情弹窗（白底） */
+#card-detail-content {
+  width: min(460px, 92vw); max-height: 86vh; overflow-y: auto;
+  border: 2px solid var(--line); border-top: 4px solid var(--card-color, var(--accent));
+}
+#card-detail-content h3 { color: var(--text); font-size: 17px; line-height: 1.3; }
+#card-detail-content h3 sub { font-size: 0.7em; line-height: 0; }
+.detail-top { display: flex; justify-content: flex-end; }
+.detail-desc { font-size: 13px !important; color: #334155 !important; margin: 4px 0 8px; line-height: 1.55; }
+#card-detail-content .meta { font-size: 11px; line-height: 1.7; background: var(--panel-soft); padding: 7px 10px; border-radius: 8px; margin: 6px 0 4px; }
+.detail-sec { margin-top: 11px; }
+.detail-sec h4 { margin: 0 0 6px; font-size: 12px; color: #0f766e; font-weight: 700; }
+.detail-guide { font-size: 12.5px !important; line-height: 1.65; margin: 0 !important; }
+.yield-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.yield-chip { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.rel-list { display: flex; flex-direction: column; gap: 5px; }
+.rel-rx { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 6px 9px; }
+.rel-eq { font-size: 12.5px; color: #0f766e; font-weight: 600; line-height: 1.45; }
+.rel-eq sub { font-size: 0.75em; line-height: 0; }
+.rel-req { font-size: 10.5px; color: #b45309; margin-top: 2px; }
+.rel-more { font-size: 11px; color: var(--muted); margin-top: 5px; }
+.detail-note { margin-top: 10px; font-size: 11.5px; color: #475569; background: #f1f5f9; border-radius: 8px; padding: 6px 9px; }
+
+/* 玩法说明弹窗 */
+.modal-card.help-card { --card-color: #0ea5a4; width: min(600px, 92vw); max-height: 86vh; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; }
+.help-body { overflow-y: auto; padding-right: 4px; }
+.help-sec { margin-bottom: 11px; }
+.help-sec h4 { margin: 0 0 4px; font-size: 13px; color: #0f766e; }
+.help-sec p, .help-sec li { font-size: 12.5px; color: #334155; line-height: 1.65; margin: 0; }
+.help-sec ul { margin: 4px 0 0; padding-left: 18px; }
+.help-sec b { color: var(--text); }
+
+.drawer-entry button.btn.small { margin-left: 8px; }
