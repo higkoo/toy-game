@@ -27,8 +27,9 @@ B 站 Toy 容器中运行的静态小游戏与学习页面合集。页面本身�
 | [jiugong-sudoku](jiugong-sudoku/README.md) | [数独 · 九宫](https://www.bilibili.com/toy/jiugong-sudoku/index.html) | 五种难度、候选排除、每局唯一解，鼠标 / 触控都能玩 |
 | [memorial](memorial/README.md) | [数学界赛博葬礼](https://www.bilibili.com/toy/memorial/index.html) | 互动悼念展厅，为六件手工遗物献花、留言、生成悼词 |
 | [persona-squad](persona-squad/README.md) | [人格小分队 · 16 型人格测试](https://www.bilibili.com/toy/persona-squad/index.html) | 按年龄出题的 16 型人格测试，四色小人 + 分享海报 |
+| [beaker](beaker/README.md) | [烧杯计划 · 化学卡牌对决](https://www.bilibili.com/toy/beaker/index.html) | 同时决策的高中化学卡牌对决，烧杯里投料升温、过滤结晶，44 卡 24 反应 |
 
-21 款作品已上线。点击游戏名即可直接试玩。
+22 款作品已上线。点击游戏名即可直接试玩。
 
 ## 目录结构
 
@@ -91,7 +92,7 @@ abyssbeacon/
 ### 外层素材规格
 
 - **图标**：512×512 PNG 为主。`sanji` 用的是 1024×1024，平台会自行缩放，不必改。
-- **海报**：Toy 卡片按 4:3 显示，统一 **1200×900**。21 个作品现在全部是 4:3，主体文字留在中央安全区；`scripts/check_repo.py` 会检查每个项目的海报比例，新作品按这个尺寸出图即可。海报支持 JPG / PNG，也支持带内嵌位图的 SVG（`persona-squad` 用这种形式保存素材，发布前用项目里的 `tools/export_assets.py` 导出 JPG）。
+- **海报**：Toy 卡片按 4:3 显示，统一 **1200×900**。22 个作品现在全部是 4:3，主体文字留在中央安全区；`scripts/check_repo.py` 会检查每个项目的海报比例，新作品按这个尺寸出图即可。海报支持 JPG / PNG，也支持带内嵌位图的 SVG（`persona-squad` 用这种形式保存素材，发布前用项目里的 `tools/export_assets.py` 导出 JPG）。
 - **一个素材只放一份**：同一个项目的海报只保留一个文件（jpg 或 png 二选一），不要两套并存；发布包和仓库里都只会多占几百 KB。
 
 标准流程是「先预览、确认后再提交」，不要一步 `--yes`：
@@ -140,7 +141,7 @@ toy create <项目>/src --title "<标题>" --slug <slug> \
 ```bash
 python3 scripts/check_repo.py          # 入口体积、本地资源引用、封面比例、README 对齐
 python3 scripts/fingerprint.py --check # JS/CSS 文件名是否带内容指纹
-python3 scripts/smoke_test.py          # 21 个入口浏览器冒烟（需 playwright）
+python3 scripts/smoke_test.py          # 22 个入口浏览器冒烟（需 playwright）
 ```
 
 改了某个项目的 JS/CSS 后，先跑一次指纹脚本再提交：

@@ -30,6 +30,7 @@ ENTRIES = {
     "yangyu": "yangyu/src/index.html",
     "memorial": "memorial/src/index.html",
     "persona-squad": "persona-squad/src/index.html",
+    "beaker": "beaker/src/index.html",
 }
 # 目录已就绪、但还没上线的项目：允许不出现在 README 游戏表里
 UNPUBLISHED: set[str] = set()
