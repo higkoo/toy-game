@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>烧杯计划 · 化学卡牌对决</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230ea5e9'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle'%3E%E2%9A%97%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.a06695a4.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">⚗</div>
+      <div>
+        <h1>烧杯计划 <span>Beaker Project</span></h1>
+        <p class="subtitle">同时决策 · 卡牌对抗 · V0.1.2</p>
+      </div>
+    </div>
+    <div class="top-controls">
+      <span class="round-pill" id="round-pill">第 1 / 20 回合</span>
+      <label>任务 <select id="task-select"></select></label>
+      <label>身份 <select id="role-select">
+        <option value="attacker" selected>进攻方</option>
+        <option value="defender">防守方</option>
+      </select></label>
+      <label title="留空则随机">种子 <input id="seed-input" type="number" placeholder="随机" style="width:78px"></label>
+      <button class="btn ghost" id="new-game-btn">新对局</button>
+    </div>
+  </header>
+
+  <div id="error-banner" class="error-banner hidden"></div>
+  <div id="win-banner" class="win-banner hidden"></div>
+  <div id="draw-toast" class="draw-toast hidden"></div>
+
+  <main class="arena">
+    <!-- 上方：对手区域 -->
+    <section class="opponent-zone" id="opponent-zone">
+      <div class="seat-info">
+        <div class="avatar bot-avatar">🤖</div>
+        <div class="seat-meta">
+          <div class="seat-name"><strong id="bot-name">机器人</strong><span class="role-badge" id="bot-role">防守方</span></div>
+          <div class="seat-stats" id="bot-stats"></div>
+          <div class="seat-status" id="bot-status"></div>
+        </div>
+      </div>
+      <div class="card-backs" id="opponent-backs" title="对手手牌背面"></div>
+      <div class="opponent-action" id="opponent-action"></div>
+      <div class="opponent-debug" id="opponent-debug"></div>
+    </section>
+
+    <!-- 中央：左侧任务与公开结算，右侧烧杯与物质组成 -->
+    <section class="center-zone">
+      <div class="center-grid">
+        <div class="center-info">
+          <div class="task-hud" id="task-hud"></div>
+          <div class="battle-hud" id="battle-hud"></div>
+        </div>
+
+        <div class="center-beaker">
+          <div class="beaker-stage">
+            <svg class="beaker-svg" viewBox="0 0 180 230" preserveAspectRatio="xMidYMid meet" aria-label="烧杯">
+              <defs>
+                <clipPath id="beaker-clip">
+                  <path d="M44 26 L44 200 Q44 214 58 214 L122 214 Q136 214 136 200 L136 26 Z"/>
+                </clipPath>
+                <linearGradient id="liquid-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#46e3cc" stop-opacity="0.72"/>
+                  <stop offset="100%" stop-color="#2588d8" stop-opacity="0.85"/>
+                </linearGradient>
+              </defs>
+              <path d="M44 26 L44 200 Q44 214 58 214 L122 214 Q136 214 136 200 L136 26"
+                    fill="rgba(12,24,40,.85)" stroke="#7aa4cf" stroke-width="4"/>
+              <line x1="38" y1="26" x2="142" y2="26" stroke="#7aa4cf" stroke-width="4" stroke-linecap="round"/>
+              <g clip-path="url(#beaker-clip)">
+                <rect id="svg-liquid" x="42" y="214" width="96" height="0" fill="url(#liquid-grad)"/>
+                <rect id="svg-solid" x="42" y="214" width="96" height="0" fill="#e6edf5" opacity="0.88"/>
+                <g id="svg-bubbles"></g>
+                <line id="svg-meniscus" x1="44" y1="214" x2="136" y2="214" stroke="#a4fff0" stroke-width="2" opacity="0.7"/>
+              </g>
+              <g stroke="#7aa4cf" stroke-width="1.5" opacity="0.6">
+                <line x1="136" y1="60" x2="146" y2="60"/><line x1="136" y1="90" x2="144" y2="90"/>
+                <line x1="136" y1="120" x2="146" y2="120"/><line x1="136" y1="150" x2="144" y2="150"/>
+                <line x1="136" y1="180" x2="146" y2="180"/>
+              </g>
+            </svg>
+            <div class="beaker-readout">
+              <div class="readout-item"><span>液体体积</span><strong id="metric-volume">0.100 L</strong></div>
+              <div class="readout-item"><span>温度</span><strong id="metric-temp">25 °C</strong></div>
+              <div class="readout-item"><span>pH</span><strong id="metric-ph">7.00</strong></div>
+              <div class="condition-chips" id="condition-chips"></div>
+              <div class="temperature-effects" id="temperature-effects"></div>
+            </div>
+          </div>
+
+          <div class="beaker-contents" id="beaker-contents"></div>
+        </div>
+      </div>
+
+      <div class="drawer-tabs" id="drawer-tabs">
+        <button data-tab="exhaust">气体与溢出</button>
+        <button data-tab="reactions">反应记录</button>
+        <button data-tab="storage">暂存区</button>
+      </div>
+      <div class="drawer-panel hidden" id="drawer-panel"></div>
+    </section>
+
+    <!-- 下方：玩家区域 -->
+    <section class="player-zone">
+      <div class="player-bar">
+        <div class="seat-info">
+          <div class="seat-name"><strong id="player-name">玩家</strong><span class="role-badge" id="player-role">进攻方</span></div>
+          <div class="seat-status" id="player-status"></div>
+        </div>
+        <div class="player-actions">
+          <button class="btn primary confirm-btn" id="submit-btn">确认出牌并结算</button>
+        </div>
+      </div>
+
+      <div class="hand-toolbar">
+        <div class="hand-filters" id="hand-filters">
+          <button data-filter="all" class="active">全部</button>
+          <button data-filter="substance">物质</button>
+          <button data-filter="operation">操作</button>
+          <button data-filter="condition">条件/催化</button>
+        </div>
+        <span class="hint" id="hand-hint"></span>
+      </div>
+      <div class="hand-row" id="hand-row"></div>
+      <div class="selection-panel" id="selection-panel"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="card-detail-modal">
+    <div class="modal-card" id="card-detail-content"></div>
+  </div>
+
+  <script src="data.8dc3fce6.js"></script>
+  <script src="core.9b84f3ae.js"></script>
+  <script src="app.da824273.js"></script>
+</body>
+</html>
